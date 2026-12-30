@@ -1,0 +1,51 @@
+---
+/**
+ * The two steps that put a port on: the command that fetches the file, then the
+ * line that turns it on, with the guide's own words on where that line goes.
+ * One set per flavour, and the page shows the one it is wearing.
+ */
+import CodeBlock from './CodeBlock.astro';
+import { activation, quickInstall } from '../data/install';
+import { inlineMd } from '../data/guide';
+import { flavors } from '../data/palette';
+import type { Port } from '../data/ports';
+
+interface Props {
+  port: Port;
+}
+const { port } = Astro.props;
+
+const steps = await Promise.all(
+  flavors.map(async (f) => {
+    const on = activation(port, f.id);
+    return { id: f.id, get: quickInstall(port, f.id), on: on && { code: on.code, where: await inlineMd(on.where) } };
+  }),
+);
+---
+
+{
+  steps.map(({ id, get, on }) => (
+    <div class="steps" data-f={id}>
+      <CodeBlock label={`01 · ${get.label}`} code={get.command} highlight />
+      {on && (
+        <>
+          <p class="steps__where" set:html={on.where} />
+          <CodeBlock label="02 · activate" code={on.code} />
+        </>
+      )}
+    </div>
+  ))
+}
+
+<style>
+  .steps > :global(.snippet:first-child) {
+    margin-top: 0;
+  }
+
+  .steps__where {
+    margin: 1.1rem 0 0;
+    max-width: 70ch;
+    font-size: var(--step--1);
+    color: var(--sp-fg-dim);
+  }
+</style>

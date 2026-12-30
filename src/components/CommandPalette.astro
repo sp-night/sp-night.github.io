@@ -1,7 +1,7 @@
 ---
 /**
  * Global Command Palette (Ctrl+K / ⌘K): jump to any of the 17 ports, switch
- * flavours live, copy any of the 29 palette colours, or jump to any page.
+ * flavours live, copy any palette color, or jump to any page.
  * Zero external dependencies, zero raw hex literals.
  */
 import PortIcon from './PortIcon.astro';
@@ -15,7 +15,8 @@ const colors = flavors[0]!.list;
 const pages = [
   { href: '/', label: 'Home', meta: 'landing & skyline' },
   { href: '/ports', label: 'Ports', meta: `${ports.length} apps themed` },
-  { href: '/palette', label: 'Colors', meta: `${colors.length} colours & contrast` },
+  { href: '/palette', label: 'Colors', meta: `${colors.length} colors & contrast` },
+  { href: '/spec', label: 'Spec', meta: 'what each role means' },
   { href: '/wallpapers', label: 'Wallpapers', meta: 'São Paulo at night' },
   { href: '/contribute', label: 'Contribute', meta: 'theme another app' },
 ];
@@ -49,21 +50,28 @@ const pages = [
       autocomplete="off"
       spellcheck="false"
       data-cmdk-input
+      role="combobox"
+      aria-label="Search apps, flavours, colors and pages"
+      aria-expanded="true"
+      aria-autocomplete="list"
+      aria-controls="cmdk-list"
     />
     <kbd class="cmdk__esc mono">Esc</kbd>
   </div>
 
-  <div class="cmdk__body" data-cmdk-list>
-    <p class="cmdk__empty mono muted" data-cmdk-empty hidden>No matching apps, colors, or pages.</p>
+  <div class="cmdk__body">
+    <p class="cmdk__empty mono muted" data-cmdk-empty role="status" hidden>No matching apps, colors, or pages.</p>
 
-    <div class="cmdk__group" data-cmdk-group>
-      <p class="cmdk__glabel mono">Apps</p>
+    <div id="cmdk-list" role="listbox" aria-label="Results">
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Apps">
+      <p class="cmdk__glabel mono" aria-hidden="true">Apps</p>
       {
         ports.map((p) => (
           <a
             class="cmdk__item"
             href={`/ports#${p.slug}`}
             data-cmdk-item
+            role="option"
             data-q={`app port ${p.name} ${p.slug} ${p.group} ${p.install}`.toLowerCase()}
           >
             <PortIcon slug={p.slug} size={24} />
@@ -74,8 +82,8 @@ const pages = [
       }
     </div>
 
-    <div class="cmdk__group" data-cmdk-group>
-      <p class="cmdk__glabel mono">Flavours</p>
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Flavours">
+      <p class="cmdk__glabel mono" aria-hidden="true">Flavours</p>
       {
         flavors.map((f) => {
           const accentKey = SIGNATURE[f.id] ?? 'sodio';
@@ -84,6 +92,7 @@ const pages = [
               type="button"
               class="cmdk__item"
               data-cmdk-item
+              role="option"
               data-pick-flavor={f.id}
               data-q={`flavour flavor theme ${f.id} ${f.displayName} ${f.tagline}`.toLowerCase()}
             >
@@ -100,14 +109,15 @@ const pages = [
       }
     </div>
 
-    <div class="cmdk__group" data-cmdk-group>
-      <p class="cmdk__glabel mono">Colors · click to copy</p>
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Colors">
+      <p class="cmdk__glabel mono" aria-hidden="true">Colors · click to copy</p>
       {
         colors.map((c) => (
           <button
             type="button"
             class="cmdk__item"
             data-cmdk-item
+            role="option"
             data-copy-var={`--sp-${c.key.replace(/_/g, '-')}`}
             data-q={`color colour hex ${c.key} ${c.group} ${c.meaning.en}`.toLowerCase()}
           >
@@ -119,14 +129,15 @@ const pages = [
       }
     </div>
 
-    <div class="cmdk__group" data-cmdk-group>
-      <p class="cmdk__glabel mono">Pages</p>
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Pages">
+      <p class="cmdk__glabel mono" aria-hidden="true">Pages</p>
       {
         pages.map((pg) => (
           <a
             class="cmdk__item"
             href={pg.href}
             data-cmdk-item
+            role="option"
             data-q={`page ${pg.label} ${pg.meta} ${pg.href}`.toLowerCase()}
           >
             <span class="cmdk__arrow mono muted" aria-hidden="true">→</span>
@@ -135,6 +146,7 @@ const pages = [
           </a>
         ))
       }
+    </div>
     </div>
   </div>
 
@@ -160,19 +172,26 @@ const pages = [
     }
 
     let activeIdx = 0;
+    items.forEach((el, i) => (el.id = `cmdk-item-${i}`));
 
     const visibleItems = () => items.filter((el) => !el.hidden);
 
     const setActive = (idx: number) => {
       const vis = visibleItems();
-      items.forEach((el) => el.classList.remove('is-active'));
+      items.forEach((el) => {
+        el.classList.remove('is-active');
+        el.setAttribute('aria-selected', 'false');
+      });
       if (!vis.length) {
         activeIdx = -1;
+        input.removeAttribute('aria-activedescendant');
         return;
       }
       activeIdx = ((idx % vis.length) + vis.length) % vis.length;
       const cur = vis[activeIdx]!;
       cur.classList.add('is-active');
+      cur.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', cur.id);
       cur.scrollIntoView({ block: 'nearest' });
     };
 
@@ -214,7 +233,14 @@ const pages = [
 
     input.addEventListener('input', filter);
 
+    // Reached with Tab, an item becomes the marked one, so Enter opens it.
+    dlg.addEventListener('focusin', (e) => {
+      const idx = visibleItems().indexOf(e.target as HTMLElement);
+      if (idx >= 0) setActive(idx);
+    });
+
     dlg.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setActive(activeIdx + 1);

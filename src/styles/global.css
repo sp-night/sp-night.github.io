@@ -1356,3 +1356,11 @@ td {
   border-block: 1px solid color-mix(in oklab, var(--sp-fiacao) 45%, transparent);
   transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
 }
+
+/* The narrowest phones: the header's flavour names stay, their dots go, and
+   search and GitHub fit beside them. */
+@media (max-width: 22rem) {
+  .site-header .flavors .swatch {
+    display: none;
+  }
+}

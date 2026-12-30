@@ -17,15 +17,14 @@
  */
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Base from '../../layouts/Base.astro';
-import CodeBlock from '../../components/CodeBlock.astro';
+import InstallSteps from '../../components/InstallSteps.astro';
 import FlavorSwitcher from '../../components/FlavorSwitcher.astro';
 import Guide from '../../components/Guide.astro';
-import { expand, portsByGroup } from '../../data/ports';
+import { portsByGroup } from '../../data/ports';
 import { inlineMd } from '../../data/guide';
 import { flavors } from '../../data/palette';
 import { groupLede, arrangedCaption, previewCaption, screenshotCaption } from '../../data/content';
 import { portMedia } from '../../data/screenshots';
-import { quickInstall } from '../../data/install';
 
 export const getStaticPaths = (() =>
   portsByGroup.map((g, i) => ({
@@ -156,20 +155,7 @@ const list =
           </dialog>
 
           <h3>Install</h3>
-          {flavors.map((f) => {
-            const qi = quickInstall(p, f.id);
-            const activate = p.activate ? expand(p.activate, f.id, f.label) : '';
-            const alreadyActivates = activate && qi.command.includes(activate);
-            const filePath = expand(p.install, f.id, f.label);
-            return (
-              <div data-f={f.id}>
-                <CodeBlock label={`01 · ${qi.label}`} code={qi.command} highlight />
-                {activate && !alreadyActivates && (
-                  <CodeBlock label={`02 · activate (${filePath})`} code={activate} />
-                )}
-              </div>
-            );
-          })}
+          <InstallSteps port={p} />
           <p class="muted port__follow">
             Those are the paths for the flavour selected in the header — switch it and they follow.
           </p>

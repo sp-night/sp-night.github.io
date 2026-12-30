@@ -72,6 +72,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                 <img
                   class="screen__cmp-img"
                   data-cmp-img
+                  loading="lazy"
                   sizes="(max-width: 112rem) 96vw, 1760px"
                   width={first.image.width}
                   height={first.image.height}
@@ -299,6 +300,17 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
   // the scene and not the scene.
   const showAll = (slug: string) => galleries.forEach((g) => void g.show(slug, true));
 
+  // One thing over the picture at a time, and the same one in every flavour.
+  const setMode = (mode: 'desk' | 'compare' | null) => {
+    for (const g of galleries) {
+      g.desk.hidden = mode !== 'desk';
+      g.toggle.setAttribute('aria-pressed', String(mode === 'desk'));
+      g.cmpBox.hidden = mode !== 'compare';
+      g.cmpToggle.setAttribute('aria-pressed', String(mode === 'compare'));
+      g.syncCompare();
+    }
+  };
+
   for (const g of galleries) {
     g.root.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-wall]');
@@ -307,32 +319,15 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       history.replaceState(null, '', `#${a.dataset.slug}`);
       showAll(a.dataset.slug!);
     });
-    g.toggle.addEventListener('click', () => {
-      const on = g.desk.hidden;
-      for (const o of galleries) {
-        o.desk.hidden = !on;
-        o.toggle.setAttribute('aria-pressed', String(on));
-        if (on) {
-          o.cmpBox.hidden = true;
-          o.cmpToggle.setAttribute('aria-pressed', 'false');
-        }
-      }
-    });
-    g.cmpToggle.addEventListener('click', () => {
-      const on = g.cmpBox.hidden;
-      g.cmpBox.hidden = !on;
-      g.cmpToggle.setAttribute('aria-pressed', String(on));
-      if (on) {
-        g.desk.hidden = true;
-        g.toggle.setAttribute('aria-pressed', 'false');
-        g.syncCompare();
-      }
-    });
+    g.toggle.addEventListener('click', () => setMode(g.desk.hidden ? 'desk' : null));
+    g.cmpToggle.addEventListener('click', () => setMode(g.cmpBox.hidden ? 'compare' : null));
   }
 
   // Browse wallpapers with ← / → arrow keys when not interacting with inputs/dialogs.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    // Alt+← is the browser's back, and the rest are not ours either.
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (document.querySelector('dialog[open]')) return;
     const t = e.target;
     if (t instanceof Element && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest('.flavors'))) return;
@@ -445,6 +440,12 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     opacity: 0;
     cursor: ew-resize;
     z-index: 2;
+  }
+
+  /* The slider itself is invisible, so its knob shows the focus. */
+  .screen__cmp:has(.screen__cmp-range:focus-visible) .screen__cmp-knob {
+    outline: 2px solid var(--sp-fg-vivo);
+    outline-offset: 3px;
   }
 
   .screen__cmp-tag {

@@ -1,14 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
-import CodeBlock from '../components/CodeBlock.astro';
+import InstallSteps from '../components/InstallSteps.astro';
 import FlavorSwitcher from '../components/FlavorSwitcher.astro';
 import Guide from '../components/Guide.astro';
 import PortIcon from '../components/PortIcon.astro';
-import { expand, ports, portsByGroup } from '../data/ports';
+import { ports, portsByGroup } from '../data/ports';
 import { inlineMd } from '../data/guide';
 import { flavors } from '../data/palette';
 import { portMedia } from '../data/screenshots';
-import { quickInstall } from '../data/install';
 
 const names = ports.map((p) => p.name).join(' and ');
 const description = `SP Night for ${names} — every port a repository of its own, installable today.`;
@@ -225,20 +224,7 @@ const filterCss = portsByGroup
               </div>
 
               <div class="pm__setup">
-                {flavors.map((f) => {
-                  const qi = quickInstall(p, f.id);
-                  const activate = p.activate ? expand(p.activate, f.id, f.label) : '';
-                  const alreadyActivates = activate && qi.command.includes(activate);
-                  const filePath = expand(p.install, f.id, f.label);
-                  return (
-                    <div class="pm__steps" data-f={f.id}>
-                      <CodeBlock label={`01 · ${qi.label}`} code={qi.command} highlight />
-                      {activate && !alreadyActivates && (
-                        <CodeBlock label={`02 · activate (${filePath})`} code={activate} />
-                      )}
-                    </div>
-                  );
-                })}
+                <InstallSteps port={p} />
 
                 {notes[p.slug] && <aside class="callout" data-kind="note" set:html={notes[p.slug]} />}
 
@@ -398,6 +384,7 @@ const filterCss = portsByGroup
 
       modal.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const target = e.target as HTMLElement | null;
         if (target?.closest('.flavors')) return;
         e.preventDefault();
@@ -949,10 +936,6 @@ const filterCss = portsByGroup
     margin-top: 1.2rem;
     padding-top: 1rem;
     border-top: var(--border);
-  }
-
-  .pm__steps > :global(.snippet:first-child) {
-    margin-top: 0;
   }
 
   .pm__more {
