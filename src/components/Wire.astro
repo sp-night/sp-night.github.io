@@ -597,4 +597,12 @@ const shoes = { t: 0.86, y: onCable(cables[2]!, 0.86) };
       animation: none;
     }
   }
+
+  /* On a phone the pole's arms reach past the edge of the screen, enough to
+     let the page scroll sideways. */
+  @media (max-width: 40rem) {
+    .wire__pole--r {
+      translate: -4px 0;
+    }
+  }
 </style>

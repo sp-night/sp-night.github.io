@@ -6,7 +6,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONTRAST_POLICY, flavors, floorFor } from '../src/data/palette';
+import { contrast as pageContrast } from '../src/data/contrast-math';
+import { contrast, CONTRAST_POLICY, flavors, floorFor } from '../src/data/palette';
 import { groupLede, heroLines } from '../src/data/content';
 import contrastJson from '../src/data/contrast.json';
 import { GET as contrastRoute } from '../src/pages/contrast.json';
@@ -103,5 +104,23 @@ describe('wallpapers', () => {
     const source = readFileSync(join(import.meta.dirname, '../src/data/wallpapers.ts'), 'utf8');
     const copy = [...source.matchAll(/^  '([a-z]+\/[a-z-]+)': \{/gm)].map((m) => m[1]);
     expect(copy.sort()).toEqual([...new Set(files)].sort());
+  });
+});
+
+describe('the mapping lab', () => {
+  it('measures contrast the way the palette does', () => {
+    for (const f of flavors) {
+      for (const c of f.list) {
+        const bg = f.colors.laje!.hex;
+        // palette.ts rounds to two places.
+        expect(Math.abs(pageContrast(c.hex, bg) - contrast(c.hex, bg))).toBeLessThan(0.0051);
+      }
+    }
+  });
+
+  // The page fills these in by name; a renamed field would arrive empty.
+  it('fills in fields the proposal form has', () => {
+    const form = readFileSync(join(import.meta.dirname, '../.github/ISSUE_TEMPLATE/port-proposal.yml'), 'utf8');
+    for (const id of ['app', 'roles']) expect(form).toMatch(new RegExp(`id: ${id}\\b`));
   });
 });

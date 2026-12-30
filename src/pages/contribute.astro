@@ -1,386 +1,463 @@
 ---
 import Base from '../layouts/Base.astro';
+import CodeBlock from '../components/CodeBlock.astro';
 import Contributors from '../components/Contributors.astro';
-import data from '../data/contributors.json';
+import MappingLab from '../components/MappingLab.astro';
+import PortIcon from '../components/PortIcon.astro';
 import { ports } from '../data/ports';
+import { contrast, flavors, keyVar, org } from '../data/palette';
 
-const { contributors } = data;
-import { flavors, GROUPS, keyVar, org } from '../data/palette';
+const docs = `${org.engine}/blob/main/docs`;
 
-const steps = [
+const ways = [
   {
-    n: '1',
-    title: 'Start from the spec, not from a color picker',
-    body: `The color decisions are already made. Open the spec and find what your app is asking for: a terminal wants the sixteen ansi roles, an editor wants the syntax group, a status bar mostly wants ui. Building a port is deciding which of your app's keys means which role — nothing more.`,
+    title: 'Tell us what is hard to read',
+    body: 'You use the theme, and something on screen makes you squint. Say which app and where. That is a whole contribution.',
+    needs: 'No code',
+    cta: 'Report a color ↗',
+    href: org.colorProblem,
+    tint: 'brasa',
   },
   {
-    n: '2',
-    title: 'Map keys to roles, never to colors',
-    body: `This is the one rule that matters. Your app's "cursor color" is ui.cursor, not sodio. A mapping that names a palette color directly breaks the moment a flavour is added or a color is retuned, and it silently disagrees with every other port.`,
+    title: 'Ask for your app',
+    body: 'Name it and paste a piece of its color settings. Someone can pick it up from there, and it can still be you.',
+    needs: 'No code',
+    cta: 'Ask for an app ↗',
+    href: org.portProposal,
+    tint: 'estaiada',
   },
   {
-    n: '3',
-    title: 'Write out one file per flavour',
-    body: `Resolve each role against each flavour and write the app's config in its own format. Three flavours means three finished files. How you produce them is your business — by hand, by script, by whatever you like reading six months from now.`,
-  },
-  {
-    n: '4',
-    title: 'Check anything the app composes itself',
-    body: `The palette's own pairings are already measured. What is not measured is a combination your app invents — text placed on an accent, a badge, a tooltip over glass. If your port creates a pair like that, check it holds 4.5:1 before shipping it.`,
-  },
-  {
-    n: '5',
-    title: 'Ship it as a repository',
-    body: `A port is its own repo under the org: the finished theme files, a README with real install instructions, and a preview of the actual app. The bar is that someone can install it in one command without reading anything else — a screenshot is what convinces them to try.`,
+    title: 'Theme it yourself',
+    body: 'Choose what each setting of the app means. The colors are already picked, and the engine writes the three themes.',
+    needs: 'You can edit a config file',
+    cta: 'Try it right here ↓',
+    href: '#try',
+    tint: 'sodio',
   },
 ];
 
-const example = [
-  { key: 'background', role: 'ui.bg', palette: 'laje' },
-  { key: 'foreground', role: 'ui.fg', palette: 'fg' },
-  { key: 'cursor-color', role: 'ui.cursor', palette: 'sodio' },
-  { key: 'palette = 4', role: 'ansi.blue', palette: 'marginal' },
-] as const;
+const steps = [
+  {
+    title: 'Propose it',
+    body: 'Send what you made above, or just the name of the app. The repository lives in the organisation, so a maintainer creates it for you.',
+  },
+  {
+    title: 'Get the engine',
+    body: 'One command with Go installed. Without it, take the Linux or macOS binary from the releases page.',
+    code: 'go install github.com/sp-night/sp-night/cmd/spn@latest',
+    link: { href: `${org.engine}/releases`, label: 'Releases ↗' },
+  },
+  {
+    title: 'List the app and scaffold it',
+    body: 'From your fork of the engine. The first line adds the app to the catalogue with a working example to edit; the second creates the port next to it.',
+    code: 'spn entry zed >> registry/ports.yml\nspn new --registry registry/ports.yml --out ../zed zed',
+  },
+  {
+    title: 'Fill in the mapping',
+    body: 'In the new folder, it is the only file you write. Ask for a role, like ui.bg, and never for a color. The engine then writes the themes, the README and the previews.',
+    code: 'spn gen --registry ../sp-night/registry/ports.yml\nspn readme --registry ../sp-night/registry/ports.yml\nspn preview --registry ../sp-night/registry/ports.yml\nspn lint',
+  },
+  {
+    title: 'Open the pull requests',
+    body: 'One for the port, one for its line in the catalogue. The checks run by themselves, and once both are merged the app gets its page on this site.',
+  },
+];
+
+/* The example report quotes two real colors, so its number is worked out. */
+const sample = flavors.map((f) => ({ id: f.id, ratio: contrast(f.colors.fg_muted!.hex, f.colors.vidro!.hex).toFixed(2) }));
 ---
 
 <Base
   title="Contribute"
-  description="How SP Night is built and how to add a port: the palette as public data, the rules a port has to follow, and what a submission needs."
+  description="Help build SP Night: report a color that is hard to read, ask for an app, or theme one right in the page and send it as a proposal."
 >
-  <p class="eyebrow">contribute</p>
-  <h1>How to help build this</h1>
-  <p class="lede">
-    SP Night is a palette, a layer of names on top of it, and one repository per themed app. There
-    are {ports.length} of those today. Everything you need to build the next one is on this page or
-    the <a href="/spec">spec</a>.
-  </p>
+  <header class="top">
+    <h1>The next app could be yours.</h1>
+    <p class="lede">
+      {ports.length} apps are themed so far. You do not need to know the project, or
+      have an eye for color. Pick whichever of these suits you.
+    </p>
+  </header>
 
-  <div class="doc">
-  <aside class="doc__aside">
-    <nav class="doc__box" aria-label="On this page">
-      <h2>on this page</h2>
-      <ul class="doc__toc" role="list" data-toc>
-        <li><a href="#how">Adding a port</a></li>
-        <li><a href="#example">What a mapping looks like</a></li>
-        <li><a href="#reporting">Reporting a color problem</a></li>
-        <li><a href="#contributors">Who has built it</a></li>
-        <li><a href="#where">Where the pieces live</a></li>
-      </ul>
-    </nav>
+  <ul class="ways" id="reporting" role="list">
+    {
+      ways.map((w) => (
+        <li>
+          <a href={w.href} style={`--tint: ${keyVar(w.tint)}`}>
+            <h2>{w.title}</h2>
+            <p>{w.body}</p>
+            <span class="ways__needs">{w.needs}</span>
+            <span class="ways__cta mono">{w.cta}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 
-    <div class="doc__box doc__box--lit">
-      <h2>the palette, as data</h2>
-      <p>
-        The colors and the role layer are published as plain JSON, versioned with this site. They
-        are the contract: anything that reads them produces a theme that agrees with every other
-        port.
-      </p>
-      <ul class="doc__links" role="list">
-        <li><a href="/palette.json">/palette.json</a></li>
-        <li><a href="/roles.json">/roles.json</a></li>
-      </ul>
-      <p class="muted">
-        No tool is required to use them, and none is blessed. A port is judged by the files it
-        ships, not by how they were written.
-      </p>
-    </div>
-  </aside>
+  <section id="try" aria-labelledby="try-title">
+    <h2 class="big" id="try-title">Theme an app without leaving this page.</h2>
+    <p class="lede">
+      A port is a list: this setting of the app gets that role. Change a role and watch the screen.
+      Swap the flavour at the top and it still works, because you never picked a color.
+    </p>
+    <MappingLab />
+  </section>
 
-  <div class="doc__main">
-  <section aria-labelledby="how">
-    <h2 id="how">Adding a port, step by step</h2>
-    <ol class="steps">
+  <section id="how" aria-labelledby="how-title">
+    <h2 class="big" id="how-title">Want to take it all the way?</h2>
+    <p class="lede">This is the whole road, from the idea to the app on this site.</p>
+    <ol class="road">
       {
         steps.map((s) => (
           <li>
-            <span class="steps__n mono">{s.n}</span>
             <div>
               <h3>{s.title}</h3>
-              <p>{s.body}</p>
+              <p>
+                {s.body} {s.link && <a href={s.link.href}>{s.link.label}</a>}
+              </p>
             </div>
+            {s.code && <CodeBlock code={s.code} />}
           </li>
         ))
       }
     </ol>
+    <p class="road__more">
+      Every detail is in the port guide, in <a href={`${docs}/port-creation.md`}>English ↗</a> or
+      <a href={`${docs}/pt-br/port-creation.md`} lang="pt-BR">português ↗</a>. The <a href="/spec">spec</a> says
+      what each role means. Stuck? Say so in your proposal, half-finished is fine.
+    </p>
   </section>
 
-  <section class="duo" aria-labelledby="example">
-    <h2 id="example">What a mapping looks like</h2>
-    <p>
-      Here is the whole idea in four lines, taken from the Ghostty port. On the left, the decision
-      you make once: which role each config key means. On the right, what that resolves to for the
-      flavour selected in the header.
-    </p>
-
-    <div class="side-by-side">
-      <div>
-        <span class="side__label mono muted">the mapping · decided once</span>
-        <pre class="mono block"><code>{example.map((e) => `${e.key.padEnd(14)}${e.role}`).join('\n')}</code></pre>
-      </div>
-      <div>
-        <span class="side__label mono muted">resolved · one file per flavour</span>
-        {
-          flavors.map((f) => (
-            <pre class="mono block" data-f={f.id}><code>{example.map((e, i) => (<>{i > 0 && '\n'}{e.key.padEnd(14)}<span style={`color: ${keyVar(GROUPS.surfaces?.keys.includes(e.palette) ? 'fg' : e.palette)}`}>{f.colors[e.palette]!.hex}</span></>))}</code></pre>
-          ))
-        }
-      </div>
+  <section class="report" aria-labelledby="report-title">
+    <div>
+      <h2 class="big" id="report-title">“I can’t read this” is a good report.</h2>
+      <p class="lede">
+        Where you saw it is what matters most. If you know the two colors, even better. Taste counts
+        too: Pico do Jaraguá was rebuilt because someone did not enjoy looking at it.
+      </p>
+      <p><a class="btn" href={org.colorProblem}>Report a color ↗</a></p>
     </div>
-
-    <p class="muted">
-      Those are the real values for the flavour selected in the header — switch it and the resolved
-      side changes while the mapping does not. That is the whole point.
-    </p>
+    <figure>
+      <div class="report__shot mono" aria-hidden="true">
+        <span>Permissions</span><span>Size</span><span>Name</span>
+      </div>
+      <figcaption>
+        For example: “the header row in eza is too dim.” That one is <code class="mono">fg_muted</code> on
+        <code class="mono">vidro</code>,{' '}
+        {sample.map((s) => <span data-f={s.id}>{s.ratio}:1</span>)} in this flavour.
+      </figcaption>
+    </figure>
   </section>
 
-  <section class="duo" aria-labelledby="reporting">
-    <h2 id="reporting">Reporting a color problem</h2>
-    <p>
-      A contrast bug is the most valuable issue you can file, and the easiest to act on. Include the
-      two colors, where they meet, and the ratio if you measured it — for example: “<code
-        class="mono">fg_muted</code> on <code class="mono">vidro</code> in the eza header row,
-      3.02:1, unreadable on my monitor.”
-    </p>
-    <p>
-      Judgement calls are welcome too. The jaragua flavour was rebuilt because its surfaces read as
-      dark green rather than black, and that started as somebody simply not enjoying looking at it.
-    </p>
-
-    <div class="actions">
-      <a class="btn btn--primary" href={org.colorProblem}>Report a color problem ↗</a>
-      <a class="btn" href={org.portProposal}>Propose a port ↗</a>
-      <a class="btn btn--ghost" href={org.contributing}>CONTRIBUTING.md ↗</a>
+  <section class="crew" id="contributors" aria-labelledby="crew-title">
+    <h2 class="big" id="crew-title">There is room on this list.</h2>
+    <p class="lede">Everyone who has a commit in any SP Night repository is here. Your name goes in the same way.</p>
+    <div class="crew__row">
+      <Contributors />
+      <a class="crew__seat mono" href="#try"><span aria-hidden="true">+</span> you</a>
     </div>
   </section>
 
-  <section class="duo" aria-labelledby="contributors">
-    <h2 id="contributors">Who has built it</h2>
-    <p>
-      {contributors.length === 1 ? 'One person has' : `${contributors.length} people have`} committed
-      to SP Night across {data.repos} repositories — the palette, the engine, the ports and this
-      site. Every name here is a person; nothing generated is credited.
-    </p>
-    <Contributors />
-  </section>
-
-  <section aria-labelledby="where">
-    <h2 id="where">Where the pieces live</h2>
-    <ul class="repos" role="list">
+  <section id="where" aria-labelledby="where-title">
+    <h2 class="big" id="where-title">Look inside any of it.</h2>
+    <ul class="core" role="list">
       <li>
-        <a class="repos__name mono" href={org.engine}>sp-night/sp-night ↗</a>
-        <p>
-          The contract and the tool. The palette, the role layer, and the engine that turns a
-          port's mapping into finished files — and refuses to build when the contrast floors are
-          not met. A port is added to its catalogue; this site receives it by sync.
-        </p>
+        <a class="mono" href={org.engine}>sp-night/sp-night ↗</a>
+        <span>The colors, the roles and the engine that writes the themes.</span>
       </li>
       <li>
-        <a class="repos__name mono" href={org.site}>sp-night/sp-night.github.io ↗</a>
-        <p>
-          This website. It vendors the contract so <a href="/palette.json">/palette.json</a> and
-          <a href="/roles.json">/roles.json</a> can be served without depending on the engine at
-          build time.
-        </p>
+        <a class="mono" href={org.site}>sp-night/sp-night.github.io ↗</a>
+        <span>This website.</span>
       </li>
+      <li>
+        <span class="mono"><a href="/palette.json">palette.json</a> · <a href="/roles.json">roles.json</a></span>
+        <span>The colors and roles as data, for a tool of your own.</span>
+      </li>
+    </ul>
+    <ul class="shelf" role="list" aria-label="Port repositories">
       {
         ports.map((p) => (
           <li>
-            <a class="repos__name mono" href={p.repo}>
-              sp-night/{p.slug} ↗
+            <a href={p.repo}>
+              <PortIcon slug={p.slug} size={44} />
+              <span>{p.name}</span>
             </a>
-            <p>
-              The {p.name} port — finished theme files, and the mapping that produced them.{' '}
-              <a href={`/ports/${p.group}#${p.slug}`}>How to install it</a>.
-            </p>
           </li>
         ))
       }
     </ul>
   </section>
-  </div>
-  </div>
 </Base>
 
 <style>
   section {
-    margin-block: 3.25rem;
+    margin-top: clamp(5rem, 4rem + 4vw, 9rem);
   }
 
-  section h2 {
+  .top h1 {
+    font-size: clamp(2.6rem, 1.6rem + 4.4vw, 5.5rem);
+    letter-spacing: -0.045em;
+    line-height: 1;
+    max-width: 14ch;
+    margin: 0 0 1.4rem;
+  }
+
+  .big {
+    font-size: clamp(1.9rem, 1.3rem + 2.4vw, 3.4rem);
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    max-width: 22ch;
+    margin: 0 0 1rem;
+  }
+
+  /* ---------------------------------------------------------- three ways */
+
+  .ways {
+    list-style: none;
+    margin: clamp(2.25rem, 4vw, 3.5rem) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  }
+
+  .ways a {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 0.8rem;
+    padding: clamp(1.3rem, 2vw, 2rem);
+    color: var(--sp-fg);
+    text-decoration: none;
+    background: linear-gradient(color-mix(in oklab, var(--tint) 13%, var(--sp-laje)), var(--sp-laje) 70%);
+    border: 1px solid color-mix(in oklab, var(--tint) 32%, var(--sp-fiacao));
+    border-radius: var(--r-m);
+    transition: border-color 0.2s ease, transform 0.28s var(--sp-ease);
+  }
+
+  .ways a:hover {
+    border-color: var(--tint);
+    transform: translateY(-4px);
+  }
+
+  .ways h2 {
+    margin: 0;
+    font-size: var(--step-2);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .ways p {
+    margin: 0;
+    color: var(--sp-fg-dim);
+  }
+
+  .ways__needs {
+    font-size: var(--step--1);
+    color: var(--sp-fg-dim);
+  }
+
+  .ways__cta {
+    color: var(--tint);
+    font-weight: 650;
+  }
+
+  /* ------------------------------------------------------------ the road */
+
+  .road {
+    list-style: none;
+    counter-reset: road;
+    margin: 2.25rem 0 0;
+    padding: 0;
+  }
+
+  .road li {
+    counter-increment: road;
+    position: relative;
+    display: grid;
+    gap: 0.5rem clamp(1.5rem, 4vw, 4rem);
+    padding: 0 0 2.4rem 3.75rem;
+  }
+
+  /* the line between stops, like the map in a train car */
+  .road li::before {
+    content: '';
+    position: absolute;
+    left: 1.05rem;
+    top: 0.4rem;
+    bottom: -0.4rem;
+    width: 4px;
+    background: var(--sp-estaiada);
+  }
+
+  .road li:last-child::before {
+    display: none;
+  }
+
+  .road li::after {
+    content: counter(road);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2.35rem;
+    height: 2.35rem;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--sp-fg-vivo);
+    background: var(--sp-vao);
+    border: 4px solid var(--sp-estaiada);
+    border-radius: 50%;
+  }
+
+  .road h3 {
+    margin: 0.3rem 0 0.4rem;
     font-size: var(--step-1);
   }
 
-  /* The contract box in the aside: the one thing on the page a port reads. */
-  .doc__box--lit {
-    border-left: 3px solid var(--sp-marginal);
-  }
-
-  .steps {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: 1rem;
-    margin-block: 1.5rem;
-  }
-
-  .steps li {
-    display: flex;
-    gap: 0.9rem;
-    align-items: flex-start;
-  }
-
-  .steps__n {
-    flex: 0 0 auto;
-    width: 2rem;
-    height: 2rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 1px solid color-mix(in oklab, var(--sp-glow) 55%, var(--sp-fiacao));
-    background: color-mix(in oklab, var(--sp-glow) 10%, var(--sp-laje));
-    color: var(--sp-glow);
-    font-weight: 650;
-    font-size: var(--step--1);
-    box-shadow: 0 0 18px -6px color-mix(in oklab, var(--sp-glow) 55%, transparent);
-    transition: border-color var(--sp-retint) ease, color var(--sp-retint) ease,
-      background-color var(--sp-retint) ease;
-  }
-
-  .steps h3 {
-    font-size: var(--step-0);
-    margin: 0.15rem 0 0.3rem;
-  }
-
-  .steps p {
+  .road p {
     margin: 0;
-    font-size: var(--step--1);
     color: var(--sp-fg-dim);
   }
 
-  .side-by-side {
-    display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    margin-block: 1.25rem;
-  }
-
-  .side__label {
-    display: block;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 0.4rem;
-  }
-
-  .block {
+  .road :global(.snippet) {
     margin: 0;
-    padding: 0.85rem 1rem;
-    background: var(--sp-vao);
-    border: var(--border);
-    border-radius: var(--r-s);
-    font-size: var(--step--1);
-    line-height: 1.7;
-    overflow-x: auto;
-    white-space: pre;
+    min-width: 0;
   }
 
-  /* Room enough: the steps become cards, three and then two, and a section that
-     pairs words with something to look at puts them side by side. */
-  @media (min-width: 80rem) {
-    .steps {
-      max-width: none;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+  @media (max-width: 40rem) {
+    /* The button goes under the command, not over it. */
+    .road :global(.snippet__pre) {
+      padding: 0.9rem 1rem 3rem;
     }
 
-    .steps li {
-      grid-column: span 2;
-      padding: var(--pad-card);
-      background: var(--sp-laje);
-      border: var(--border);
-      border-radius: var(--radius);
+    .road :global(.snippet__copy) {
+      top: auto;
+      bottom: 0.55rem;
     }
+  }
 
-    .steps li:nth-child(n + 4) {
-      grid-column: span 3;
-    }
+  .road__more {
+    max-width: 66ch;
+  }
 
-    .duo {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-      column-gap: clamp(2rem, 4vw, 4.5rem);
+  /* -------------------------------------------------------------- report */
+
+  .report {
+    display: grid;
+    gap: 2rem clamp(2rem, 5vw, 6rem);
+    align-items: center;
+  }
+
+  .report figure {
+    margin: 0;
+  }
+
+  .report__shot {
+    display: grid;
+    grid-template-columns: 1.2fr 0.6fr 2fr;
+    gap: 1rem;
+    padding: 1.5rem;
+    font-size: clamp(0.9rem, 0.7rem + 0.7vw, 1.35rem);
+    color: var(--sp-fg-muted);
+    background: var(--sp-vidro);
+    border-radius: var(--r-m);
+  }
+
+  .report figcaption {
+    margin-top: 1rem;
+    color: var(--sp-fg-dim);
+  }
+
+  /* ---------------------------------------------------------------- crew */
+
+  .crew__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .crew__row :global(.contributors),
+  .crew__row :global(.contributors ul) {
+    margin: 0;
+  }
+
+  .crew__seat {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem 1.3rem;
+    color: var(--sp-fg-dim);
+    text-decoration: none;
+    border: 2px dashed var(--sp-fg-muted);
+    border-radius: var(--r-pill);
+  }
+
+  .crew__seat:hover {
+    color: var(--sp-fg-vivo);
+    border-color: var(--sp-sodio);
+  }
+
+  /* --------------------------------------------------------------- repos */
+
+  .core {
+    list-style: none;
+    margin: 1.75rem 0 0;
+    padding: 0;
+  }
+
+  .core li {
+    display: grid;
+    gap: 0.2rem 2rem;
+    padding-block: 0.9rem;
+    border-top: var(--border);
+    color: var(--sp-fg-dim);
+  }
+
+  .shelf {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 1.75rem 0 0;
+    border-top: var(--border);
+    display: grid;
+    gap: 1.4rem 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+  }
+
+  .shelf a {
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+    font-size: var(--step--1);
+    color: var(--sp-fg-dim);
+    text-decoration: none;
+  }
+
+  .shelf a:hover {
+    color: var(--sp-fg-vivo);
+  }
+
+  @media (min-width: 62rem) {
+    .road li {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
       align-items: start;
     }
 
-    .duo > * {
-      grid-column: 1;
+    .report {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     }
 
-    .duo > h2 {
-      grid-column: 1 / -1;
-    }
-
-    .duo > .side-by-side,
-    .duo > h2 + p + p,
-    .duo > :global(.contributors) {
-      grid-column: 2;
-      grid-row: 2 / span 2;
-      margin-block: 0;
+    .core li {
+      grid-template-columns: 22rem 1fr;
     }
   }
 
-  /* ------------------------------------------------------------ actions */
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.7rem;
-    margin-top: 1.6rem;
-  }
-
-  /* -------------------------------------------------------------- repos */
-
-  /* The only section that is a grid rather than prose — the measure would put
-     it in one column. */
-  section:has(.repos),
-  .repos {
-    max-width: none;
-  }
-
-  .repos {
-    list-style: none;
-    padding: 0;
-    margin: 1.2rem 0 0;
-    display: grid;
-    gap: 0.8rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-  }
-
-  .repos li {
-    padding: var(--pad-card);
-    background: var(--sp-laje);
-    border: var(--border);
-    border-radius: var(--radius);
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent);
-    transition: border-color 0.22s ease, transform 0.25s var(--sp-ease),
-      box-shadow 0.28s ease, background-color var(--sp-retint) ease;
-  }
-
-  .repos li:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in oklab, var(--sp-glow) 50%, var(--sp-fiacao));
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 9%, transparent),
-      0 14px 32px -20px color-mix(in oklab, var(--sp-glow) 55%, transparent);
-  }
-
-  .repos__name {
-    font-size: var(--step--1);
-    overflow-wrap: anywhere;
-  }
-
-  .repos p {
-    margin: 0.45rem 0 0;
-    font-size: var(--step--1);
-    color: var(--sp-fg-dim);
+  @media (prefers-reduced-motion: reduce) {
+    .ways a:hover {
+      transform: none;
+    }
   }
 </style>
