@@ -1005,10 +1005,10 @@ html[data-flavor='jaragua'] .flavors:not(.is-ready) button[data-flavor-btn='jara
 }
 
 /* The hero scene, paused while it is off screen (src/scripts/motion.ts). */
-.is-scene-off [data-scene],
-.is-scene-off [data-scene] *,
-.is-scene-off [data-scene] *::before,
-.is-scene-off [data-scene] *::after {
+.is-scene-off,
+.is-scene-off *,
+.is-scene-off *::before,
+.is-scene-off *::after {
   animation-play-state: paused !important;
 }
 

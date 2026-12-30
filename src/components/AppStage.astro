@@ -194,6 +194,7 @@ const blurbs = Object.fromEntries(
 <style>
   .stage {
     --tint: var(--sp-glow);
+    --stage-spill: var(--gutter);
     margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
   }
 
@@ -213,7 +214,8 @@ const blurbs = Object.fromEntries(
     content: '';
     position: absolute;
     z-index: -1;
-    inset: -14% -10%;
+    /* No wider than the page's own margin, or the page scrolls sideways. */
+    inset: -14% calc(-1 * min(10%, var(--stage-spill)));
     background: radial-gradient(closest-side, color-mix(in oklab, var(--tint) 34%, transparent), transparent);
     pointer-events: none;
   }

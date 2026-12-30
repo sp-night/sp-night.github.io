@@ -515,9 +515,11 @@ const shoes = { t: 0.86, y: onCable(cables[2]!, 0.86) };
     z-index: -1;
     left: 57px;
     top: 50px;
-    width: 34rem;
+    /* On a narrow phone, only as wide as the screen has room for. */
+    --beam: min(34rem, 200vw - 9.25rem);
+    width: var(--beam);
     height: 25rem;
-    margin-left: -17rem;
+    margin-left: calc(var(--beam) / -2);
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(

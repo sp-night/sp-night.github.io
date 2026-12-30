@@ -37,7 +37,6 @@ if (!calm.matches) {
   const onScrollFrame = () => {
     scrollRaf = 0;
     const pastHero = scene ? window.scrollY > sceneBottom : false;
-    if (scene) document.documentElement.classList.toggle('is-scene-off', pastHero);
     if (skylineEl && !pastHero) {
       skylineEl.style.transform = `translate3d(0, ${(window.scrollY * 0.05).toFixed(1)}px, 0)`;
     }
@@ -60,11 +59,12 @@ if (!calm.matches) {
   );
 }
 
-/* Pause hero SVG animations once the banner leaves the viewport. */
+/* Pause hero SVG animations once the banner leaves the viewport. The class goes
+   on the hero itself: on the root it restyled the whole page mid-scroll. */
 if (scene && !calm.matches && 'IntersectionObserver' in window) {
   new IntersectionObserver(
     ([entry]) => {
-      document.documentElement.classList.toggle('is-scene-off', !entry!.isIntersecting);
+      scene.classList.toggle('is-scene-off', !entry!.isIntersecting);
     },
     { rootMargin: '80px 0px' },
   ).observe(scene);
