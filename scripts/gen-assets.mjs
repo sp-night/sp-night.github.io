@@ -8,7 +8,7 @@
  * logo-<flavor>.svg, palette-<flavor>.svg, the touch/PWA icons with
  * site.webmanifest, and the hex + ports tables kept between markers in
  * README.md. Re-run whenever the palette or src/data/ports.yml changes.
- * Every colour below is read from src/data/palette.json — no hex is written
+ * Every color below is read from src/data/palette.json — no hex is written
  * by hand.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -191,7 +191,7 @@ function groupOgSvg(flavorId, flavor, label, names) {
 const esc = (s) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-/** Every colour in palette order as one group-spaced strip — the README's
+/** Every color in palette order as one group-spaced strip — the README's
     palette preview. Swatches sit on the flavour's own background. */
 function stripSvg(flavor) {
   const c = flavor.colors;
@@ -292,7 +292,7 @@ const FLAVOR_IDS = Object.keys(palette.flavors);
 const KEYS = BANDS.flat();
 
 function hexTable() {
-  const header = `| colour | ${FLAVOR_IDS.map((id) => `\`${id}\``).join(' | ')} |`;
+  const header = `| color | ${FLAVOR_IDS.map((id) => `\`${id}\``).join(' | ')} |`;
   const rule = `| --- | ${FLAVOR_IDS.map(() => '---').join(' | ')} |`;
   const rows = KEYS.map(
     (key) =>

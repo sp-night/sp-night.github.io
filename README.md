@@ -7,15 +7,15 @@
 <h1 align="center">SP Night</h1>
 
 <p align="center">
-  <strong>The sodium lamp turns the whole city this colour.</strong><br>
-  A dark colour scheme with São Paulo as its reference — the sodium street lamp,<br>
+  <strong>The sodium lamp turns the whole city this color.</strong><br>
+  A dark color scheme with São Paulo as its reference — the sodium street lamp,<br>
   exposed concrete, the free span of the MASP, the drizzle before the rain.
 </p>
 
 <p align="center">
   <a href="https://github.com/sp-night/sp-night.github.io/actions/workflows/deploy.yml"><img src="https://github.com/sp-night/sp-night.github.io/actions/workflows/deploy.yml/badge.svg" alt="Deploy to GitHub Pages"></a>
   <img src="https://img.shields.io/badge/flavours-3-f2984a" alt="3 flavours">
-  <img src="https://img.shields.io/badge/colours-29-f2984a" alt="29 colours">
+  <img src="https://img.shields.io/badge/colors-29-f2984a" alt="29 colors">
   <img src="https://img.shields.io/badge/license-MIT-2e3040" alt="MIT license">
 </p>
 
@@ -58,18 +58,18 @@ nothing gets easier or harder to read when you switch.
 
 ## The palette
 
-Five surfaces · six diff surfaces · four levels of text · eight accents · six bright pairs — 29 colours,
+Five surfaces · six diff surfaces · four levels of text · eight accents · six bright pairs — 29 colors,
 each named after the thing in São Paulo it came from. Every pairing is measured before
 it ships, never eyeballed.
 
 **noite**
-<img src="public/palette-noite.svg" width="100%" alt="The 29 colours of noite, grouped: surfaces, diff surfaces, text, accents, bright pairs">
+<img src="public/palette-noite.svg" width="100%" alt="The 29 colors of noite, grouped: surfaces, diff surfaces, text, accents, bright pairs">
 
 **garoa**
-<img src="public/palette-garoa.svg" width="100%" alt="The 29 colours of garoa, grouped: surfaces, diff surfaces, text, accents, bright pairs">
+<img src="public/palette-garoa.svg" width="100%" alt="The 29 colors of garoa, grouped: surfaces, diff surfaces, text, accents, bright pairs">
 
 **jaragua**
-<img src="public/palette-jaragua.svg" width="100%" alt="The 29 colours of jaragua, grouped: surfaces, diff surfaces, text, accents, bright pairs">
+<img src="public/palette-jaragua.svg" width="100%" alt="The 29 colors of jaragua, grouped: surfaces, diff surfaces, text, accents, bright pairs">
 
 Full detail — glosses, OKLCH, WCAG ratios, the ANSI map — lives at
 [sp-night.github.io/palette](https://sp-night.github.io/palette).
@@ -78,7 +78,7 @@ Full detail — glosses, OKLCH, WCAG ratios, the ANSI map — lives at
 <details>
 <summary>The 29 hex values, all three flavours</summary>
 
-| colour | `noite` | `garoa` | `jaragua` |
+| color | `noite` | `garoa` | `jaragua` |
 | --- | --- | --- | --- |
 | `vao` | `#0f101a` | `#0d0f10` | `#050806` |
 | `laje` | `#151723` | `#141618` | `#0c100d` |
@@ -149,12 +149,12 @@ by `npm run assets`, and `npm test` fails if it falls behind.
 
 Theming another app? See [CONTRIBUTING.md](CONTRIBUTING.md). The palette and the
 role layer are published as data — [`/palette.json`](https://sp-night.github.io/palette.json)
-and [`/roles.json`](https://sp-night.github.io/roles.json) — so the colour decisions
+and [`/roles.json`](https://sp-night.github.io/roles.json) — so the color decisions
 are already made and nothing needs to be copied by hand.
 
 ## This repository
 
-The website. A static [Astro](https://astro.build) site, no UI framework. Colour data
+The website. A static [Astro](https://astro.build) site, no UI framework. Color data
 is vendored in `src/data/` and flows through one typed module, `src/data/palette.ts`:
 
 - **No component reads the JSON directly** — everything derives at build time.
@@ -166,13 +166,13 @@ is vendored in `src/data/` and flows through one typed module, `src/data/palette
 npm ci
 npm run dev        # dev server
 npm run check      # astro type-check
-npm test           # vitest: colour maths, data shape, contrast policy, no-raw-hex rule
+npm test           # vitest: color maths, data shape, contrast policy, no-raw-hex rule
 npm run build      # static build into dist/
 npm run assets     # regenerate favicons, logos, OG cards, palette strips and the README tables
 ```
 
 Every image in this README is generated from the palette by `npm run assets` —
-if the colours change, the brand follows.
+if the colors change, the brand follows.
 
 ## Deploy
 
@@ -200,7 +200,7 @@ those copies here is a change that disappears at the next sync.
 step still run by hand — `npm test` fails when its output is stale.
 
 Contributions are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to
-propose a port or report a colour problem, and [`SITE.md`](SITE.md) for how the
+propose a port or report a color problem, and [`SITE.md`](SITE.md) for how the
 site is built and the rules it keeps.
 
 <p align="center">

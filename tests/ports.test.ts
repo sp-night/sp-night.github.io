@@ -128,7 +128,7 @@ describe('what a port page needs', () => {
     }
   });
 
-  it('gives every preview span exactly one source of colour', () => {
+  it('gives every preview span exactly one source of color', () => {
     for (const p of ports) {
       for (const line of previewSpans(p.preview)) {
         for (const s of line) {

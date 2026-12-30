@@ -1,6 +1,6 @@
 /**
  * Shared vector master for the inline brand, exported logos and app icons.
- * Geometry uses a 64-unit grid. Colours come from the active palette or CSS.
+ * Geometry uses a 64-unit grid. Colors come from the active palette or CSS.
  * The compact version removes details that disappear at favicon sizes.
  */
 export function markBody(colors, id = 'mark', compact = false) {

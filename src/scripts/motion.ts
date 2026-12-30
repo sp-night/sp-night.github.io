@@ -93,7 +93,7 @@ if (scene && !calm.matches && matchMedia('(pointer: fine)').matches) {
 
 /*
  * Interactive skyline landmark HUD: hovering or clicking any landmark in the
- * hero SVG opens a floating glass card with its name and SP Night colour link.
+ * hero SVG opens a floating glass card with its name and SP Night color link.
  */
 const skyWrap = document.querySelector<HTMLElement>('[data-skyline-wrap]');
 const hud = document.getElementById('landmark-hud');

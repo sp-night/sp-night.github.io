@@ -70,7 +70,7 @@ describe('floorFor', () => {
     }
   });
 
-  it("falls back to the surface's own floor for a colour with no rule", () => {
+  it("falls back to the surface's own floor for a color with no rule", () => {
     for (const rule of CONTRAST_POLICY.filter((r) => r.kind === 'surface')) {
       expect(floorFor('taxi', rule.subject), `taxi on ${rule.subject}`).toBe(rule.floor);
     }

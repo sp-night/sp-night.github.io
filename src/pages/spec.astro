@@ -24,7 +24,7 @@ const policyWhy: Record<string, string> = {
   vao: 'the deepest background — floats, popups, the terminal',
   laje: 'the default surface; everything readable sits here',
   concreto: 'panels, cards and bars',
-  vidro: 'selection and elevation: syntax colours stay on, so it gets read',
+  vidro: 'selection and elevation: syntax colors stay on, so it gets read',
   gramado: 'an added line in a diff',
   faixa: 'a modified line in a diff',
   tijolo: 'a removed line in a diff',
@@ -64,11 +64,11 @@ const glossary = [
   },
   {
     term: 'palette key',
-    def: 'The name of a colour, like sodio or laje. Keys are in Portuguese because each one is named after something in São Paulo.',
+    def: 'The name of a color, like sodio or laje. Keys are in Portuguese because each one is named after something in São Paulo.',
   },
   {
     term: 'role',
-    def: 'What a colour is *for*, like syntax.keyword or ansi.blue. A role points at a palette key, so you can repaint every app by changing one line.',
+    def: 'What a color is *for*, like syntax.keyword or ansi.blue. A role points at a palette key, so you can repaint every app by changing one line.',
   },
   {
     term: 'target',
@@ -76,7 +76,7 @@ const glossary = [
   },
   {
     term: 'contrast ratio',
-    def: 'How far apart two colours are in brightness, from 1:1 (identical) to 21:1 (black on white). 4.5:1 is the WCAG AA threshold for normal text.',
+    def: 'How far apart two colors are in brightness, from 1:1 (identical) to 21:1 (black on white). 4.5:1 is the WCAG AA threshold for normal text.',
   },
   {
     term: 'AA',
@@ -84,25 +84,25 @@ const glossary = [
   },
   {
     term: 'OKLCH',
-    def: 'A way of describing a colour as lightness, chroma (how saturated) and hue (which colour). Unlike hex or HSL, equal steps in it look equal to the eye.',
+    def: 'A way of describing a color as lightness, chroma (how saturated) and hue (which color). Unlike hex or HSL, equal steps in it look equal to the eye.',
   },
   {
     term: 'ΔE and ΔL',
-    def: 'The distance between two colours (ΔE) and the part of that distance that is pure lightness (ΔL). Used to keep two accents from collapsing into each other.',
+    def: 'The distance between two colors (ΔE) and the part of that distance that is pure lightness (ΔL). Used to keep two accents from collapsing into each other.',
   },
 ];
 ---
 
 <Base
   title="Spec"
-  description="What each colour in SP Night is for, and the rules any port has to follow: contrast thresholds, accent separation and how syntax roles are assigned."
+  description="What each color in SP Night is for, and the rules any port has to follow: contrast thresholds, accent separation and how syntax roles are assigned."
 >
   <p class="eyebrow">specification</p>
-  <h1>What each colour is for</h1>
+  <h1>What each color is for</h1>
   <p class="lede">
-    SP Night is one file of colours and a layer of names on top of it. A theme file for any app is
+    SP Night is one file of colors and a layer of names on top of it. A theme file for any app is
     that second layer, written out in the app's own format. This page is the reference for what the
-    colours mean and which rules a port has to hold. If you want to build one, start at
+    colors mean and which rules a port has to hold. If you want to build one, start at
     <a href="/contribute">contribute</a> instead — this page is the lookup table it points back to.
   </p>
 
@@ -112,7 +112,7 @@ const glossary = [
       <h2>on this page</h2>
       <ul class="doc__toc" role="list" data-toc>
         <li><a href="#how">How it fits together</a></li>
-        <li><a href="#colors">The colours</a></li>
+        <li><a href="#colors">The colors</a></li>
         <li><a href="#accent">Two kinds of accent</a></li>
         <li><a href="#syntax">Assignment rules</a></li>
         <li><a href="#contrast">Contrast policy</a></li>
@@ -141,7 +141,7 @@ const glossary = [
   <section aria-labelledby="how">
     <h2 id="how">How it fits together</h2>
     <p>
-      Colour flows in one direction, and each step only knows about the one before it. That is the
+      Color flows in one direction, and each step only knows about the one before it. That is the
       whole architecture:
     </p>
 
@@ -149,23 +149,23 @@ const glossary = [
       <li>
         <strong class="mono">1 · palette</strong>
         <span>
-          {COLOUR_COUNT} named colours per flavour, in a single JSON file. This is the only place a hex value is
+          {COLOUR_COUNT} named colors per flavour, in a single JSON file. This is the only place a hex value is
           ever written down.
         </span>
       </li>
       <li>
         <strong class="mono">2 · roles</strong>
         <span>
-          A second file that says what each colour is for — <code>ansi.blue</code>,
+          A second file that says what each color is for — <code>ansi.blue</code>,
           <code>syntax.keyword</code>, <code>ui.cursor</code>. A role names a palette key; it never
-          contains a colour itself.
+          contains a color itself.
         </span>
       </li>
       <li>
         <strong class="mono">3 · ports</strong>
         <span>
           One repository per app, holding a finished theme file for every flavour. A port decides
-          which role each of its config keys gets; it never decides a colour.
+          which role each of its config keys gets; it never decides a color.
         </span>
       </li>
     </ol>
@@ -216,7 +216,7 @@ const glossary = [
   </section>
 
   <section aria-labelledby="colors">
-    <h2 id="colors">The colours</h2>
+    <h2 id="colors">The colors</h2>
     <p>
       Every flavour has the same {COLOUR_COUNT} keys. Only the values change, so a port mapped once works for
       all of them.
@@ -231,7 +231,7 @@ const glossary = [
             <table>
               <thead>
                 <tr>
-                  <th scope="col">colour</th>
+                  <th scope="col">color</th>
                   <th scope="col">what it is for</th>
                 </tr>
               </thead>
@@ -254,20 +254,20 @@ const glossary = [
 
     <h3>{GROUPS.vivo!.label}</h3>
     <p>
-      Six accents have a brighter twin, used for the terminal's bright colour slots: same hue, same
+      Six accents have a brighter twin, used for the terminal's bright color slots: same hue, same
       saturation, 0.06 lighter in OKLCH. They are written into the palette rather than calculated on
       the fly, so they go through the same contrast audit as everything else.
     </p>
     <p>
       Two accents have no terminal slot at all, on purpose — <code class="mono">sodio</code> and
       <code class="mono">estaiada</code>. The sixteen slots already have owners, and these two are
-      identity colours rather than text colours.
+      identity colors rather than text colors.
     </p>
     <p>
       The text ramp gets the same lift, for the same reason. <code class="mono">fg_vivo</code> is
       <code class="mono">fg</code> 0.06 lighter, and it is what a target reaches for when it
       separates default text from <strong>bold</strong> default text — Alacritty's
-      <code class="mono">bright_foreground</code>, kitty's bold font colour.
+      <code class="mono">bright_foreground</code>, kitty's bold font color.
       <code class="mono">ui.fg_bright</code> names it and
       <code class="mono">ansi.bright_white</code> resolves to it, so bold text in a terminal is
       genuinely brighter instead of the same hex twice.
@@ -289,7 +289,7 @@ const glossary = [
       <div class="card">
         <h3 class="mono" style={`color: ${keyVar('sodio')}`}>ui.accent → sodio</h3>
         <p>
-          Identity. Terminals, status bars, the cursor. This is the colour people recognise the
+          Identity. Terminals, status bars, the cursor. This is the color people recognise the
           theme by, and it should stay rare enough to mean something.
         </p>
       </div>
@@ -306,7 +306,7 @@ const glossary = [
   <section aria-labelledby="syntax">
     <h2 id="syntax">Assignment rules</h2>
     <p>
-      Syntax colours are assigned by meaning, and the same meaning keeps the same colour in every
+      Syntax colors are assigned by meaning, and the same meaning keeps the same color in every
       language. A keyword is blue in Go, in Rust and in CSS.
     </p>
     <div class="table-scroll">
@@ -314,7 +314,7 @@ const glossary = [
         <thead>
           <tr>
             <th scope="col">role</th>
-            <th scope="col">colour</th>
+            <th scope="col">color</th>
           </tr>
         </thead>
         <tbody>
@@ -333,7 +333,7 @@ const glossary = [
       </table>
     </div>
     <p>
-      Variables stay <code class="mono">fg</code> on purpose. If everything is coloured then nothing
+      Variables stay <code class="mono">fg</code> on purpose. If everything is colored then nothing
       is — the hierarchy comes from what is left plain.
     </p>
     <p>
@@ -394,13 +394,13 @@ const glossary = [
       Passing contrast against the background is not enough. Two accents can both be perfectly
       readable and still be impossible to tell apart from each other. That happened here:
       <code class="mono">estaiada</code> measured 8.68:1 and <code class="mono">sereno</code> 8.63:1,
-      both fine, both the same colour to the eye.
+      both fine, both the same color to the eye.
     </p>
     <p>So there is a second rule, measured in OKLCH:</p>
     <p class="formula mono">ΔE &lt; 0.10 ⟹ ΔL ≥ 0.04</p>
     <p class="muted">
       In words: if two accents are close in hue and saturation, they must be far enough apart in
-      lightness. Colour-vision deficiency is simulated too — protanopia, deuteranopia and
+      lightness. Color-vision deficiency is simulated too — protanopia, deuteranopia and
       tritanopia — but as a diagnostic rather than a hard rule: the constraints already fight each
       other, and no mature theme solves this one completely.
     </p>

@@ -2,7 +2,7 @@
  * The role layer, published as data at /roles.json.
  *
  * Roles name palette keys — `syntax.keyword` → `marginal` — and never contain a
- * colour. A port maps its own config keys onto these names, which is what keeps
+ * color. A port maps its own config keys onto these names, which is what keeps
  * every port agreeing with every other one.
  *
  * Served from src/data/roles.json, the same file the site renders from.

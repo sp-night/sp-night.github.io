@@ -46,7 +46,7 @@ describe('the README ports table', () => {
 describe('the README palette table', () => {
   const table = block('palette-table');
 
-  it('names every colour in the contract', () => {
+  it('names every color in the contract', () => {
     for (const c of flavors[0]!.list) {
       expect(table, `${c.key} is missing — run npm run assets`).toContain(c.key);
     }
@@ -57,11 +57,11 @@ describe('the counts the README states in prose', () => {
   /* Prose outside the generated blocks cannot be regenerated, so it is asserted
      instead. The palette grew from 22 to 23 with fg_vivo and every hand-typed
      "22" became a lie in the same commit. */
-  it('agrees with the contract on how many colours there are', () => {
-    const stale = readme.match(/\b(\d+) colours\b/g) ?? [];
+  it('agrees with the contract on how many colors there are', () => {
+    const stale = readme.match(/\b(\d+) colors\b/g) ?? [];
     for (const claim of stale) {
-      expect(claim, 'a colour count in the README is out of date').toBe(`${COLOUR_COUNT} colours`);
+      expect(claim, 'a color count in the README is out of date').toBe(`${COLOUR_COUNT} colors`);
     }
-    expect(readme, 'the colours badge is out of date').toContain(`colours-${COLOUR_COUNT}-`);
+    expect(readme, 'the colors badge is out of date').toContain(`colors-${COLOUR_COUNT}-`);
   });
 });

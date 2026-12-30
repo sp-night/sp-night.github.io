@@ -1,5 +1,5 @@
 /**
- * Single source of truth for colour data on this site — and, through
+ * Single source of truth for color data on this site — and, through
  * /palette.json and /roles.json, for the project as a whole.
  *
  * Reads palette.json + roles.json and derives every representation the pages
@@ -51,7 +51,7 @@ export interface Color {
   meaning: { pt: string; en: string };
   /** True for the eight signature accents (not surfaces, text or bright pairs). */
   isAccent: boolean;
-  /** For a `*_vivo` colour, the key of the accent it brightens. */
+  /** For a `*_vivo` color, the key of the accent it brightens. */
   vivoOf?: ColorKey;
   /** For an accent that has one, the key of its bright counterpart. */
   vivo?: ColorKey;
@@ -137,7 +137,7 @@ export function luminance(rgb: RGB): number {
   return 0.2126 * linearize(rgb.r) + 0.7152 * linearize(rgb.g) + 0.0722 * linearize(rgb.b);
 }
 
-/** WCAG 2.1 contrast ratio between two hex colours. */
+/** WCAG 2.1 contrast ratio between two hex colors. */
 export function contrast(hexA: string, hexB: string): number {
   const a = luminance(parseHex(hexA));
   const b = luminance(parseHex(hexB));
@@ -169,9 +169,9 @@ const raw = paletteJson as unknown as {
  * The English gloss for each band, keyed by its id in the contract.
  *
  * Only the prose lives here. The bands themselves — which ids exist, what they
- * are called, which colours are in them, in what order — come from the
+ * are called, which colors are in them, in what order — come from the
  * contract's `groups` block, because this site used to re-declare all of that
- * and a colour the contract added but this list did not know about vanished
+ * and a color the contract added but this list did not know about vanished
  * from the published palette with nothing failing. Same split as
  * `colorMeaningEn`: the contract's prose is Portuguese, the site's is English.
  */
@@ -179,11 +179,11 @@ const GROUP_BLURB: Record<string, string> = {
   surfaces: 'Five stacked planes, from the deepest recess to the wiring that divides it.',
   diff:
     'What an editor paints behind a changed line, and behind the words that changed inside it. ' +
-    'Code keeps its colours on top, so each one is measured against all of them.',
+    'Code keeps its colors on top, so each one is measured against all of them.',
   text:
     'Four levels of foreground, each holding AA contrast on the surfaces it is used over. ' +
     'fg_vivo is the bright end: bold default text, and the terminal’s bright white.',
-  accents: 'Eight signature colours. Hue and chroma carry the identity — never brightness.',
+  accents: 'Eight signature colors. Hue and chroma carry the identity — never brightness.',
   vivo: 'The terminal bright set: same hue and chroma, lifted 0.06 in OKLCH lightness.',
 };
 
@@ -218,7 +218,7 @@ export const GROUPS: Record<ColorGroup, { label: string; blurb: string; keys: Co
 /** Palette order: the bands, in the order they are presented. */
 export const ORDER: ColorKey[] = GROUP_IDS.flatMap((g) => GROUPS[g]!.keys);
 
-/** How many colours the contract declares. Rendered, never typed into prose. */
+/** How many colors the contract declares. Rendered, never typed into prose. */
 export const COLOUR_COUNT = ORDER.length;
 
 /**
@@ -252,8 +252,8 @@ export const MEASURED_PAIRS = audit.pairs_per_flavor;
 export const CONTRAST_POLICY: ContrastRule[] = audit.policy;
 
 /**
- * The floor a colour has to hold on one surface, read from the policy: a
- * foreground rule naming this colour and this surface wins, otherwise the
+ * The floor a color has to hold on one surface, read from the policy: a
+ * foreground rule naming this color and this surface wins, otherwise the
  * surface's own floor applies. Undefined where the policy says nothing.
  */
 export function floorFor(key: ColorKey, surface: string): number | undefined {
@@ -266,7 +266,7 @@ export function floorFor(key: ColorKey, surface: string): number | undefined {
 
 /**
  * base -> its bright twin, read off the naming rule rather than listed. A
- * `<base>_vivo` is the contract's word for "this colour, lifted".
+ * `<base>_vivo` is the contract's word for "this color, lifted".
  */
 const VIVO_SUFFIX = '_vivo';
 const baseOf = (key: ColorKey): ColorKey | undefined =>
@@ -358,7 +358,7 @@ export const org = {
   conduct: 'https://github.com/sp-night/sp-night.github.io/blob/main/CODE_OF_CONDUCT.md',
   license: 'https://github.com/sp-night/sp-night.github.io/blob/main/LICENSE',
   /** `?template=` targets, so the two issue forms are reachable from the site. */
-  colourProblem:
+  colorProblem:
     'https://github.com/sp-night/sp-night.github.io/issues/new?template=colour-problem.yml',
   portProposal:
     'https://github.com/sp-night/sp-night.github.io/issues/new?template=port-proposal.yml',
@@ -373,7 +373,7 @@ export const theme = {
   // long after the registry had been cut to what is actually published, and it
   // was the meta description of every page.
   description:
-    `A dark colour scheme with São Paulo as its reference: the sodium street lamp, exposed concrete, the free span of the MASP, the drizzle before the rain. Three flavours, ${COLOUR_COUNT} colours, every pairing measured before it ships.`,
+    `A dark color scheme with São Paulo as its reference: the sodium street lamp, exposed concrete, the free span of the MASP, the drizzle before the rain. Three flavours, ${COLOUR_COUNT} colors, every pairing measured before it ships.`,
 };
 
 /** `var(--sp-…)` for a palette key. */
@@ -413,7 +413,7 @@ export function flavorStylesheet(): string {
     .join('\n  ');
 
   // The companion to data-f for text that stays visible in every flavour but
-  // should be lit in its own — the three hex values on a colour card.
+  // should be lit in its own — the three hex values on a color card.
   const lit = flavors
     .map((f) => `:root[data-flavor="${f.id}"] [data-lit="${f.id}"] { color: var(--sp-fg); }`)
     .join('\n  ');

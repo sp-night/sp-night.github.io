@@ -78,7 +78,7 @@ const get = () =>
   (processor ??= createMarkdownProcessor({
     gfm: true,
     smartypants: true,
-    // The site has no syntax highlighting anywhere — TerminalMock is coloured
+    // The site has no syntax highlighting anywhere — TerminalMock is colored
     // by role, CodeBlock is plain. Loading shiki for one page would be both a
     // visual inconsistency and a large build-time cost.
     syntaxHighlight: false,
