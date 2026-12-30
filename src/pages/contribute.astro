@@ -116,7 +116,7 @@ const sample = flavors.map((f) => ({ id: f.id, ratio: contrast(f.colors.fg_muted
                 {s.body} {s.link && <a href={s.link.href}>{s.link.label}</a>}
               </p>
             </div>
-            {s.code && <CodeBlock code={s.code} />}
+            {s.code && <CodeBlock label="sh" code={s.code} />}
           </li>
         ))
       }
@@ -324,18 +324,6 @@ const sample = flavors.map((f) => ({ id: f.id, ratio: contrast(f.colors.fg_muted
   .road :global(.snippet) {
     margin: 0;
     min-width: 0;
-  }
-
-  @media (max-width: 40rem) {
-    /* The button goes under the command, not over it. */
-    .road :global(.snippet__pre) {
-      padding: 0.9rem 1rem 3rem;
-    }
-
-    .road :global(.snippet__copy) {
-      top: auto;
-      bottom: 0.55rem;
-    }
   }
 
   .road__more {
