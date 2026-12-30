@@ -1,46 +1,66 @@
 /**
- * Small motion helpers, all no-ops when the visitor asks for less motion.
+ * Lean, scroll-safe motion helpers (zero root style invalidation during scroll,
+ * all no-ops under prefers-reduced-motion):
  *
- *  1. `--sp-scroll` on <html>, updated on a rAF tick — used for the hero
- *     parallax without a scroll handler doing layout work.
- *  2. Reveal-on-scroll for anything tagged `.reveal`.
- *  3. The hero scene stops animating once it is off screen.
- *  4. Numbers tagged `data-count` count up when they are revealed.
- *  5. A page index tagged `data-toc` marks the section being read.
+ *  1. Hero skyline parallax: updates ONLY `.hero__skyline` directly via transform
+ *     and stops completely once scrolled past the hero banner.
+ *  2. One-shot reveal-on-scroll for `.reveal` elements (no continuous scroll-linked
+ *     timeline jank when scrolling up/down).
+ *  3. Pauses hero SVG animations the moment the hero leaves the viewport (`is-scene-off`).
+ *  4. Numbers tagged `data-count` count up once when revealed.
+ *  5. Pauses pointer-driven effects (sky drift & card spotlight) during active wheel
+ *     scrolling so cards sliding under a stationary cursor never trigger repaints.
+ *  6. Active section tracking for `[data-toc]`.
  */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Marks that JS is live, so `.reveal` only hides content we can bring back.
 document.documentElement.classList.add('js');
 
-if (!calm.matches) {
-  let ticking = false;
+const scene = document.querySelector<HTMLElement>('[data-scene]');
+const skylineEl = scene?.querySelector<HTMLElement>('.hero__skyline') ?? null;
 
-  const update = () => {
-    document.documentElement.style.setProperty('--sp-scroll', String(window.scrollY));
-    ticking = false;
+/* Track active scrolling so pointermove handlers stay completely silent while
+   the page is moving under the cursor. */
+let isScrolling = false;
+let scrollIdleTimer = 0;
+
+if (!calm.matches) {
+  let scrollRaf = 0;
+  let sceneBottom = scene ? scene.offsetTop + scene.offsetHeight + 120 : 0;
+
+  if (scene && 'ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      sceneBottom = scene.offsetTop + scene.offsetHeight + 120;
+    }).observe(scene);
+  }
+
+  const onScrollFrame = () => {
+    scrollRaf = 0;
+    const pastHero = scene ? window.scrollY > sceneBottom : false;
+    if (scene) document.documentElement.classList.toggle('is-scene-off', pastHero);
+    if (skylineEl && !pastHero) {
+      skylineEl.style.transform = `translate3d(0, ${(window.scrollY * 0.05).toFixed(1)}px, 0)`;
+    }
   };
 
   addEventListener(
     'scroll',
     () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(update);
+      isScrolling = true;
+      clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = window.setTimeout(() => {
+        isScrolling = false;
+      }, 120);
+
+      if (scene && !scrollRaf) {
+        scrollRaf = requestAnimationFrame(onScrollFrame);
+      }
     },
     { passive: true },
   );
-  update();
 }
 
-/*
- * The skyline runs a few dozen infinite animations — beacons, rain, the wheel,
- * the plane — and they kept running while the reader was down in the footer.
- * `html.is-scene-off` pauses them all (global.css) from the moment the hero
- * leaves the viewport until it comes back.
- */
-const scene = document.querySelector<HTMLElement>('[data-scene]');
-
+/* Pause hero SVG animations once the banner leaves the viewport. */
 if (scene && !calm.matches && 'IntersectionObserver' in window) {
   new IntersectionObserver(
     ([entry]) => {
@@ -50,11 +70,10 @@ if (scene && !calm.matches && 'IntersectionObserver' in window) {
   ).observe(scene);
 }
 
-/*
- * Subtle damped mouse parallax across the hero diorama — fine pointer only,
- * zero effect under prefers-reduced-motion or while the hero is off screen.
- */
-if (scene && !calm.matches && matchMedia('(pointer: fine)').matches) {
+/* Subtle damped mouse drift on the sky layer ONLY (direct transform on .layer-sky,
+   zero CSS variable writes on the hero ancestor, paused during scroll). */
+const skyLayer = scene?.querySelector<SVGGElement>('.layer-sky') ?? null;
+if (scene && skyLayer && !calm.matches && matchMedia('(pointer: fine)').matches) {
   let tx = 0;
   let ty = 0;
   let cx = 0;
@@ -64,9 +83,8 @@ if (scene && !calm.matches && matchMedia('(pointer: fine)').matches) {
   const step = () => {
     cx += (tx - cx) * 0.08;
     cy += (ty - cy) * 0.08;
-    scene.style.setProperty('--sp-mx', cx.toFixed(4));
-    scene.style.setProperty('--sp-my', cy.toFixed(4));
-    if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) {
+    skyLayer.style.transform = `translate3d(${(cx * -4).toFixed(2)}px, ${(cy * -2).toFixed(2)}px, 0)`;
+    if (Math.abs(tx - cx) > 0.004 || Math.abs(ty - cy) > 0.004) {
       raf = requestAnimationFrame(step);
     } else {
       raf = 0;
@@ -76,6 +94,7 @@ if (scene && !calm.matches && matchMedia('(pointer: fine)').matches) {
   scene.addEventListener(
     'pointermove',
     (e) => {
+      if (isScrolling) return;
       const r = scene.getBoundingClientRect();
       tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
       ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
@@ -91,10 +110,7 @@ if (scene && !calm.matches && matchMedia('(pointer: fine)').matches) {
   });
 }
 
-/*
- * Interactive skyline landmark HUD: hovering or clicking any landmark in the
- * hero SVG opens a floating glass card with its name and SP Night color link.
- */
+/* Interactive skyline landmark HUD */
 const skyWrap = document.querySelector<HTMLElement>('[data-skyline-wrap]');
 const hud = document.getElementById('landmark-hud');
 
@@ -131,6 +147,7 @@ if (skyWrap && hud) {
   };
 
   skyWrap.addEventListener('pointerover', (e) => {
+    if (isScrolling) return;
     const lm = (e.target as Element | null)?.closest('[data-landmark]');
     if (lm) showLandmark(lm);
   });
@@ -150,10 +167,7 @@ if (skyWrap && hud) {
   document.addEventListener('sp:flavor', hideLandmark);
 }
 
-/*
- * Lightweight cursor spotlight on interactive cards: only updates the single
- * card currently under the pointer (zero idle cost).
- */
+/* Cursor spotlight on interactive cards — completely silent while scrolling. */
 if (!calm.matches && matchMedia('(pointer: fine)').matches) {
   const CARD_SEL = '.fact, .home-port__link, .port, .color, .flavor-card, .flavor-note, .repos li';
   let activeCard: HTMLElement | null = null;
@@ -164,6 +178,7 @@ if (!calm.matches && matchMedia('(pointer: fine)').matches) {
   document.addEventListener(
     'pointermove',
     (e) => {
+      if (isScrolling) return;
       const card = (e.target as HTMLElement | null)?.closest<HTMLElement>(CARD_SEL) ?? null;
       if (!card) return;
       activeCard = card;
@@ -172,7 +187,7 @@ if (!calm.matches && matchMedia('(pointer: fine)').matches) {
       if (spotRaf) return;
       spotRaf = requestAnimationFrame(() => {
         spotRaf = 0;
-        if (!activeCard) return;
+        if (!activeCard || isScrolling) return;
         const r = activeCard.getBoundingClientRect();
         activeCard.style.setProperty('--spot-x', `${(mx - r.left).toFixed(1)}px`);
         activeCard.style.setProperty('--spot-y', `${(my - r.top).toFixed(1)}px`);
@@ -182,16 +197,11 @@ if (!calm.matches && matchMedia('(pointer: fine)').matches) {
   );
 }
 
-/*
- * The markup carries the final number, so without JS — or under reduced
- * motion, where this is never called — the fact is simply stated. The count
- * only starts once the card is revealed, while it is still fading in, so the
- * reset to zero is never seen.
- */
+/* One-shot counter animation for [data-count] stats. */
 function countUp(el: HTMLElement) {
   const target = Number(el.dataset.count);
   if (!Number.isFinite(target) || target <= 0) return;
-  const duration = 700 + Math.min(target, 60) * 8;
+  const duration = 620 + Math.min(target, 60) * 6;
   const start = performance.now();
   const step = (now: number) => {
     const t = Math.min(1, (now - start) / duration);
@@ -203,15 +213,10 @@ function countUp(el: HTMLElement) {
   requestAnimationFrame(step);
 }
 
-/*
- * The index marks the last section whose heading has passed the top third of
- * the screen. Runs regardless of reduced motion: it moves nothing, it only
- * says where you are.
- */
+/* Section spy for [data-toc] on doc pages (/spec, /contribute). */
 const toc = document.querySelector<HTMLElement>('[data-toc]');
 
 if (toc && 'IntersectionObserver' in window) {
-  // The ids sit on the headings; the section around each one is what is read.
   const pairs = Array.from(toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
     .map((a) => {
       const heading = document.getElementById(decodeURIComponent(a.hash.slice(1)));
@@ -222,7 +227,7 @@ if (toc && 'IntersectionObserver' in window) {
 
   const mark = () => {
     const current = pairs.find((p) => visible.has(p.area));
-    if (!current) return; // between sections: keep the last one lit
+    if (!current) return;
     for (const { a } of pairs) {
       if (a === current.a) a.setAttribute('aria-current', 'location');
       else a.removeAttribute('aria-current');
@@ -242,12 +247,9 @@ if (toc && 'IntersectionObserver' in window) {
   pairs.forEach((p) => spy.observe(p.area));
 }
 
-/* Where CSS drives the reveal from scroll (global.css), the observer is only
-   needed for what CSS cannot do — the counters. */
-const scrollDriven = CSS.supports('animation-timeline: view()');
-const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal')).filter(
-  (el) => !scrollDriven || el.querySelector('[data-count]') !== null,
-);
+/* One-shot reveal observer: every `.reveal` enters smoothly once and stays
+   settled — zero ongoing scroll-linked timeline cost. */
+const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
 
 if (targets.length) {
   if (calm.matches || !('IntersectionObserver' in window)) {
@@ -262,7 +264,7 @@ if (targets.length) {
           io.unobserve(entry.target);
         }
       },
-      { rootMargin: '0px 0px -12% 0px', threshold: 0.05 },
+      { rootMargin: '60px 0px -4% 0px', threshold: 0.01 },
     );
     targets.forEach((el) => io.observe(el));
   }

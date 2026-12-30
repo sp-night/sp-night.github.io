@@ -85,6 +85,11 @@ html {
   scrollbar-color: var(--sp-fiacao) transparent;
 }
 
+/* Lock background scroll cleanly whenever a modal dialog is open. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 pre,
 .table-scroll {
   scrollbar-width: thin;
@@ -250,9 +255,10 @@ hr {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in oklab, var(--sp-vao) 84%, transparent);
-  backdrop-filter: blur(14px);
+  background: color-mix(in oklab, var(--sp-vao) 88%, transparent);
+  backdrop-filter: blur(10px);
   border-bottom: var(--border);
+  transform: translateZ(0);
   transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
 }
 
@@ -277,9 +283,11 @@ hr {
 
 /* ----------------------------------------------------- inner-page atmosphere */
 
+/* overflow-x: clip (not overflow: hidden) so sticky sidebars on /spec & /contribute
+   never break and no extra scroll container boundary is created. */
 .page-shell {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   isolation: isolate;
 }
 
@@ -984,47 +992,18 @@ html[data-flavor='jaragua'] .flavors:not(.is-ready) button[data-flavor-btn='jara
   }
 }
 
-/* Scroll-triggered reveal, switched on by src/scripts/motion.ts. Without JS the
-   content is simply visible — the class only does anything once observed. */
+/* One-shot scroll reveal driven by IntersectionObserver (src/scripts/motion.ts).
+   Starts visible (0.72) so fast scrolling never exposes blank holes, then settles once. */
 .js .reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.65s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: var(--d, 0ms);
+  opacity: 0.72;
+  transform: translateY(10px);
+  transition: opacity 0.34s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .js .reveal.is-in {
   opacity: 1;
   transform: none;
-}
-
-/* Where the browser can tie an animation to scroll, the reveal is driven by
-   the element's own entry into the viewport and needs no observer. The range
-   is in pixels, not percent: a percentage of the entry phase scales with the
-   element, and on a section taller than the screen that kept half-read text
-   faded. Anything already on screen at load has completed its entry, so it
-   is simply visible. */
-@supports (animation-timeline: view()) {
-  .js .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-    animation: reveal-in linear both;
-    animation-timeline: view();
-    animation-range: entry 0px entry 180px;
-  }
-}
-
-@keyframes reveal-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* The hero scene, paused while it is off screen (src/scripts/motion.ts). */
@@ -1372,21 +1351,10 @@ td {
 
 /* ----------------------------------------------------------------- bands */
 
-/* Every section on the home page sat on the same surface, so a long scroll had
-   no anchors in it — one wall of text with headings in it. Alternate sections
-   step up to `laje`.
-
-   Full-bleed without `100vw`, which overflows by the width of the scrollbar:
-   the shadow paints outward and the clip keeps it from adding scroll of its
-   own. The vertical inset is 0, so nothing inside can bleed past the band. */
+/* Full-bleed section surface: clean flat laje with hairline borders — zero
+   100vmax box-shadow, clip-path, or SVG feTurbulence filter overhead during scroll. */
 .band {
   background-color: var(--sp-laje);
-  /* The grain of poured concrete: fractal noise, white at a few percent alpha,
-     so it lightens whatever laje the flavour sets without tinting it. One
-     200px tile, rasterised once. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-  box-shadow: 0 0 0 100vmax var(--sp-laje);
-  clip-path: inset(0 -100vmax);
-  transition: background-color var(--sp-retint) ease, box-shadow var(--sp-retint) ease;
+  border-block: 1px solid color-mix(in oklab, var(--sp-fiacao) 45%, transparent);
+  transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
 }

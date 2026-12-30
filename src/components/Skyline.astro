@@ -1718,22 +1718,10 @@ const fireflyGroups = buildFireflyGroups();
     color: var(--sp-fg-dim);
   }
 
-  /* ---- Multi-plane scroll parallax (mountains & buildings stay rock-steady horizontally) ---- */
+  /* ---- Subtle sky layer hint (scroll parallax lives on .hero__skyline wrapper only) ---- */
 
   .layer-sky {
-    transform: translate3d(
-      calc(var(--sp-mx, 0) * -4px),
-      calc(var(--sp-scroll, 0) * 0.045px + var(--sp-my, 0) * -2px),
-      0
-    );
-  }
-
-  .layer-far {
-    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.028px), 0);
-  }
-
-  .layer-mid {
-    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.014px), 0);
+    will-change: transform;
   }
 
   /* ---- Scene visibility ---- */
