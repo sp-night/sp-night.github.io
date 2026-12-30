@@ -24,11 +24,11 @@ const dot = (f: (typeof flavors)[number]) => {
         role="radio"
         data-flavor-btn={f.id}
         aria-checked={f.id === defaultFlavor}
-        aria-label={f.label}
-        title={f.description}
+        aria-label={f.displayName}
+        title={`${f.displayName} — ${f.tagline || f.description}`}
       >
         <span class="swatch" style={dot(f)} aria-hidden="true" />
-        <span class="flavor-name">{f.label}</span>
+        <span class="flavor-name">{f.displayName}</span>
         {/* Narrow screens swap the full name for the short id. */}
         <span class="flavor-id">{f.id}</span>
       </button>

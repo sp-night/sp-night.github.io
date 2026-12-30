@@ -49,6 +49,10 @@ export const colorMeaningEn: Record<string, string> = {
 };
 
 export interface FlavorCopy {
+  /** Editorial display name shown on the website (contract label stays intact for port files). */
+  displayName: string;
+  /** Short São Paulo place & time tagline for cards and switcher tooltips. */
+  tagline: string;
   /** The story: where the name comes from, what it is trying to feel like. */
   story: { pt: string; en: string };
 }
@@ -79,6 +83,8 @@ export const heroLines: Record<FlavorId, [string, string, string]> = {
 
 export const flavorCopy: Record<FlavorId, FlavorCopy> = {
   noite: {
+    displayName: 'Noite Paulista',
+    tagline: 'Centro & Av. Paulista · 3 a.m.',
     story: {
       pt: 'A cidade às 3h. O escuro azul-violeta do tokyodark, e o poste de sódio queimando quente por cima.',
       en: 'The city at 3 a.m. A blue-violet dark, with the sodium street lamp burning warm on top of it.',
@@ -86,6 +92,8 @@ export const flavorCopy: Record<FlavorId, FlavorCopy> = {
   },
 
   garoa: {
+    displayName: 'Garoa Pinheiros',
+    tagline: 'Marginal Pinheiros & Villa-Lobos',
     story: {
       pt: 'A mesma janela, vista através do chuvisco. Cinza chapado — a garoa não esfria a cidade, ela desbota.',
       en: 'The same window, seen through the drizzle. Flat grey — the garoa does not cool the city down, it fades it out.',
@@ -93,6 +101,8 @@ export const flavorCopy: Record<FlavorId, FlavorCopy> = {
   },
 
   jaragua: {
+    displayName: 'Pico do Jaraguá',
+    tagline: '1,135 m · Mata Atlântica Summit',
     story: {
       pt: 'A mesma noite, vista do ponto mais alto da cidade. Superfícies quase pretas, com a mata deixada para os acentos — e a torre vermelha e branca acesa no topo.',
       en: 'The same night, seen from the highest point in the city. Near-black surfaces, with the forest left to the accents — and the red-and-white tower lit at the summit.',

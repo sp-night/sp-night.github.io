@@ -61,7 +61,12 @@ export interface Color {
 
 export interface Flavor {
   id: FlavorId;
+  /** Contract label used in generated port config snippets. */
   label: string;
+  /** Editorial display name shown across the website UI. */
+  displayName: string;
+  /** Place & atmosphere tagline shown on flavour cards. */
+  tagline: string;
   description: string;
   colors: Record<ColorKey, Color>;
   /** Ordered list, palette order. */
@@ -320,10 +325,13 @@ export const flavors: Flavor[] = Object.entries(raw.flavors).map(([id, f]) => {
     const hex = f.colors[key];
     if (hex) colors[key] = buildColor(key, hex, f.colors);
   }
+  const copy = flavorCopy[id as keyof typeof flavorCopy];
   return {
     id,
     label: f.label,
-    description: flavorCopy[id as keyof typeof flavorCopy]?.story.en ?? f.description,
+    displayName: copy?.displayName ?? f.label,
+    tagline: copy?.tagline ?? '',
+    description: copy?.story.en ?? f.description,
     colors,
     list: ORDER.map((k) => colors[k]!).filter(Boolean),
     roles: resolveRoles(colors),
@@ -386,7 +394,7 @@ export function cssVars(f: Flavor): string {
   return f.list.map((c) => `--sp-${c.key.replace(/_/g, '-')}: ${c.hex};`).join('\n    ');
 }
 
-/** `:root[data-flavor="…"]` blocks for every flavour, emitted once in the layout. */
+/** `:root[data-flavor="…"]` and scoped `[data-preview-flavor="…"]` blocks for every flavour. */
 export function flavorStylesheet(): string {
   // --sp-glow is the scene's accent (content.ts). A flavour with no entry
   // there keeps the :root default in global.css, which is sodio.
@@ -394,7 +402,7 @@ export function flavorStylesheet(): string {
     .map((f) => {
       const glow = (sceneAccent as Record<string, string | undefined>)[f.id];
       const glowVar = glow && f.colors[glow] ? `\n    --sp-glow: ${keyVar(glow)};` : '';
-      return `:root[data-flavor="${f.id}"] {\n    ${cssVars(f)}${glowVar}\n  }`;
+      return `:root[data-flavor="${f.id}"],\n  [data-preview-flavor="${f.id}"] {\n    ${cssVars(f)}${glowVar}\n  }`;
     })
     .join('\n  ');
 
