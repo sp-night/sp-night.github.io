@@ -99,13 +99,12 @@ const filterCss = portsByGroup
             <span class="group__count" data-group-count>{items.length}</span>
           </h2>
           <ul role="list" class="ports">
-            {items.map((p, i) => (
+            {items.map((p) => (
               <li
-                class="port reveal"
+                class="port"
                 id={p.slug}
                 data-port-card={p.slug}
                 data-search={`${p.name} ${p.slug} ${p.group} ${label} ${p.install}`.toLowerCase()}
-                style={`--d: ${i * 30}ms`}
               >
                 <PortIcon slug={p.slug} size={54} />
                 <div class="port__content">
@@ -155,8 +154,17 @@ const filterCss = portsByGroup
   <dialog class="pm" data-port-modal aria-label="Port preview and install">
     <div class="pm__bar">
       <div class="pm__title">
-        <strong class="pm__name" data-pm-title>Port</strong>
-        <span class="pm__group mono muted" data-pm-group></span>
+        <span class="pm__icon-stack" aria-hidden="true">
+          {ports.map((p) => (
+            <span class="pm__icon-slot" data-pm-icon={p.slug} hidden>
+              <PortIcon slug={p.slug} size={36} />
+            </span>
+          ))}
+        </span>
+        <div class="pm__title-text">
+          <strong class="pm__name" data-pm-title>Port</strong>
+          <span class="pm__group mono" data-pm-group></span>
+        </div>
       </div>
 
       <div class="pm__mid">
@@ -164,13 +172,15 @@ const filterCss = portsByGroup
       </div>
 
       <div class="pm__controls mono">
-        <button type="button" class="pm__nav" data-pm-prev aria-label="Previous port" title="Previous (←)">
-          ←
-        </button>
-        <span class="pm__pos muted" data-pm-pos>1/1</span>
-        <button type="button" class="pm__nav" data-pm-next aria-label="Next port" title="Next (→)">
-          →
-        </button>
+        <div class="pm__stepper">
+          <button type="button" class="pm__nav" data-pm-prev aria-label="Previous port" title="Previous (←)">
+            ←
+          </button>
+          <span class="pm__pos muted" data-pm-pos>1/1</span>
+          <button type="button" class="pm__nav" data-pm-next aria-label="Next port" title="Next (→)">
+            →
+          </button>
+        </div>
         <button type="button" class="btn pm__close" data-pm-close>Close</button>
       </div>
     </div>
@@ -188,7 +198,7 @@ const filterCss = portsByGroup
               hidden
             >
               <div class="pm__stage">
-                {media.items.map(({ flavor: f, src, isReal }) => (
+                {media.items.map(({ flavor: f, src, isReal, label }) => (
                   <figure class="pm__media" data-f={f.id}>
                     <img
                       src={src}
@@ -197,11 +207,13 @@ const filterCss = portsByGroup
                       alt={`${p.name} themed with SP Night ${f.displayName}`}
                       loading="lazy"
                     />
-                    <figcaption class="pm__cap mono muted">
-                      <span>
-                        {isReal ? 'Real screenshot' : 'Live palette preview'} · {f.displayName}
+                    <figcaption class="pm__cap mono">
+                      <span class="pm__cap-status">
+                        <i class:list={['pm__dot', isReal && 'pm__dot--real']} aria-hidden="true" />
+                        <span>{label}</span>
+                        <span class="muted">· {f.displayName}</span>
                       </span>
-                      <a href={`/ports/${p.group}#${p.slug}`}>Open full page ↗</a>
+                      <a class="pm__cap-link" href={`/ports/${p.group}#${p.slug}`}>Open full page ↗</a>
                     </figcaption>
                   </figure>
                 ))}
@@ -209,37 +221,49 @@ const filterCss = portsByGroup
 
               <div class="pm__info">
                 <p class="pm__blurb" set:html={blurbs[p.slug]} />
-                <p class="pm__links mono">
-                  <a href={p.repo}>GitHub repo ↗</a>
-                  <a href={p.homepage}>{p.name} ↗</a>
-                  <a href={`${p.repo}/blob/main/${p.template}`}>{p.template} ↗</a>
-                </p>
+                <div class="pm__actions mono">
+                  <a class="pm__action pm__action--primary" href={p.repo}>GitHub repo ↗</a>
+                  <a class="pm__action" href={p.homepage}>{p.name} ↗</a>
+                  <a class="pm__action" href={`${p.repo}/blob/main/${p.template}`}>{p.template} ↗</a>
+                </div>
               </div>
 
-              <div class="pm__install">
-                <h3>Install</h3>
-                {flavors.map((f) => (
-                  <CodeBlock
-                    flavor={f.id}
-                    label="the file goes here"
-                    code={expand(p.install, f.id, f.label)}
-                  />
-                ))}
-                {p.activate &&
-                  flavors.map((f) => (
+              <div class="pm__install-grid">
+                <div class="pm__install-col">
+                  <h3 class="pm__section-title mono">Quick setup</h3>
+                  {flavors.map((f) => (
                     <CodeBlock
                       flavor={f.id}
-                      label="then add this"
-                      code={expand(p.activate!, f.id, f.label)}
+                      label="the file goes here"
+                      code={expand(p.install, f.id, f.label)}
                     />
                   ))}
-                {notes[p.slug] && <aside class="callout" data-kind="note" set:html={notes[p.slug]} />}
-                <Guide markdown={p.install_guide} />
+                  {p.activate &&
+                    flavors.map((f) => (
+                      <CodeBlock
+                        flavor={f.id}
+                        label="then add this"
+                        code={expand(p.activate!, f.id, f.label)}
+                      />
+                    ))}
+                  {notes[p.slug] && <aside class="callout" data-kind="note" set:html={notes[p.slug]} />}
+                </div>
+
+                <div class="pm__install-col pm__install-guide">
+                  <h3 class="pm__section-title mono">Install guide</h3>
+                  <Guide markdown={p.install_guide} />
+                </div>
               </div>
             </article>
           );
         })
       }
+    </div>
+
+    <div class="pm__foot mono muted" aria-hidden="true">
+      <span><kbd>←</kbd> <kbd>→</kbd> browse ports</span>
+      <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> switch flavour</span>
+      <span><kbd>Esc</kbd> close</span>
     </div>
   </dialog>
 
@@ -289,6 +313,7 @@ const filterCss = portsByGroup
     // Hybrid Quick-Install Modal
     if (modal && page) {
       const panels = Array.from(modal.querySelectorAll<HTMLElement>('[data-pm-panel]'));
+      const icons = Array.from(modal.querySelectorAll<HTMLElement>('[data-pm-icon]'));
       const titleEl = modal.querySelector<HTMLElement>('[data-pm-title]')!;
       const groupEl = modal.querySelector<HTMLElement>('[data-pm-group]')!;
       const posEl = modal.querySelector<HTMLElement>('[data-pm-pos]')!;
@@ -311,6 +336,7 @@ const filterCss = portsByGroup
         if (!panel) return false;
         currentSlug = slug;
         for (const p of panels) p.hidden = p !== panel;
+        for (const ic of icons) ic.hidden = ic.dataset.pmIcon !== slug;
         titleEl.textContent = panel.dataset.pmName ?? slug;
         groupEl.textContent = panel.dataset.pmGroupLabel ?? '';
 
@@ -695,55 +721,87 @@ const filterCss = portsByGroup
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem 1rem;
+    gap: 0.75rem 1.2rem;
     flex-wrap: wrap;
-    padding: 0.75rem 1.1rem;
+    padding: 0.75rem 1.2rem;
     background: var(--sp-concreto);
     border-bottom: var(--border);
   }
 
   .pm__title {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .pm__icon-stack,
+  .pm__icon-slot {
+    display: inline-flex;
+  }
+
+  .pm__icon-slot[hidden] {
+    display: none;
+  }
+
+  .pm__title-text {
+    display: flex;
+    align-items: center;
     gap: 0.55rem;
+    flex-wrap: wrap;
   }
 
   .pm__name {
     font-size: var(--step-1);
     color: var(--sp-fg-vivo);
+    line-height: 1.1;
   }
 
   .pm__group {
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    padding: 0.14rem 0.52rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-glow);
+    background: color-mix(in oklab, var(--sp-glow) 13%, var(--sp-laje));
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 34%, var(--sp-fiacao));
   }
 
   .pm__controls {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.55rem;
+  }
+
+  .pm__stepper {
+    display: inline-flex;
+    align-items: center;
+    background: var(--sp-laje);
+    border: var(--border);
+    border-radius: var(--r-s);
+    padding: 2px;
+    gap: 2px;
   }
 
   .pm__nav {
     appearance: none;
     font: inherit;
     font-size: 0.85rem;
-    width: 2rem;
-    height: 2rem;
+    width: 1.85rem;
+    height: 1.85rem;
     display: grid;
     place-items: center;
     color: var(--sp-fg-dim);
-    background: var(--sp-laje);
-    border: var(--border);
-    border-radius: var(--r-s);
+    background: transparent;
+    border: 0;
+    border-radius: var(--r-xs);
     cursor: pointer;
-    transition: color 0.16s ease, border-color 0.16s ease;
+    transition: color 0.16s ease, background-color 0.16s ease;
   }
 
   .pm__nav:hover:not(:disabled) {
-    color: var(--sp-fg);
-    border-color: var(--sp-fg-muted);
+    color: var(--sp-fg-vivo);
+    background: var(--sp-concreto);
   }
 
   .pm__nav:disabled {
@@ -753,18 +811,19 @@ const filterCss = portsByGroup
 
   .pm__pos {
     font-size: 0.72rem;
-    min-width: 2.6rem;
+    min-width: 2.7rem;
     text-align: center;
   }
 
   .pm__close {
-    padding: 0.28rem 0.72rem;
+    padding: 0.3rem 0.8rem;
     font-size: 0.74rem;
   }
 
   .pm__scroll {
     overflow-y: auto;
-    padding: clamp(1rem, 2.2vw, 1.5rem);
+    overscroll-behavior: contain;
+    padding: clamp(1rem, 2vw, 1.5rem);
   }
 
   .pm__panel[hidden] {
@@ -772,16 +831,17 @@ const filterCss = portsByGroup
   }
 
   .pm__stage {
-    padding: clamp(0.6rem, 1.5vw, 1rem);
-    border-radius: var(--radius);
+    padding: clamp(0.65rem, 1.5vw, 1.1rem);
+    border-radius: calc(var(--radius) + 2px);
     background:
       radial-gradient(
         ellipse 80% 70% at 50% 0%,
-        color-mix(in oklab, var(--sp-glow) 18%, transparent),
+        color-mix(in oklab, var(--sp-glow) 20%, transparent),
         transparent 72%
       ),
       var(--sp-vao);
-    border: 1px solid color-mix(in oklab, var(--sp-glow) 28%, var(--sp-fiacao));
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 30%, var(--sp-fiacao));
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 8%, transparent);
   }
 
   .pm__media {
@@ -792,11 +852,12 @@ const filterCss = portsByGroup
     display: block;
     width: 100%;
     height: auto;
-    max-height: 68svh;
+    max-height: 62svh;
     object-fit: contain;
     border-radius: var(--r-s);
     border: var(--border);
     background: var(--sp-vao);
+    box-shadow: 0 20px 50px -24px color-mix(in oklab, var(--sp-vao) 98%, transparent);
   }
 
   .pm__cap {
@@ -806,35 +867,142 @@ const filterCss = portsByGroup
     gap: 0.75rem;
     flex-wrap: wrap;
     font-size: 0.72rem;
-    margin-top: 0.6rem;
-  }
-
-  .pm__info {
-    margin-top: 1.15rem;
-  }
-
-  .pm__blurb {
-    margin: 0 0 0.65rem;
+    margin-top: 0.7rem;
     color: var(--sp-fg-dim);
   }
 
-  .pm__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.2rem;
-    font-size: var(--step--1);
-    margin: 0;
+  .pm__cap-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
   }
 
-  .pm__install {
+  .pm__dot {
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: var(--sp-glow);
+    box-shadow: 0 0 8px var(--sp-glow);
+  }
+
+  .pm__dot--real {
+    background: var(--sp-ibira);
+    box-shadow: 0 0 8px var(--sp-ibira);
+  }
+
+  .pm__cap-link {
+    font-size: 0.72rem;
+  }
+
+  .pm__info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 1.2rem;
+    padding: 0.95rem 1.15rem;
+    background: color-mix(in oklab, var(--sp-concreto) 55%, var(--sp-laje));
+    border: var(--border);
+    border-radius: var(--radius);
+  }
+
+  .pm__blurb {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--sp-fg);
+    font-size: var(--step--1);
+  }
+
+  .pm__actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .pm__action {
+    font-size: 0.74rem;
+    padding: 0.32rem 0.75rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-fg-dim);
+    background: var(--sp-laje);
+    border: var(--border);
+    text-decoration: none;
+    transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s var(--sp-ease);
+  }
+
+  .pm__action:hover {
+    color: var(--sp-fg-vivo);
+    border-color: var(--sp-fg-muted);
+    transform: translateY(-1px);
+  }
+
+  .pm__action--primary {
+    color: var(--sp-fg-vivo);
+    border-color: color-mix(in oklab, var(--sp-glow) 52%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 13%, var(--sp-laje));
+  }
+
+  .pm__action--primary:hover {
+    border-color: var(--sp-glow);
+  }
+
+  .pm__install-grid {
+    display: grid;
+    gap: 1.25rem 1.6rem;
+    grid-template-columns: 1fr;
     margin-top: 1.35rem;
-    padding-top: 1rem;
+    padding-top: 1.15rem;
     border-top: var(--border);
   }
 
-  .pm__install h3 {
-    font-size: var(--step-0);
-    margin-bottom: 0.5rem;
+  @media (min-width: 58rem) {
+    .pm__install-grid {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      align-items: start;
+    }
+  }
+
+  .pm__install-col {
+    min-width: 0;
+  }
+
+  .pm__section-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sp-fg-muted);
+    margin: 0 0 0.75rem;
+  }
+
+  .pm__foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.4rem;
+    flex-wrap: wrap;
+    padding: 0.52rem 1rem;
+    font-size: 0.68rem;
+    background: var(--sp-vao);
+    border-top: var(--border);
+  }
+
+  .pm__foot kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    padding: 0.05rem 0.32rem;
+    font-size: 0.66rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-concreto);
+    border: var(--border);
+    border-radius: var(--r-xs);
+  }
+
+  @media (max-width: 44rem) {
+    .pm__foot {
+      display: none;
+    }
   }
 
   /* --------------------------------------------------------------------- cta */

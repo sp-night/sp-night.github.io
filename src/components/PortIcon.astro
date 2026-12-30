@@ -1,8 +1,8 @@
 ---
 /**
- * Bespoke SP Night app emblems for every port in the catalogue.
- * Drawn strictly with `var(--sp-*)` palette tokens (zero raw hex) so every icon
- * shifts atmosphere live across Noite Paulista, Garoa Pinheiros, and Pico do Jaraguá.
+ * Bespoke SP Night app emblems inspired by each tool's real logo.
+ * Drawn strictly with `var(--sp-*)` palette tokens (zero raw hex) so every mark
+ * stays true to the app while shifting atmosphere live across all three flavours.
  */
 interface Props {
   slug: string;
@@ -12,14 +12,14 @@ interface Props {
 const { slug, size = 52 } = Astro.props;
 
 const TINT: Record<string, string> = {
-  ghostty: 'var(--sp-estaiada)',
+  ghostty: 'var(--sp-marginal)',
   kitty: 'var(--sp-sodio)',
   alacritty: 'var(--sp-brasa)',
-  foot: 'var(--sp-sereno)',
+  foot: 'var(--sp-estaiada)',
   bat: 'var(--sp-temporal)',
-  fzf: 'var(--sp-marginal)',
-  lazygit: 'var(--sp-ibira)',
-  fish: 'var(--sp-sodio)',
+  fzf: 'var(--sp-brasa)',
+  lazygit: 'var(--sp-sodio)',
+  fish: 'var(--sp-sereno)',
   starship: 'var(--sp-brasa)',
   atuin: 'var(--sp-estaiada)',
   eza: 'var(--sp-marginal)',
@@ -27,8 +27,8 @@ const TINT: Record<string, string> = {
   helix: 'var(--sp-temporal)',
   neovim: 'var(--sp-ibira)',
   tmux: 'var(--sp-ibira)',
-  herdr: 'var(--sp-taxi)',
-  omarchy: 'var(--sp-sodio)',
+  herdr: 'var(--sp-sodio)',
+  omarchy: 'var(--sp-ibira)',
 };
 
 const tint = TINT[slug] ?? 'var(--sp-glow)';
@@ -36,144 +36,208 @@ const tint = TINT[slug] ?? 'var(--sp-glow)';
 
 <span class="port-icon" style={`--pi-size: ${size}px; --pi-tint: ${tint}`} aria-hidden="true">
   <svg viewBox="0 0 48 48" width={size} height={size} fill="none">
+    {/* Ghostty — chunky rounded ghost with terminal >_ prompt eyes */}
     {slug === 'ghostty' && (
       <g>
         <path
-          d="M14 23c0-6.2 4.4-11 10-11s10 4.8 10 11v12.5c0 .9-1 1.4-1.7.8l-2.6-2.2a1.4 1.4 0 0 0-1.9.1l-2.8 2.6a1.4 1.4 0 0 1-2 0l-2.8-2.6a1.4 1.4 0 0 0-1.9-.1l-2.6 2.2c-.7.6-1.7.1-1.7-.8V23Z"
+          d="M12.5 23.5C12.5 16.4 17.5 11 24 11s11.5 5.4 11.5 12.5v11.6c0 1.4-1.5 2.2-2.7 1.4l-2.3-1.6a1.8 1.8 0 0 0-2.1 0l-3.3 2.3a1.9 1.9 0 0 1-2.2 0l-3.3-2.3a1.8 1.8 0 0 0-2.1 0l-2.3 1.6c-1.2.8-2.7 0-2.7-1.4V23.5Z"
           fill="var(--sp-fg-vivo)"
-          fill-opacity="0.92"
         />
         <path
-          d="M24 12c5.6 0 10 4.8 10 11v12.5c0 .9-1 1.4-1.7.8l-2.6-2.2a1.4 1.4 0 0 0-1.9.1L25 36.8V12.1c-.3 0-.7-.1-1-.1Z"
-          fill="var(--sp-sereno)"
-          fill-opacity="0.22"
+          d="M24 11c6.5 0 11.5 5.4 11.5 12.5v11.6c0 1.4-1.5 2.2-2.7 1.4l-2.3-1.6a1.8 1.8 0 0 0-2.1 0L24 37.5V11Z"
+          fill="var(--sp-marginal)"
+          fill-opacity="0.2"
         />
-        <rect x="18.2" y="21" width="3.8" height="5.2" rx="1.9" fill="var(--sp-vao)" />
-        <rect x="26" y="21" width="3.8" height="5.2" rx="1.9" fill="var(--sp-vao)" />
-        <circle cx="20.1" cy="22.8" r="1.1" fill="var(--sp-estaiada-vivo)" />
-        <circle cx="27.9" cy="22.8" r="1.1" fill="var(--sp-estaiada-vivo)" />
+        {/* Crisp >_ terminal face like Ghostty's emblem */}
+        <path
+          d="M17.2 20.8l3.8 2.7-3.8 2.7"
+          stroke="var(--sp-vao)"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M24.2 26.2h6.2"
+          stroke="var(--sp-vao)"
+          stroke-width="2.5"
+          stroke-linecap="round"
+        />
       </g>
     )}
 
+    {/* Kitty — bold filled dark cat silhouette with sharp ears & glowing amber eyes */}
     {slug === 'kitty' && (
       <g>
         <path
-          d="M14 23l-1.5-9.5 7.5 4.8a11 11 0 0 1 8 0l7.5-4.8L34 23c1.2 2.2 1.6 4.4 1.2 6.8-.9 4.8-5.4 7.7-11.2 7.7s-10.3-2.9-11.2-7.7c-.4-2.4 0-4.6 1.2-6.8Z"
-          fill="var(--sp-concreto)"
-          stroke="var(--sp-sodio)"
-          stroke-width="1.6"
-          stroke-linejoin="round"
+          d="M12.5 12.5l7.2 4.6a11.5 11.5 0 0 1 8.6 0l7.2-4.6L34 22.8c1.1 2 1.5 4.2 1.1 6.6-.9 5-5.3 8.1-11.1 8.1s-10.2-3.1-11.1-8.1c-.4-2.4 0-4.6 1.1-6.6l-1.5-10.3Z"
+          fill="var(--sp-vidro)"
         />
-        <path d="M14.8 16.5l3.6 2.3-2.6 2.6-1-4.9Z" fill="var(--sp-brasa)" fill-opacity="0.85" />
-        <path d="M33.2 16.5l-3.6 2.3 2.6 2.6 1-4.9Z" fill="var(--sp-brasa)" fill-opacity="0.85" />
-        <ellipse cx="19.5" cy="25.5" rx="2.3" ry="2.6" fill="var(--sp-sodio)" />
-        <ellipse cx="28.5" cy="25.5" rx="2.3" ry="2.6" fill="var(--sp-sodio)" />
-        <ellipse cx="19.5" cy="25.5" rx="0.9" ry="1.9" fill="var(--sp-vao)" />
-        <ellipse cx="28.5" cy="25.5" rx="0.9" ry="1.9" fill="var(--sp-vao)" />
-        <path d="M22.3 29.8h3.4L24 31.8l-1.7-2Z" fill="var(--sp-brasa)" />
-        <path d="M11 27.5h4.5M11.5 30.5h4M32.5 27.5H37M32.5 30.5h4" stroke="var(--sp-fg-dim)" stroke-width="1.3" stroke-linecap="round" />
+        <path d="M14.7 15.6l4 2.6-2.8 3.2-1.2-5.8Z" fill="var(--sp-brasa)" />
+        <path d="M33.3 15.6l-4 2.6 2.8 3.2 1.2-5.8Z" fill="var(--sp-brasa)" />
+        <ellipse cx="19.3" cy="25.8" rx="2.7" ry="2.9" fill="var(--sp-sodio)" />
+        <ellipse cx="28.7" cy="25.8" rx="2.7" ry="2.9" fill="var(--sp-sodio)" />
+        <ellipse cx="19.3" cy="25.8" rx="1" ry="2.1" fill="var(--sp-vao)" />
+        <ellipse cx="28.7" cy="25.8" rx="1" ry="2.1" fill="var(--sp-vao)" />
+        <path d="M22.2 30.2h3.6L24 32.3l-1.8-2.1Z" fill="var(--sp-taxi)" />
       </g>
     )}
 
+    {/* Alacritty — iconic sharp orange A chevron + glowing cyan flame diamond */}
     {slug === 'alacritty' && (
       <g>
-        <path d="M24 9L11.5 36.5h5.2L24 20.5l7.3 16h5.2L24 9Z" fill="var(--sp-sodio)" />
-        <path d="M24 9l-5.6 12.6L24 20.5l5.6 1.1L24 9Z" fill="var(--sp-brasa)" fill-opacity="0.8" />
-        <path d="M24 24.5l-3.8 8.2L24 39l3.8-6.3L24 24.5Z" fill="var(--sp-sereno)" />
-        <path d="M24 27.8l-1.8 4.4L24 35.8l1.8-3.6L24 27.8Z" fill="var(--sp-fg-vivo)" />
+        <path d="M24 8.5L11 37h5.3L24 20l7.7 17H37L24 8.5Z" fill="var(--sp-sodio)" />
+        <path d="M24 8.5l-5.8 12.8L24 20l5.8 1.3L24 8.5Z" fill="var(--sp-brasa)" fill-opacity="0.85" />
+        <path d="M24 23.8l-4 8.6L24 39.5l4-7.1L24 23.8Z" fill="var(--sp-sereno)" />
+        <path d="M24 27.6l-1.9 4.5L24 36.1l1.9-4L24 27.6Z" fill="var(--sp-fg-vivo)" />
       </g>
     )}
 
+    {/* Foot — unmistakable stylized footprint (sole + 5 toes) */}
     {slug === 'foot' && (
       <g>
-        <rect x="10" y="13" width="28" height="22" rx="4.5" fill="var(--sp-concreto)" stroke="var(--sp-sereno)" stroke-width="1.6" />
-        <path d="M15.5 20.5l5 3.5-5 3.5" stroke="var(--sp-estaiada)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-        <rect x="23" y="25.8" width="9" height="2.4" rx="1.2" fill="var(--sp-sodio)" />
-        <path d="M25 18.5h7" stroke="var(--sp-fg-muted)" stroke-width="1.8" stroke-linecap="round" />
+        <ellipse cx="17.8" cy="14.2" rx="2.7" ry="3.4" transform="rotate(-14 17.8 14.2)" fill="var(--sp-estaiada)" />
+        <ellipse cx="22.8" cy="12.8" rx="1.9" ry="2.7" transform="rotate(-6 22.8 12.8)" fill="var(--sp-sereno)" />
+        <ellipse cx="26.8" cy="13.8" rx="1.7" ry="2.4" transform="rotate(6 26.8 13.8)" fill="var(--sp-sereno)" />
+        <ellipse cx="30.2" cy="16.1" rx="1.5" ry="2.1" transform="rotate(14 30.2 16.1)" fill="var(--sp-sereno)" />
+        <ellipse cx="32.7" cy="19.3" rx="1.3" ry="1.8" transform="rotate(22 32.7 19.3)" fill="var(--sp-sereno)" />
+        <path
+          d="M17.2 20.5c3.4-2 9.5-1.5 11.8 1.8 2 2.9 1.1 6.7-1.1 9.5-1.6 2-2.2 4.3-3.4 6.2-1.2 1.9-4.5 2-6.1.3-1.8-1.9-1.1-5.1-1.6-7.6-.6-3.1-2.5-8.4.4-10.2Z"
+          fill="var(--sp-estaiada)"
+        />
+        <path
+          d="M20.2 22.2c2.2-.8 5.4-.4 6.8 1.4"
+          stroke="var(--sp-fg-vivo)"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          opacity="0.45"
+        />
       </g>
     )}
 
+    {/* Bat — wide scalloped bat wings silhouette */}
     {slug === 'bat' && (
       <g>
         <path
-          d="M24 19c2.2 0 3.2-2.2 3.2-2.2l1.4 3.4c2.8-.2 5.4-2.2 7.4-4.2 1.2 4.5.2 9.4-3.4 12.4-2.1 1.7-4.8 1.5-6.6 2.8L24 34l-2-2.8c-1.8-1.3-4.5-1.1-6.6-2.8-3.6-3-4.6-7.9-3.4-12.4 2 2 4.6 4 7.4 4.2l1.4-3.4S21.8 19 24 19Z"
+          d="M24 18.2c1.4 0 2.3-2.6 2.8-3.4l1.1 3.7c3.1-.3 6.2-2.5 8.8-5.3 1.4 4.8.3 10.6-3.7 14-1.8 1.5-3.6 1.2-5 1.8-1.2.5-2.6 2-4 4.2-1.4-2.2-2.8-3.7-4-4.2-1.4-.6-3.2-.3-5-1.8-4-3.4-5.1-9.2-3.7-14 2.6 2.8 5.7 5 8.8 5.3l1.1-3.7c.5.8 1.4 3.4 2.8 3.4Z"
           fill="var(--sp-temporal)"
         />
-        <path d="M24 19v15l2-2.8c1.8-1.3 4.5-1.1 6.6-2.8 3.6-3 4.6-7.9 3.4-12.4-2 2-4.6 4-7.4 4.2l-1.4-3.4S26.2 19 24 19Z" fill="var(--sp-temporal-vivo)" fill-opacity="0.35" />
-        <circle cx="21.6" cy="23.2" r="1.3" fill="var(--sp-taxi)" />
-        <circle cx="26.4" cy="23.2" r="1.3" fill="var(--sp-taxi)" />
+        <path
+          d="M24 18.2v15c1.4-2.2 2.8-3.7 4-4.2 1.4-.6 3.2-.3 5-1.8 4-3.4 5.1-9.2 3.7-14-2.6 2.8-5.7 5-8.8 5.3l-1.1-3.7c-.5.8-1.4 3.4-2.8 3.4Z"
+          fill="var(--sp-temporal-vivo)"
+          fill-opacity="0.3"
+        />
+        <circle cx="21.5" cy="22.5" r="1.4" fill="var(--sp-taxi)" />
+        <circle cx="26.5" cy="22.5" r="1.4" fill="var(--sp-taxi)" />
       </g>
     )}
 
+    {/* Fzf — iconic colorful "fzf" monogram */}
     {slug === 'fzf' && (
       <g>
-        <circle cx="21.5" cy="21.5" r="9.5" fill="var(--sp-concreto)" stroke="var(--sp-marginal)" stroke-width="2.2" />
-        <path d="M28.6 28.6l7.4 7.4" stroke="var(--sp-marginal-vivo)" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M16.5 19.5h4.5" stroke="var(--sp-fg-muted)" stroke-width="2" stroke-linecap="round" />
-        <path d="M23 19.5h3.5" stroke="var(--sp-sodio)" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M16.5 23.8h2.8" stroke="var(--sp-estaiada)" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M21.2 23.8h5.3" stroke="var(--sp-fg-dim)" stroke-width="2" stroke-linecap="round" />
+        <rect x="8.5" y="13.5" width="31" height="21" rx="5" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="1.4" />
+        {/* f */}
+        <path d="M16.5 18.5c-1.8 0-2.6 1-2.6 2.8v8.2M12.2 23.2h4.6" stroke="var(--sp-brasa)" stroke-width="2.4" stroke-linecap="round" />
+        {/* z */}
+        <path d="M20.2 21.5h7.6l-7.6 7.8h7.6" stroke="var(--sp-ibira)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        {/* f */}
+        <path d="M34.8 18.5c-1.8 0-2.6 1-2.6 2.8v8.2M30.5 23.2h4.6" stroke="var(--sp-marginal)" stroke-width="2.4" stroke-linecap="round" />
       </g>
     )}
 
+    {/* Lazygit — iconic tilted Git diamond with branching nodes */}
     {slug === 'lazygit' && (
       <g>
-        <path d="M17 15v18" stroke="var(--sp-estaiada)" stroke-width="2.4" stroke-linecap="round" />
-        <path d="M17 20c0 5.5 14 2.5 14 10" stroke="var(--sp-taxi)" stroke-width="2.4" stroke-linecap="round" />
-        <circle cx="17" cy="14.5" r="4" fill="var(--sp-ibira)" stroke="var(--sp-vao)" stroke-width="1.5" />
-        <circle cx="17" cy="33.5" r="4" fill="var(--sp-brasa)" stroke="var(--sp-vao)" stroke-width="1.5" />
-        <circle cx="31" cy="31" r="4" fill="var(--sp-taxi)" stroke="var(--sp-vao)" stroke-width="1.5" />
-        <circle cx="31" cy="16" r="2.6" fill="var(--sp-marginal)" />
-      </g>
-    )}
-
-    {slug === 'fish' && (
-      <g>
-        <path
-          d="M17 24c3-6.5 9.5-9.5 16.5-7.2 2.2.7 3.8 2.8 4.8 7.2-1 4.4-2.6 6.5-4.8 7.2C26.5 33.5 20 30.5 17 24Z"
+        <rect
+          x="13"
+          y="13"
+          width="22"
+          height="22"
+          rx="4.2"
+          transform="rotate(45 24 24)"
           fill="var(--sp-sodio)"
         />
-        <path d="M18 24l-7.5-7v14L18 24Z" fill="var(--sp-brasa)" />
-        <path d="M24 16.3c2.4-2.8 5.2-3.3 7.2-1.8" stroke="var(--sp-taxi)" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M23 20c2.2 2.5 2.2 5.5 0 8" stroke="var(--sp-taxi)" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
-        <circle cx="32.2" cy="22.4" r="2" fill="var(--sp-vao)" />
-        <circle cx="32.8" cy="21.9" r="0.7" fill="var(--sp-fg-vivo)" />
+        <path d="M21 15l5.5 5.5" stroke="var(--sp-vao)" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M22.5 17.5v13.5" stroke="var(--sp-vao)" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M22.5 22.5l6.5 4.2" stroke="var(--sp-vao)" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="22.5" cy="18.2" r="2.7" fill="var(--sp-fg-vivo)" stroke="var(--sp-vao)" stroke-width="1.3" />
+        <circle cx="22.5" cy="30.8" r="2.7" fill="var(--sp-fg-vivo)" stroke="var(--sp-vao)" stroke-width="1.3" />
+        <circle cx="29.4" cy="26.8" r="2.7" fill="var(--sp-ibira-vivo)" stroke="var(--sp-vao)" stroke-width="1.3" />
       </g>
     )}
 
-    {slug === 'starship' && (
+    {/* Fish — authentic left-facing friendly blue/cyan Fish Shell mascot */}
+    {slug === 'fish' && (
       <g>
+        {/* Sweeping forked tail on right */}
         <path
-          d="M24 10c5 4.2 7.5 10 7.5 16.5L24 31l-7.5-4.5C16.5 20 19 14.2 24 10Z"
+          d="M29 24.5c3.2-1.8 6.8-5.5 9.6-9-1 4.4-1.8 7.4-3.4 9.5 1.7 1.8 2.8 4.1 3.4 6.6-3.2-1.2-6.4-2.8-9.6-4.5v-2.6Z"
+          fill="var(--sp-marginal)"
+        />
+        {/* Tall dorsal fin */}
+        <path
+          d="M17.5 19c1.2-4.2 3.8-6.4 6.2-6.8 2.2 1.8 4.8 4 6.4 7.2-4.2-.8-8.6-.8-12.6-.4Z"
+          fill="var(--sp-sereno-vivo)"
+          fill-opacity="0.85"
+        />
+        {/* Rounded cute body facing left */}
+        <path
+          d="M10.2 25.4c.5-4.4 4.8-7.4 11.4-7.4 5.2 0 9.2 2.4 10.4 6.6-1.2 4.6-5.6 7.4-11 7.4-6.4 0-11.2-2.6-10.8-6.6Z"
+          fill="var(--sp-sereno)"
+        />
+        {/* Soft lower belly shading */}
+        <path
+          d="M11.6 28.4c2.4 2.2 6.2 3.4 10 3.4 4.6 0 8.2-2 9.8-5.2-3.4 2.4-7.4 3.2-11.4 3-3.2-.2-6.2-.5-8.4-1.2Z"
+          fill="var(--sp-marginal)"
+          fill-opacity="0.65"
+        />
+        {/* Pectoral fin */}
+        <path d="M21 28.2c.6 3.2 2 5.4 3.4 6.4.8-1.8.8-4.4-.2-6.4H21Z" fill="var(--sp-fg-vivo)" fill-opacity="0.85" />
+        {/* Gill curves */}
+        <path d="M22.2 22.8c1 1.8 1 3.8 0 5.4M24.8 23.2c.8 1.5.8 3.2 0 4.6" stroke="var(--sp-vao)" stroke-width="1.3" stroke-linecap="round" opacity="0.7" />
+        {/* Two friendly eyes + smile (classic Fish Shell face) */}
+        <circle cx="12.5" cy="23.4" r="1.9" fill="var(--sp-fg-vivo)" />
+        <circle cx="12.3" cy="23.4" r="1" fill="var(--sp-vao)" />
+        <circle cx="17.8" cy="23.8" r="2.3" fill="var(--sp-fg-vivo)" />
+        <circle cx="17.6" cy="23.8" r="1.2" fill="var(--sp-vao)" />
+        <circle cx="17.3" cy="23.4" r="0.45" fill="var(--sp-ibira-vivo)" />
+        <path d="M13.2 27.6c.9.9 2.3.9 3.1 0" stroke="var(--sp-vao)" stroke-width="1.4" stroke-linecap="round" />
+      </g>
+    )}
+
+    {/* Starship — iconic 45-degree diagonal launching rocket */}
+    {slug === 'starship' && (
+      <g transform="rotate(42 24 24)">
+        <path
+          d="M24 9c5.2 4.4 7.6 10.2 7.6 17L24 30.8 16.4 26C16.4 19.2 18.8 13.4 24 9Z"
           fill="var(--sp-fg-vivo)"
         />
-        <path d="M16.5 23.5L11 29.5l5.5 1.5v-7.5ZM31.5 23.5L37 29.5 31.5 31v-7.5Z" fill="var(--sp-brasa)" />
-        <circle cx="24" cy="20.5" r="3.2" fill="var(--sp-sereno)" stroke="var(--sp-vao)" stroke-width="1.5" />
-        <path d="M20.5 31.2L24 39l3.5-7.8-3.5 1.6-3.5-1.6Z" fill="var(--sp-sodio)" />
-        <path d="M22.3 32L24 36.2 25.7 32 24 33l-1.7-1Z" fill="var(--sp-taxi)" />
+        <path d="M24 9c2.5 2.2 4.3 4.8 5.5 7.5H18.5C19.7 13.8 21.5 11.2 24 9Z" fill="var(--sp-brasa)" />
+        <path d="M16.4 22.8L10.8 29l5.6 1.6v-7.8ZM31.6 22.8L37.2 29l-5.6 1.6v-7.8Z" fill="var(--sp-brasa)" />
+        <circle cx="24" cy="20.8" r="3.2" fill="var(--sp-sereno)" stroke="var(--sp-vao)" stroke-width="1.5" />
+        <path d="M20.4 31L24 39.5 27.6 31 24 32.8 20.4 31Z" fill="var(--sp-sodio)" />
+        <path d="M22.2 31.8L24 36.2 25.8 31.8 24 33l-1.8-1.2Z" fill="var(--sp-taxi)" />
       </g>
     )}
 
+    {/* Atuin — iconic top-down Great A'Tuin sea turtle with hexagonal shell */}
     {slug === 'atuin' && (
       <g>
-        <path
-          d="M12.5 29c0-7.2 5.2-13 11.5-13s11.5 5.8 11.5 13H12.5Z"
-          fill="var(--sp-ibira)"
-        />
-        <path
-          d="M17.5 29c0-4.4 2.9-8 6.5-8s6.5 3.6 6.5 8"
-          stroke="var(--sp-estaiada-vivo)"
-          stroke-width="2"
-          fill="none"
-        />
-        <circle cx="24" cy="24.5" r="2.2" fill="var(--sp-taxi)" />
-        <path d="M35 28.5c2.5-.6 4.2.5 4.2 2s-1.8 2.4-4.2 2" fill="var(--sp-estaiada)" />
-        <rect x="11" y="29" width="26" height="3.2" rx="1.6" fill="var(--sp-concreto)" stroke="var(--sp-estaiada)" stroke-width="1.2" />
-        <circle cx="16.5" cy="34" r="2" fill="var(--sp-ibira)" />
-        <circle cx="31.5" cy="34" r="2" fill="var(--sp-ibira)" />
+        {/* Head & tail */}
+        <ellipse cx="24" cy="11.5" rx="3.2" ry="3.6" fill="var(--sp-estaiada)" />
+        <path d="M22.2 35.5L24 39.5l1.8-4h-3.6Z" fill="var(--sp-estaiada)" />
+        {/* 4 flippers */}
+        <ellipse cx="13.5" cy="19.5" rx="4.5" ry="2.2" transform="rotate(-32 13.5 19.5)" fill="var(--sp-estaiada)" />
+        <ellipse cx="34.5" cy="19.5" rx="4.5" ry="2.2" transform="rotate(32 34.5 19.5)" fill="var(--sp-estaiada)" />
+        <ellipse cx="15" cy="31.5" rx="3.8" ry="2" transform="rotate(34 15 31.5)" fill="var(--sp-estaiada)" />
+        <ellipse cx="33" cy="31.5" rx="3.8" ry="2" transform="rotate(-34 33 31.5)" fill="var(--sp-estaiada)" />
+        {/* Shell */}
+        <ellipse cx="24" cy="25" rx="8.8" ry="10.8" fill="var(--sp-ibira)" stroke="var(--sp-vao)" stroke-width="1.4" />
+        <polygon points="24,18.2 28.5,21.4 28.5,28.6 24,31.8 19.5,28.6 19.5,21.4" fill="var(--sp-concreto)" stroke="var(--sp-estaiada-vivo)" stroke-width="1.4" />
+        <circle cx="24" cy="25" r="2.1" fill="var(--sp-taxi)" />
       </g>
     )}
 
+    {/* Eza — clean modern file-tree with coloured permission/file accents */}
     {slug === 'eza' && (
       <g>
         <path
@@ -182,83 +246,125 @@ const tint = TINT[slug] ?? 'var(--sp-glow)';
           stroke="var(--sp-marginal)"
           stroke-width="1.7"
         />
-        <path d="M16 22.5h8" stroke="var(--sp-ibira)" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M16 26.5h14" stroke="var(--sp-sodio)" stroke-width="2.2" stroke-linecap="round" />
-        <path d="M16 30.5h10" stroke="var(--sp-temporal)" stroke-width="2.2" stroke-linecap="round" />
-        <circle cx="31" cy="22.5" r="1.6" fill="var(--sp-estaiada)" />
+        <path d="M16 22.5h8" stroke="var(--sp-ibira)" stroke-width="2.3" stroke-linecap="round" />
+        <path d="M16 26.5h14" stroke="var(--sp-sodio)" stroke-width="2.3" stroke-linecap="round" />
+        <path d="M16 30.5h10" stroke="var(--sp-temporal)" stroke-width="2.3" stroke-linecap="round" />
+        <circle cx="31.5" cy="22.5" r="1.7" fill="var(--sp-estaiada)" />
       </g>
     )}
 
+    {/* Btop — vivid stepped telemetry meter bars + live sparkline */}
     {slug === 'btop' && (
       <g>
-        <rect x="9.5" y="12.5" width="29" height="23" rx="4" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="1.5" />
+        <rect x="9.5" y="11.5" width="29" height="25" rx="4.2" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="1.5" />
+        <rect x="13" y="25" width="3.8" height="8.5" rx="1.2" fill="var(--sp-ibira)" />
+        <rect x="18.8" y="21" width="3.8" height="12.5" rx="1.2" fill="var(--sp-estaiada)" />
+        <rect x="24.6" y="17.5" width="3.8" height="16" rx="1.2" fill="var(--sp-taxi)" />
+        <rect x="30.4" y="14.5" width="3.8" height="19" rx="1.2" fill="var(--sp-brasa)" />
         <polyline
-          points="13,27 17,22 21,25 25.5,17.5 30,21.5 35,16"
-          stroke="var(--sp-ibira)"
+          points="14.8,21.5 20.6,17.5 26.4,15 32.3,13"
+          stroke="var(--sp-fg-vivo)"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          opacity="0.7"
+        />
+      </g>
+    )}
+
+    {/* Helix — iconic interlocking double-ribbon DNA logo */}
+    {slug === 'helix' && (
+      <g>
+        <path
+          d="M15.5 11.5C15.5 19 32.5 19 32.5 24S15.5 29 15.5 36.5"
+          stroke="var(--sp-temporal)"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <path
+          d="M32.5 11.5C32.5 19 15.5 19 15.5 24S32.5 29 32.5 36.5"
+          stroke="var(--sp-sereno)"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
+        <path d="M19 15.5h10M19 32.5h10" stroke="var(--sp-fg-vivo)" stroke-width="2" stroke-linecap="round" opacity="0.75" />
+      </g>
+    )}
+
+    {/* Neovim — exact iconic faceted blue/green folded N */}
+    {slug === 'neovim' && (
+      <g>
+        <path d="M13 15.2L19.2 9.5v29L13 32.8V15.2Z" fill="var(--sp-marginal)" />
+        <path d="M35 15.2L28.8 9.5v29L35 32.8V15.2Z" fill="var(--sp-ibira)" />
+        <path d="M19.2 9.5L35 32.8l-6.2 5.7L13 15.2l6.2-5.7Z" fill="var(--sp-estaiada)" />
+        <path d="M19.2 9.5l5.4 8-5.4 3.5V9.5Z" fill="var(--sp-vao)" fill-opacity="0.22" />
+      </g>
+    )}
+
+    {/* Tmux — iconic 3-pane rounded terminal + vivid green bottom status bar */}
+    {slug === 'tmux' && (
+      <g>
+        <rect x="10" y="11" width="28" height="26" rx="4.5" fill="var(--sp-concreto)" stroke="var(--sp-ibira)" stroke-width="1.8" />
+        <path d="M24 11v19M24 21h14" stroke="var(--sp-ibira)" stroke-width="2" />
+        <path d="M10 30.5h28v2a4.5 4.5 0 0 1-4.5 4.5h-19A4.5 4.5 0 0 1 10 32.5v-2Z" fill="var(--sp-ibira)" />
+        <rect x="13.5" y="32.7" width="5.5" height="2" rx="1" fill="var(--sp-vao)" />
+        <rect x="21" y="32.7" width="8" height="2" rx="1" fill="var(--sp-vao)" opacity="0.65" />
+      </g>
+    )}
+
+    {/* Herdr — authentic Ram silhouette facing left with curled spiral horn & >- prompt */}
+    {slug === 'herdr' && (
+      <g>
+        {/* Ram head & neck silhouette facing left */}
+        <path
+          d="M10.5 26.8c1.2-5.2 5.4-9.6 11.4-11.2 4.6-1.2 10.6-.4 13.8 3.8 2.4 3.2 2.4 8.2 1.2 12.6L35 37H20.8l.8-4.8c-3.4-.3-7.6-.6-10.2-2.2-.9-.6-1.2-1.8-.9-3.2Z"
+          fill="var(--sp-concreto)"
+          stroke="var(--sp-fg-dim)"
+          stroke-width="1.3"
+          stroke-linejoin="round"
+        />
+        {/* Ear crest */}
+        <path d="M17.2 15.8c1.6-2.4 4.2-3.4 6.6-2.8-1.4 1.6-3.4 2.6-6.6 2.8Z" fill="var(--sp-fg-vivo)" />
+        {/* Iconic curled spiral ram horn */}
+        <path
+          d="M22.5 16c3.8-4.2 11.2-3.2 13 2.2 1.8 5.2-2 10.6-7.2 10.4-3.6-.1-5.8-2.8-5-5.6.6-2.2 3.1-3.1 4.9-1.8 1.4 1 1.4 3-.2 3.6"
+          stroke="var(--sp-fg-vivo)"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        {/* Iconic >- prompt on the ram's cheek */}
+        <path
+          d="M14.4 21.8l3.1 2.2-3.1 2.2"
+          stroke="var(--sp-sodio)"
           stroke-width="2.2"
           stroke-linecap="round"
           stroke-linejoin="round"
         />
-        <rect x="13" y="30" width="6" height="2.4" rx="1.2" fill="var(--sp-ibira)" />
-        <rect x="21" y="30" width="6" height="2.4" rx="1.2" fill="var(--sp-taxi)" />
-        <rect x="29" y="30" width="6" height="2.4" rx="1.2" fill="var(--sp-brasa)" />
-      </g>
-    )}
-
-    {slug === 'helix' && (
-      <g>
         <path
-          d="M15 12c0 6.5 18 6.5 18 12s-18 5.5-18 12"
-          stroke="var(--sp-temporal)"
-          stroke-width="3.2"
+          d="M19.4 24h3.2"
+          stroke="var(--sp-sodio)"
+          stroke-width="2.2"
           stroke-linecap="round"
         />
-        <path
-          d="M33 12c0 6.5-18 6.5-18 12s18 5.5 18 12"
-          stroke="var(--sp-sereno)"
-          stroke-width="3.2"
-          stroke-linecap="round"
-        />
-        <path d="M18.5 16h11M18.5 32h11" stroke="var(--sp-fg-vivo)" stroke-width="1.8" stroke-linecap="round" opacity="0.7" />
       </g>
     )}
 
-    {slug === 'neovim' && (
-      <g>
-        <path d="M14 14.5l5.5-4.5v28L14 33.5v-19Z" fill="var(--sp-marginal)" />
-        <path d="M34 14.5L28.5 10v28l5.5-4.5v-19Z" fill="var(--sp-ibira)" />
-        <path d="M14 14.5l5.5-4.5 14.5 23.5-5.5 4.5L14 14.5Z" fill="var(--sp-estaiada)" />
-      </g>
-    )}
-
-    {slug === 'tmux' && (
-      <g>
-        <rect x="10" y="12" width="28" height="24" rx="4" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="1.6" />
-        <path d="M24 12v18M24 21h14" stroke="var(--sp-estaiada)" stroke-width="1.8" />
-        <path d="M10 30h28v2a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4v-2Z" fill="var(--sp-ibira)" />
-        <circle cx="14.5" cy="33" r="1.2" fill="var(--sp-vao)" />
-        <rect x="18" y="32" width="7" height="2" rx="1" fill="var(--sp-vao)" opacity="0.75" />
-      </g>
-    )}
-
-    {slug === 'herdr' && (
-      <g>
-        <rect x="11" y="11" width="11.5" height="11.5" rx="3" fill="var(--sp-concreto)" stroke="var(--sp-sodio)" stroke-width="1.7" />
-        <rect x="25.5" y="11" width="11.5" height="11.5" rx="3" fill="var(--sp-concreto)" stroke="var(--sp-ibira)" stroke-width="1.7" />
-        <rect x="11" y="25.5" width="11.5" height="11.5" rx="3" fill="var(--sp-concreto)" stroke="var(--sp-marginal)" stroke-width="1.7" />
-        <rect x="25.5" y="25.5" width="11.5" height="11.5" rx="3" fill="var(--sp-concreto)" stroke="var(--sp-temporal)" stroke-width="1.7" />
-        <circle cx="16.75" cy="16.75" r="2.2" fill="var(--sp-sodio)" />
-        <circle cx="31.25" cy="16.75" r="2.2" fill="var(--sp-ibira)" />
-        <circle cx="16.75" cy="31.25" r="2.2" fill="var(--sp-marginal)" />
-        <circle cx="31.25" cy="31.25" r="2.2" fill="var(--sp-temporal)" />
-      </g>
-    )}
-
+    {/* Omarchy — sleek architectural maze-square emblem (clean stroke geometry) */}
     {slug === 'omarchy' && (
       <g>
-        <rect x="10" y="12" width="28" height="24" rx="5" fill="var(--sp-concreto)" stroke="var(--sp-sodio)" stroke-width="1.6" />
-        <path d="M24 16.5l8 15h-4.4l-3.6-7.1-3.6 7.1H16l8-15Z" fill="var(--sp-fg-vivo)" />
-        <circle cx="24" cy="29.8" r="2.2" fill="var(--sp-sodio)" />
+        {/* Outer open geometric frame matching /usr/share/omarchy/icon.png */}
+        <path
+          d="M13.5 22.2V13.5h9.5M13.5 26.8v7.7h9.5M26.8 13.5h7.7v21h-7.7v3"
+          stroke="var(--sp-ibira)"
+          stroke-width="2.6"
+          stroke-linecap="square"
+          stroke-linejoin="miter"
+        />
+        {/* Inner glowing square core + top-right architectural notch */}
+        <rect x="17.8" y="17.8" width="12.4" height="12.4" rx="1.2" fill="var(--sp-fg-vivo)" />
+        <rect x="25.6" y="14.2" width="4.6" height="4.4" fill="var(--sp-fg-vivo)" />
+        <rect x="21.4" y="21.4" width="5.2" height="5.2" rx="0.8" fill="var(--sp-vao)" opacity="0.22" />
       </g>
     )}
 
