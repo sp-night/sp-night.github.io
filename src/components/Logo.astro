@@ -9,9 +9,23 @@ interface Props {
 }
 const { size = 26, id = 'mark', class: className } = Astro.props;
 const colors = Object.fromEntries(
-  ['vao', 'laje', 'temporal', 'sodio', 'concreto', 'fg_dim', 'brasa'].map(
-    (key) => [key, `var(--sp-${key.replaceAll('_', '-')})`],
-  ),
+  [
+    'vao',
+    'laje',
+    'concreto',
+    'vidro',
+    'gramado',
+    'fg_vivo',
+    'fg_dim',
+    'brasa',
+    'sodio',
+    'taxi',
+    'ibira',
+    'estaiada',
+    'sereno',
+    'temporal',
+    'glow',
+  ].map((key) => [key, `var(--sp-${key.replaceAll('_', '-')})`]),
 );
 ---
 
@@ -23,7 +37,7 @@ const colors = Object.fromEntries(
   xmlns="http://www.w3.org/2000/svg"
   role="img"
   aria-label="SP Night — the Pico do Jaraguá at dusk"
-  set:html={markBody(colors, id, size <= 32)}
+  set:html={markBody(colors, id, size <= 32, 'live')}
 />
 
 <style>

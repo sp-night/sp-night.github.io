@@ -92,6 +92,7 @@ tests/           guardas do contrato, dos ports, do README e do próprio site
 | 10 | 2026-09-21 | cards OG com as fontes e manchetes do site; reveal por scroll só com CSS |
 | 11 | 2026-09-21 | previews com moldura por tipo de app: editor, app e pane além do terminal |
 | 12 | 2026-09-21 | uma página por grupo com abas por port; tabela de roles e procedência só no README |
+| 13 | 2026-12-30 | cenas realistas (60fps, sem blur CPU), HUD interativo, terminal com abas, comparador 3-way, sandbox WCAG/daltonismo, lightbox e View Transitions entre páginas |
 
 ## Pendências
 

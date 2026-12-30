@@ -15,7 +15,7 @@ const dot = (f: (typeof flavors)[number]) => {
 };
 ---
 
-<div class="flavors" role="radiogroup" aria-label="Colour flavour">
+<div class="flavors" role="radiogroup" aria-label="Color flavour">
   <span class="flavors__thumb" aria-hidden="true"></span>
   {
     flavors.map((f) => (
@@ -24,11 +24,11 @@ const dot = (f: (typeof flavors)[number]) => {
         role="radio"
         data-flavor-btn={f.id}
         aria-checked={f.id === defaultFlavor}
-        aria-label={f.label}
-        title={f.description}
+        aria-label={f.displayName}
+        title={`${f.displayName} — ${f.tagline || f.description}`}
       >
         <span class="swatch" style={dot(f)} aria-hidden="true" />
-        <span class="flavor-name">{f.label}</span>
+        <span class="flavor-name">{f.displayName}</span>
         {/* Narrow screens swap the full name for the short id. */}
         <span class="flavor-id">{f.id}</span>
       </button>
@@ -55,7 +55,7 @@ const dot = (f: (typeof flavors)[number]) => {
     for (const g of groups) {
       const on = g.querySelector<HTMLElement>('[aria-checked="true"]');
       const thumb = g.querySelector<HTMLElement>('.flavors__thumb');
-      if (!on || !thumb) continue;
+      if (!on || !thumb || on.offsetWidth === 0) continue;
       thumb.style.setProperty('--x', `${on.offsetLeft}px`);
       thumb.style.setProperty('--w', `${on.offsetWidth}px`);
       g.classList.add('is-ready');
@@ -81,13 +81,13 @@ const dot = (f: (typeof flavors)[number]) => {
   }
 
   /* Where supported, the new flavour opens out of the button that was pressed.
-     Colour transitions are suppressed for the duration (html.is-swapping), so
+     Color transitions are suppressed for the duration (html.is-swapping), so
      the circle reveals the finished page rather than one still fading. */
   function swap(id: string, from: HTMLElement, at?: { x: number; y: number }) {
     if (id === root.dataset.flavor) return;
     const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } })
       .startViewTransition;
-    if (!vt || calm.matches || root.classList.contains('is-swapping')) {
+    if (!vt || calm.matches || document.hidden || root.classList.contains('is-swapping')) {
       apply(id);
       return;
     }
@@ -101,7 +101,7 @@ const dot = (f: (typeof flavors)[number]) => {
     root.classList.add('is-swapping');
     try {
       const t = vt.call(document, () => apply(id));
-      t.finished.finally(() => root.classList.remove('is-swapping'));
+      t.finished.catch(() => {}).finally(() => root.classList.remove('is-swapping'));
     } catch {
       root.classList.remove('is-swapping');
       apply(id);
@@ -134,7 +134,7 @@ const dot = (f: (typeof flavors)[number]) => {
     if (btn) swap(id, btn);
   });
 
-  buttons.forEach((btn, i) => {
+  buttons.forEach((btn) => {
     btn.addEventListener('click', (e) => {
       const id = btn.dataset.flavorBtn!;
       // A keyboard "click" reports 0,0 — fall back to the button's centre.
@@ -145,13 +145,19 @@ const dot = (f: (typeof flavors)[number]) => {
       const delta = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!delta) return;
       e.preventDefault();
-      const next = buttons[(i + delta + buttons.length) % buttons.length]!;
+      const groupBtns = Array.from(
+        btn.closest('.flavors')?.querySelectorAll<HTMLButtonElement>('[data-flavor-btn]') ?? [],
+      );
+      const idx = groupBtns.indexOf(btn);
+      if (idx < 0 || !groupBtns.length) return;
+      const next = groupBtns[(idx + delta + groupBtns.length) % groupBtns.length]!;
       swap(next.dataset.flavorBtn!, next);
       next.focus();
     });
   });
 
-  // The pill follows the buttons when they reflow (fonts, viewport).
+  // The pill follows the buttons when they reflow (fonts, viewport, dialogs).
+  document.addEventListener('sp:layout', placeThumbs);
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(() => placeThumbs());
     groups.forEach((g) => ro.observe(g));

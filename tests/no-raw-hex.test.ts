@@ -1,7 +1,7 @@
 /**
- * Design rule S4: zero hex literals outside src/data. Every colour on the site
+ * Design rule S4: zero hex literals outside src/data. Every color on the site
  * must derive from the palette JSON through the data module, so a hex anywhere
- * else is a hardcoded colour that will not follow the flavor switcher.
+ * else is a hardcoded color that will not follow the flavor switcher.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

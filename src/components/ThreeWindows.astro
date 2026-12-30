@@ -1,0 +1,388 @@
+---
+/**
+ * The three flavours as three windows onto the same city, edge to edge. Each
+ * is painted with its own palette whatever the page is wearing
+ * (data-preview-flavor), and opening one puts the whole site in it.
+ *
+ * Noite and Garoa look out on one of their wallpapers; the peak is drawn, since
+ * none of the pictures is of it.
+ */
+import { Image } from 'astro:assets';
+import { flavors, keyVar } from '../data/palette';
+import { wallpapers } from '../data/wallpapers';
+
+const swatches = ['vao', 'laje', 'concreto', 'brasa', 'sodio', 'taxi', 'ibira', 'estaiada', 'sereno', 'marginal', 'temporal'];
+const VIEW: Record<string, string> = { noite: 'noite/masp', garoa: 'garoa/roda-rico' };
+const view = (id: string) => wallpapers.find((w) => w.id === VIEW[id]);
+
+/** Deterministic, so the build is: same stars, same lights, every time. */
+const rnd = (n: number) => {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+};
+const stars = Array.from({ length: 70 }, (_, i) => ({ x: rnd(i + 200) * 1200, y: rnd(i + 300) * 300, r: 0.5 + rnd(i + 400) * 0.9 }));
+const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y: rnd(i + 600) * 660, l: 12 + rnd(i + 700) * 20 }));
+/* The city seen from the summit: denser and dimmer toward the horizon. */
+const lights = Array.from({ length: 260 }, (_, i) => {
+  const d = rnd(i + 900) ** 1.7;
+  return { x: rnd(i + 1200) * 1200, y: 386 + d * 120, r: 0.7 + d * 1.5, c: ['sodio', 'taxi', 'sodio', 'sereno', 'fg_dim'][i % 5]!, o: 0.35 + d * 0.55 };
+});
+const ridge = (seed: number, y: number, amp: number, n: number) =>
+  `M0 620 ${Array.from({ length: n + 1 }, (_, i) => `L${(i * 1200) / n} ${(y + (rnd(seed + i) - 0.5) * amp).toFixed(1)}`).join(' ')} L1200 620 Z`;
+---
+
+<div class="windows" role="group" aria-label="Choose a flavour" data-windows>
+  {
+    flavors.map((f) => {
+      const w = view(f.id);
+      return (
+        <button type="button" class="win" data-preview-flavor={f.id} data-pick-flavor={f.id} data-win={f.id} aria-pressed="false">
+          <span class="win__scene" aria-hidden="true">
+            {w ? (
+              <Image src={w.image} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 50rem) 100vw, 62vw" format="webp" quality={78} loading="lazy" />
+            ) : (
+              <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
+                <defs>
+                  <linearGradient id="win-haze" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color={keyVar('sodio')} stop-opacity="0" />
+                    <stop offset="1" stop-color={keyVar('sodio')} stop-opacity="0.2" />
+                  </linearGradient>
+                </defs>
+                {stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} fill={keyVar('fg_dim')} />)}
+                <rect y="230" width="1200" height="170" fill="url(#win-haze)" />
+                <path d={ridge(40, 388, 26, 22)} fill={keyVar('concreto')} />
+                {lights.map((l) => <circle cx={l.x} cy={l.y} r={l.r} fill={keyVar(l.c)} opacity={l.o} />)}
+                <path d="M250 620 L420 420 L500 372 L560 318 L596 300 L634 316 L720 392 L800 420 L980 620 Z" fill={keyVar('laje')} />
+                <path d="M596 300 L634 316 L720 392 L800 420 L980 620 H640 Z" fill={keyVar('vao')} opacity="0.5" />
+                <path d="M584 306 L598 120 L612 308 M587 268 H609 M590 224 H606 M593 180 H603 M587 268 L606 224 M609 268 L590 224 M590 224 L603 180" stroke={keyVar('brasa')} stroke-width="3" fill="none" />
+                <path d="M598 120 V92" stroke={keyVar('fg_dim')} stroke-width="2.5" />
+                <path d={ridge(90, 520, 34, 70)} fill={keyVar('gramado')} />
+                <path d={ridge(170, 562, 38, 90)} fill={keyVar('vao')} />
+                <circle cx="598" cy="90" r="4.5" fill={keyVar('brasa_vivo')} />
+              </svg>
+            )}
+          </span>
+          {f.id === 'garoa' && (
+            <svg class="win__rain" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              {drops.map((d) => <path d={`M${d.x} ${d.y} l-5 ${d.l}`} stroke={keyVar('fg_dim')} stroke-width="1" opacity="0.38" />)}
+            </svg>
+          )}
+          <span class="win__text">
+            <span class="win__tag mono">{f.tagline}</span>
+            <span class="win__name">{f.displayName}</span>
+            <span class="win__more">
+              <span class="win__desc">{f.description}</span>
+              <span class="win__swatches" aria-hidden="true">
+                {swatches.map((k) => <i style={`background: ${keyVar(k)}`} />)}
+              </span>
+            </span>
+          </span>
+        </button>
+      );
+    })
+  }
+</div>
+
+<div class="wrap take">
+  <p class="take__lead">Take the view with you.</p>
+  <ul role="list">
+    {
+      wallpapers.map((w) => (
+        <li data-f={w.flavor}>
+          <a href={`/wallpapers#${w.slug}`} aria-label={`${w.title} wallpaper`}>
+            <Image src={w.image} alt="" width={480} format="webp" quality={74} loading="lazy" />
+            <span>{w.title}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <a class="btn" href="/wallpapers">See them full size →</a>
+</div>
+
+<script>
+  const host = document.querySelector<HTMLElement>('[data-windows]');
+  if (host) {
+    const wins = Array.from(host.querySelectorAll<HTMLElement>('[data-win]'));
+    const sync = () =>
+      wins.forEach((w) => w.setAttribute('aria-pressed', String(w.dataset.win === document.documentElement.dataset.flavor)));
+    sync();
+    document.addEventListener('sp:flavor', sync);
+    // Nothing rains on a window nobody is looking at.
+    new IntersectionObserver(([e]) => host.classList.toggle('is-near', e!.isIntersecting)).observe(host);
+  }
+</script>
+
+<style>
+  .windows {
+    display: flex;
+    height: clamp(27rem, 68vh, 44rem);
+    border-block: 1px solid var(--sp-fiacao);
+  }
+
+  .win {
+    appearance: none;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    contain: strict;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--sp-fg);
+    background: linear-gradient(var(--sp-vao), var(--sp-laje));
+    cursor: pointer;
+    transition: flex-grow 0.65s var(--sp-ease);
+  }
+
+  .win + .win {
+    border-left: 1px solid var(--sp-fiacao);
+  }
+
+  .win:focus-visible {
+    outline: 2px solid var(--sp-sodio);
+    outline-offset: -4px;
+  }
+
+  /* As wide as the window ever gets, and it stays that wide: opening one only
+     uncovers more of it, so the picture is never rescaled mid-transition. */
+  .win__scene {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 62vw;
+    height: 100%;
+    transform: translateX(-50%);
+    filter: brightness(0.8);
+    transition: filter 0.5s ease;
+  }
+
+  .win__scene :global(img),
+  .win__scene svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .win[data-win='garoa'] .win__scene :global(img) {
+    object-position: 68% 50%;
+  }
+
+  .win[data-win='noite'] .win__scene :global(img) {
+    object-position: 80% 50%;
+  }
+
+  .win[aria-pressed='true'] .win__scene,
+  .win:hover .win__scene,
+  .win:focus-visible .win__scene {
+    filter: none;
+  }
+
+  .win::after {
+    content: '';
+    position: absolute;
+    inset: 42% 0 0;
+    background: linear-gradient(transparent, color-mix(in oklab, var(--sp-vao) 94%, transparent) 78%);
+  }
+
+  .win__text {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    padding: clamp(1.1rem, 2.4vw, 2.4rem);
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .win__tag {
+    font-size: 0.76rem;
+    color: var(--sp-glow);
+  }
+
+  .win__name {
+    font-size: var(--step-3);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--sp-fg-vivo);
+  }
+
+  .win__more {
+    display: grid;
+    gap: 0.9rem;
+    width: min(34rem, 80vw);
+    max-width: 100%;
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.6s var(--sp-ease), opacity 0.35s ease;
+  }
+
+  .win__desc {
+    color: var(--sp-fg);
+  }
+
+  .win__swatches {
+    display: flex;
+    gap: 4px;
+  }
+
+  .win__swatches i {
+    flex: 1;
+    height: 10px;
+    border-radius: var(--r-xs);
+  }
+
+  /* The open window: the flavour on screen, until another one is pointed at. */
+  .win[aria-pressed='true'],
+  .win:hover,
+  .win:focus-visible {
+    flex-grow: 2.3;
+  }
+
+  .windows:has(.win:hover) .win[aria-pressed='true']:not(:hover) {
+    flex-grow: 1.15;
+  }
+
+  .win[aria-pressed='true'] .win__more,
+  .win:hover .win__more,
+  .win:focus-visible .win__more {
+    max-height: 14rem;
+    opacity: 1;
+  }
+
+  .windows:has(.win:hover) .win[aria-pressed='true']:not(:hover) .win__more {
+    max-height: 0;
+    opacity: 0;
+  }
+
+  /* The whole sheet of rain moves, as one layer the compositor owns. */
+  .win__rain {
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    width: 64vw;
+    height: calc(100% + 80px);
+    margin-left: -32vw;
+    fill: none;
+    animation: rain 0.9s linear infinite paused;
+  }
+
+  .windows:global(.is-near) .win__rain {
+    animation-play-state: running;
+  }
+
+  @keyframes rain {
+    from {
+      transform: translate3d(6px, -36px, 0);
+    }
+    to {
+      transform: translate3d(-4px, 30px, 0);
+    }
+  }
+
+  .take {
+    display: grid;
+    gap: 1.25rem 2.5rem;
+    align-items: center;
+    padding-top: clamp(1.75rem, 3vw, 2.75rem);
+  }
+
+  .take__lead {
+    margin: 0;
+    font-size: var(--step-2);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--sp-fg-vivo);
+  }
+
+  .take ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  }
+
+  .take .btn {
+    justify-self: start;
+  }
+
+  .take li a {
+    display: grid;
+    gap: 0.4rem;
+    font-size: var(--step--1);
+    text-decoration: none;
+    color: var(--sp-fg-dim);
+  }
+
+  .take li :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--r-s);
+    transition: transform 0.3s var(--sp-ease);
+  }
+
+  .take li a:hover {
+    color: var(--sp-fg-vivo);
+  }
+
+  .take li a:hover :global(img) {
+    transform: translateY(-4px);
+  }
+
+  @media (min-width: 75rem) {
+    .take {
+      grid-template-columns: 11rem 1fr auto;
+    }
+  }
+
+  @media (max-width: 50rem) {
+    .windows {
+      flex-direction: column;
+      height: 46rem;
+    }
+
+    .win + .win {
+      border-left: 0;
+      border-top: 1px solid var(--sp-fiacao);
+    }
+
+    .win__scene {
+      width: 100%;
+      height: 26rem;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .win__rain {
+      width: 140vw;
+      margin-left: -70vw;
+    }
+
+    .take ul {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .win,
+    .win__scene,
+    .win__more,
+    .take li :global(img) {
+      transition: none;
+    }
+
+    .win__rain {
+      animation: none;
+    }
+  }
+</style>

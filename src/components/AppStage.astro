@@ -1,0 +1,374 @@
+---
+/**
+ * The theme, on the app you use: one large window, and a dock with every port
+ * in the catalogue. Everything here is derived from the catalogue, so a port
+ * that is listed upstream takes its place in the dock by itself.
+ *
+ * It walks through the apps on its own until someone touches it, and never
+ * under prefers-reduced-motion. Without JavaScript it is one app and a row of
+ * links to the rest.
+ */
+import PortIcon from './PortIcon.astro';
+import { expand, ports } from '../data/ports';
+import { inlineMd } from '../data/guide';
+import { flavors } from '../data/palette';
+import { portMedia } from '../data/screenshots';
+
+const first = ports.find((p) => p.slug === 'neovim') ?? ports[0]!;
+const blurbs = Object.fromEntries(
+  await Promise.all(ports.map(async (p) => [p.slug, await inlineMd(p.blurb)] as const)),
+);
+---
+
+<div class="stage" data-stage>
+  <div class="stage__main">
+    <div class="stage__info">
+      {
+        ports.map((p) => (
+          <div
+            class="stage__panel"
+            id={`stage-${p.slug}`}
+            role="tabpanel"
+            aria-labelledby={`dock-${p.slug}`}
+            data-stage-panel={p.slug}
+            hidden={p.slug !== first.slug}
+          >
+            <h3>{p.name}</h3>
+            <p class="stage__blurb" set:html={blurbs[p.slug]} />
+            {flavors.map((f) => (
+              <button
+                type="button"
+                class="stage__path mono"
+                data-f={f.id}
+                data-copy-text={expand(p.install, f.id, f.label)}
+                aria-label={`Copy the install path for ${p.name}`}
+              >
+                <span>{expand(p.install, f.id, f.label)}</span>
+                <span class="stage__copy" aria-hidden="true">copy</span>
+              </button>
+            ))}
+            <a class="btn btn--primary" href={`/ports#${p.slug}`}>Install it on {p.name} →</a>
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="stage__window" data-stage-window>
+      {
+        flavors.map((f) => (
+          <img
+            data-f={f.id}
+            data-stage-img={f.id}
+            src={portMedia(first.slug, f.id).src}
+            width="840"
+            height="462"
+            alt={`${first.name} themed with SP Night ${f.displayName}`}
+            loading="lazy"
+          />
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="dock" role="tablist" aria-label="Apps with an SP Night theme">
+    {
+      ports.map((p) => (
+        <a
+          class="dock__app"
+          id={`dock-${p.slug}`}
+          role="tab"
+          href={`/ports#${p.slug}`}
+          aria-controls={`stage-${p.slug}`}
+          aria-selected={p.slug === first.slug ? 'true' : 'false'}
+          tabindex={p.slug === first.slug ? 0 : -1}
+          data-dock={p.slug}
+          data-name={p.name}
+          data-media={JSON.stringify(Object.fromEntries(flavors.map((f) => [f.id, portMedia(p.slug, f.id).src])))}
+        >
+          <PortIcon slug={p.slug} size={54} />
+          <span class="dock__name mono">{p.name}</span>
+        </a>
+      ))
+    }
+  </div>
+  <button type="button" class="stage__auto mono" data-stage-auto hidden>Pause the tour</button>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-stage]');
+  if (root) {
+    const tabs = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-dock]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-stage-panel]'));
+    const imgs = Array.from(root.querySelectorAll<HTMLImageElement>('[data-stage-img]'));
+    const win = root.querySelector<HTMLElement>('[data-stage-window]')!;
+    const auto = root.querySelector<HTMLButtonElement>('[data-stage-auto]')!;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let current = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+
+    const tint = (tab: HTMLElement) =>
+      root.style.setProperty(
+        '--tint',
+        tab.querySelector<HTMLElement>('.port-icon')?.style.getPropertyValue('--pi-tint') || 'var(--sp-glow)',
+      );
+
+    const media = (tab: HTMLElement) => JSON.parse(tab.dataset.media!) as Record<string, string>;
+
+    const show = async (i: number) => {
+      const tab = tabs[i]!;
+      current = i;
+      const src = media(tab);
+      // Decode the visible one first, so the window never flashes empty.
+      const now = document.documentElement.dataset.flavor!;
+      const probe = new Image();
+      probe.src = src[now]!;
+      await probe.decode().catch(() => {});
+      if (current !== i) return;
+      tabs.forEach((t, k) => {
+        t.setAttribute('aria-selected', String(k === i));
+        t.tabIndex = k === i ? 0 : -1;
+      });
+      panels.forEach((p) => (p.hidden = p.dataset.stagePanel !== tab.dataset.dock));
+      for (const img of imgs) {
+        img.src = src[img.dataset.stageImg!]!;
+        img.alt = img.alt.replace(/^.*? themed/, `${tab.dataset.name} themed`);
+      }
+      tint(tab);
+      // Only the dock scrolls; scrollIntoView would drag the page along.
+      const dock = tab.parentElement!;
+      dock.scrollTo({ left: tab.offsetLeft - dock.offsetLeft - (dock.clientWidth - tab.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+      if (!calm.matches) {
+        win.animate(
+          [
+            { opacity: 0.25, transform: 'translateY(14px) scale(0.985)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 420, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
+        );
+      }
+    };
+
+    // The tour: on while the stage is in view, off for good once touched.
+    let timer = 0;
+    let touring = !calm.matches;
+    let inView = false;
+    const tick = () => {
+      clearInterval(timer);
+      if (touring && inView) timer = window.setInterval(() => !document.hidden && show((current + 1) % tabs.length), 3600);
+    };
+    const stop = () => {
+      touring = false;
+      auto.hidden = true;
+      tick();
+    };
+    auto.hidden = !touring;
+    auto.addEventListener('click', stop);
+    calm.addEventListener('change', () => calm.matches && stop());
+    new IntersectionObserver(([e]) => {
+      inView = e!.isIntersecting;
+      tick();
+    }, { threshold: 0.35 }).observe(root);
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        stop();
+        void show(i);
+      });
+      tab.addEventListener('keydown', (e) => {
+        const to =
+          e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+        if (to === null && e.key !== ' ') return;
+        e.preventDefault();
+        stop();
+        const k = to === null ? i : (to + tabs.length) % tabs.length;
+        void show(k);
+        tabs[k]!.focus();
+      });
+    });
+    root.querySelector('.stage__main')!.addEventListener('pointerdown', stop);
+    tint(tabs[current]!);
+  }
+</script>
+
+<style>
+  .stage {
+    --tint: var(--sp-glow);
+    --stage-spill: var(--gutter);
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+  }
+
+  .stage__main {
+    display: grid;
+    gap: 2rem clamp(2rem, 4vw, 5rem);
+    align-items: center;
+  }
+
+  .stage__window {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* The light the screen throws on the wall, in the color of the app. */
+  .stage__window::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    /* No wider than the page's own margin, or the page scrolls sideways. */
+    inset: -14% calc(-1 * min(10%, var(--stage-spill)));
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--tint) 34%, transparent), transparent);
+    pointer-events: none;
+  }
+
+  .stage__window img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 840 / 462;
+    object-fit: contain;
+    border-radius: 12px;
+    border: 1px solid color-mix(in oklab, var(--tint) 45%, var(--sp-fiacao));
+    box-shadow: 0 40px 90px -40px var(--sp-vao);
+  }
+
+  /* Every panel shares one cell, so the tallest sets the height and nothing
+     below moves when the app changes. */
+  .stage__info {
+    display: grid;
+    align-items: center;
+  }
+
+  .stage__panel {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .stage__panel[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  .stage__panel h3 {
+    font-size: var(--step-3);
+    margin: 0 0 0.6rem;
+    color: var(--sp-fg-vivo);
+  }
+
+  .stage__blurb {
+    font-size: var(--step-1);
+    line-height: 1.45;
+    color: var(--sp-fg-dim);
+    margin: 0 0 1.4rem;
+  }
+
+  .stage__path {
+    appearance: none;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: 1.4rem;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.8rem;
+    text-align: left;
+    color: var(--sp-fg);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: border-color 0.2s ease;
+  }
+
+  .stage__path:hover {
+    border-color: var(--tint);
+  }
+
+  .stage__copy {
+    flex: none;
+    color: var(--sp-fg-muted);
+  }
+
+  .stage__path.is-copied .stage__copy {
+    color: var(--sp-ibira);
+  }
+
+  .dock {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+    padding: 0.9rem 0.6rem 0.6rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    border-top: var(--border);
+  }
+
+  .dock__app {
+    flex: 1 0 4.6rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.2rem;
+    border-radius: var(--r-m);
+    text-decoration: none;
+    color: var(--sp-fg-muted);
+    transition: color 0.2s ease, transform 0.28s var(--sp-ease);
+  }
+
+  .dock__name {
+    font-size: 0.7rem;
+  }
+
+  .dock__app:hover {
+    color: var(--sp-fg);
+    transform: translateY(-5px);
+  }
+
+  .dock__app[aria-selected='true'] {
+    color: var(--sp-fg-vivo);
+  }
+
+  .dock__app[aria-selected='true'] :global(.port-icon) {
+    transform: scale(1.14);
+    border-color: var(--pi-tint);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--pi-tint) 22%, transparent);
+  }
+
+  .stage__auto {
+    display: block;
+    margin: 0.8rem auto 0;
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.72rem;
+    color: var(--sp-fg-muted);
+    cursor: pointer;
+  }
+
+  .stage__auto[hidden] {
+    display: none;
+  }
+
+  .stage__auto:hover {
+    color: var(--sp-fg);
+  }
+
+  @media (min-width: 62rem) {
+    .stage__main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    }
+  }
+
+  @media (max-width: 61.99rem) {
+    .stage__window {
+      order: -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock__app:hover {
+      transform: none;
+    }
+  }
+</style>

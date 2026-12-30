@@ -25,12 +25,12 @@ import copyYaml from './copy.yml?raw';
 /** A group key, e.g. `terminal`. Open by design — `groups` in the YAML rules. */
 export type PortGroup = string;
 
-/** One coloured run of preview text. `r` and `c` are mutually exclusive. */
+/** One colored run of preview text. `r` and `c` are mutually exclusive. */
 export interface Span {
   t: string;
   /** A role, `group.role`. */
   r?: string;
-  /** Or a raw palette key, for a strip whose job is to show colours. */
+  /** Or a raw palette key, for a strip whose job is to show colors. */
   c?: string;
   b?: boolean;
 }
@@ -65,7 +65,7 @@ export interface Preview {
   swatches: Swatches;
 }
 
-/** How many body lines a frame fits above its colour strip. Mirrors `MaxBodyLines`. */
+/** How many body lines a frame fits above its color strip. Mirrors `MaxBodyLines`. */
 export const maxBodyLines = (frame: Frame): number => (frame === 'pane' ? 13 : 11);
 
 /** The frame with the default applied. */
@@ -207,7 +207,7 @@ for (const p of registry.ports) {
   }
   for (const line of previewSpans(pv)) {
     for (const s of line) {
-      // Exactly one source of colour. Both set is ambiguous, neither is invisible.
+      // Exactly one source of color. Both set is ambiguous, neither is invisible.
       if (!!s.r === !!s.c) {
         throw new Error(`${where} has a preview span that sets ${s.r ? 'both' : 'neither'} r and c`);
       }
@@ -245,7 +245,7 @@ export const keyLabel = (p: Port): string => p.key_label ?? `${p.name} key`;
 /**
  * `{flavor}` and `{label}` in an install path, an activation line or preview
  * text. Kept free of the palette so this module stays a pure registry loader —
- * the `{r:…}` and `{c:…}` forms, which resolve to colours, live in preview.ts.
+ * the `{r:…}` and `{c:…}` forms, which resolve to colors, live in preview.ts.
  */
 export const expand = (text: string, flavorId: string, flavorLabel: string): string =>
   text.replaceAll('{flavor}', flavorId).replaceAll('{label}', flavorLabel);

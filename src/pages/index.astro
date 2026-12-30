@@ -2,42 +2,27 @@
 import Base from '../layouts/Base.astro';
 import Skyline from '../components/Skyline.astro';
 import HeroClock from '../components/HeroClock.astro';
-import TerminalMock from '../components/TerminalMock.astro';
-import FlavorSwitcher from '../components/FlavorSwitcher.astro';
 import GithubIcon from '../components/GithubIcon.astro';
 import Contributors from '../components/Contributors.astro';
-import { flavors, GROUPS, GROUP_IDS, COLOUR_COUNT, org } from '../data/palette';
+import AppStage from '../components/AppStage.astro';
+import ThreeWindows from '../components/ThreeWindows.astro';
+import ColorSkyline from '../components/ColorSkyline.astro';
+import { flavors, COLOUR_COUNT, MEASURED_PAIRS, org } from '../data/palette';
 import { ports } from '../data/ports';
-import { swatchColors } from '../data/preview';
-import { HOME_PREVIEW, heroLines } from '../data/content';
+import { heroLines } from '../data/content';
 import type { FlavorId } from '../data/content';
 
 /* Each line of the headline is rendered once per flavour and shown by the
    same data-f rule that switches the hex values elsewhere. */
 const line = (i: 0 | 1 | 2) => flavors.map((f) => ({ id: f.id, text: heroLines[f.id as FlavorId]![i] }));
 
-/**
- * Derived, never asserted: the counts below come from the data this page
- * renders, so a fact cannot outlive the thing it describes.
- */
-const base = flavors[0]!;
-const surfaces = Object.keys(base.list[0]!.contrast).length;
-const pairs = base.list.length * surfaces;
-
-// The nouns are prose; the numbers are not. This sentence read "three levels
-// of text" for as long as it took the contract to grow a fourth.
-const bandSize = (id: string) => GROUPS[id]!.keys.length;
-
+/* Derived, never asserted: the counts come from the data this page renders, so
+   a fact cannot outlive the thing it describes. */
 const facts = [
-  { n: String(flavors.length), label: 'flavours', sub: 'all dark, by decision', accent: '--sp-sodio' },
-  { n: String(base.list.length), label: 'colours each', sub: 'named after the city', accent: '--sp-estaiada' },
-  { n: String(pairs), label: 'contrast pairs', sub: 'measured at build time', accent: '--sp-ibira' },
-  {
-    n: String(ports.length),
-    label: ports.length === 1 ? 'port' : 'ports',
-    sub: 'published, installable today',
-    accent: '--sp-marginal',
-  },
+  { n: ports.length, label: 'apps themed', href: '/ports' },
+  { n: flavors.length, label: 'flavours, all dark', href: '#flavours' },
+  { n: COLOUR_COUNT, label: 'colors named after the city', href: '#palette' },
+  { n: MEASURED_PAIRS, label: 'contrast pairs measured in each', href: '/palette' },
 ];
 ---
 
@@ -54,7 +39,7 @@ const facts = [
       </h1>
       <p class="lede hero__lede rise" style="--d: 380ms">
         Exposed concrete, the free span of the MASP, the drizzle before the rain. Three dark
-        flavours built on one rule: every colour pairing is measured before it ships, never
+        flavours built on one rule: every color pairing is measured before it ships, never
         eyeballed.
       </p>
 
@@ -62,7 +47,7 @@ const facts = [
           palette is the beautiful page, but it installs nothing. */}
       <div class="hero__actions rise" style="--d: 470ms">
         <a class="btn btn--primary" href="/ports">Install a theme</a>
-        <a class="btn" href="/palette">See the palette</a>
+        <a class="btn" href="/palette">Explore colors</a>
         <a class="btn btn--ghost" href={org.url}>
           <GithubIcon size={16} /> GitHub
         </a>
@@ -76,135 +61,52 @@ const facts = [
     <div class="hero__skyline"><Skyline /></div>
   </section>
 
-  <section class="wrap section">
-    <ul class="facts" role="list">
+  <nav class="facts" aria-label="SP Night in numbers">
+    <ul class="wrap" role="list">
       {
-        facts.map((f, i) => (
-          <li class="fact reveal" style={`--d: ${i * 80}ms; --fact-accent: var(${f.accent})`}>
-            <span class="fact__n mono" data-count={f.n}>{f.n}</span>
-            <span class="fact__label">{f.label}</span>
-            <span class="fact__sub muted">{f.sub}</span>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <section class="band"><div class="wrap section split reveal">
-    <div>
-      <p class="eyebrow">one palette, three cities</p>
-      <h2>Same city, three ways of looking at it</h2>
-      <p>
-        The flavours differ in hue and chroma, never in brightness — so nothing gets easier or
-        harder to read when you switch. Click any flavour below and watch the entire page shift.
-      </p>
-      <div class="split__switch"><FlavorSwitcher /></div>
-      <div class="flavor-list" role="group" aria-label="Choose a flavour">
-        {
-          flavors.map((f) => (
-            <button
-              type="button"
-              class="flavor-card"
-              data-flavor-item={f.id}
-              data-pick-flavor={f.id}
-            >
-              <span class="flavor-card__top">
-                <span class="flavor-card__name mono">{f.label}</span>
-                <span class="flavor-card__dots" aria-hidden="true">
-                  {['vao', 'concreto', 'sodio', 'estaiada', 'ibira'].map((k) => (
-                    <i style={`background: ${f.colors[k]?.hex}`} />
-                  ))}
-                </span>
-                <span class="flavor-card__badge mono" aria-hidden="true">active</span>
-              </span>
-              <span class="flavor-card__desc">{f.description}</span>
-            </button>
-          ))
-        }
-      </div>
-    </div>
-    <TerminalMock preview={HOME_PREVIEW} interactive />
-  </div></section>
-
-  <section class="wrap section reveal">
-    <p class="eyebrow">the palette</p>
-    <h2>{COLOUR_COUNT} colours, named after the city</h2>
-    <p class="lede">
-      {bandSize('surfaces')} surfaces, {bandSize('text')} levels of text, {bandSize('accents')} accents
-      and their {bandSize('vivo')} bright pairs — click any swatch to copy its live hex.
-    </p>
-
-    <div class="strip">
-      {
-        GROUP_IDS.map((g, gi) => (
-          <div class="strip__group">
-            <span class="strip__label mono muted">{GROUPS[g]!.label}</span>
-            <div class="strip__row">
-              {GROUPS[g]!.keys.map((k, ki) => (
-                <button
-                  type="button"
-                  class="strip__chip retint-wave"
-                  data-copy-var={`--sp-${k.replace(/_/g, '-')}`}
-                  aria-label={`Copy ${k} hex value`}
-                  style={`--i: ${GROUP_IDS.slice(0, gi).reduce((n, id) => n + GROUPS[id]!.keys.length, 0) + ki}; --chip: var(--sp-${k.replace(/_/g, '-')})`}
-                  title={`Click to copy ${k}`}
-                >
-                  <span class="strip__key mono">{k}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))
-      }
-    </div>
-
-    <p><a class="btn" href="/palette">Explore all {COLOUR_COUNT} colours &amp; contrast →</a></p>
-  </section>
-
-  <section class="band"><div class="wrap section reveal">
-    <p class="eyebrow">ports</p>
-    <h2>Themes you can install today</h2>
-    <p class="lede">
-      Each port is a repository of its own, holding finished theme files for every flavour — plain
-      text, no build step. Pick your tool and install in seconds.
-    </p>
-
-    <ul class="home-ports" role="list">
-      {
-        ports.map((p, i) => (
-          <li class="home-port" style={`--d: ${i * 35}ms`}>
-            <a class="home-port__link" href={`/ports/${p.group}#${p.slug}`}>
-              <span class="home-port__top">
-                <span class="home-port__name">{p.name}</span>
-                <span class="home-port__group mono">{p.group}</span>
-              </span>
-              <span class="home-port__strip" aria-hidden="true">
-                {swatchColors(p.preview).map((c, k) => (
-                  <span class="retint-wave" style={`--i: ${i * 2 + k}; background: ${c}`} />
-                ))}
-              </span>
-              <span class="home-port__path mono muted">{p.install}</span>
+        facts.map((f) => (
+          <li>
+            <a href={f.href}>
+              <strong class="mono">{f.n}</strong> {f.label}
             </a>
           </li>
         ))
       }
     </ul>
+  </nav>
 
-    <p class="home-ports__more">
-      <a class="btn btn--primary" href="/ports">Browse all {ports.length} ports →</a>
-    </p>
-  </div></section>
+  <section class="wrap section" aria-labelledby="apps">
+    <h2 class="big" id="apps">Put it on the app you already use.</h2>
+    <AppStage />
+  </section>
 
-  <section class="wrap section reveal">
-    <p class="eyebrow">contributors</p>
-    <h2>Built by people, in the open</h2>
+  <section class="cities" id="flavours" aria-labelledby="flavours-title">
+    <div class="wrap cities__head">
+      <h2 class="big" id="flavours-title">Three windows, one city.</h2>
+      <p class="lede">Same contrast in all of them. Open one and the whole site moves in.</p>
+    </div>
+    <ThreeWindows />
+  </section>
+
+  <section class="colors" id="palette" aria-labelledby="palette-title">
+    <div class="wrap colors__head">
+      <h2 class="big" id="palette-title">Every color is an address.</h2>
+      <a class="btn" href="/palette">Walk through all {COLOUR_COUNT} →</a>
+    </div>
+    <ColorSkyline />
+  </section>
+
+  <section class="wrap section invite" aria-labelledby="invite-title">
+    <h2 class="big" id="invite-title">Your app is not here yet?</h2>
     <p class="lede">
-      The palette, the engine, every port and this site are public. Adding a port means mapping one
-      app's config keys onto roles that are already decided — and the list below is who has done it
-      so far.
+      The colors are already decided. A port is a mapping that says which role each setting takes,
+      and the engine writes the three themes.
+    </p>
+    <p class="invite__actions">
+      <a class="btn btn--primary" href="/contribute">Build a port</a>
+      <a class="btn" href={org.portProposal}>Ask for one ↗</a>
     </p>
     <Contributors compact />
-    <p><a href="/contribute">How to build the next one →</a></p>
   </section>
 </Base>
 
@@ -215,8 +117,9 @@ const facts = [
   .hero {
     padding-top: clamp(2.5rem, 1.5rem + 4vw, 5rem);
     position: relative;
-    overflow: hidden;
+    overflow: clip;
     isolation: isolate;
+    contain: layout style;
     display: flex;
     flex-direction: column;
     /* Capped: on a portrait monitor a full-height hero was two screens of sky. */
@@ -412,11 +315,10 @@ const facts = [
     }
   }
 
-  /* the skyline drifts a little slower than the page scrolls */
+  /* the skyline drifts a little slower than the page scrolls (updated directly by motion.ts) */
   .hero__skyline {
     margin-top: auto;
     will-change: transform;
-    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.06px), 0);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -436,345 +338,104 @@ const facts = [
     }
   }
 
+  /* One line, not four boxes: it is a signpost, and every number leads on. */
   .facts {
-    display: grid;
-    gap: 1rem;
-    /* 9.5rem lets a 390px phone fit two columns; wide screens still get four. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .fact {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: var(--pad-card);
-    background: var(--sp-laje);
-    border: var(--border);
-    border-radius: var(--radius);
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent);
-    transition: background-color var(--sp-retint) ease, border-color 0.22s ease,
-      transform 0.3s var(--sp-ease), box-shadow 0.3s ease;
-  }
-
-  .fact::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 2px;
-    background: linear-gradient(
-      90deg,
-      var(--fact-accent, var(--sp-glow)),
-      color-mix(in oklab, var(--fact-accent, var(--sp-glow)) 20%, transparent)
-    );
-    opacity: 0.78;
-    transition: opacity 0.25s ease;
-  }
-
-  .fact:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in oklab, var(--fact-accent, var(--sp-glow)) 45%, var(--sp-fiacao));
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 9%, transparent),
-      0 14px 32px -20px color-mix(in oklab, var(--fact-accent, var(--sp-glow)) 55%, transparent);
-  }
-
-  .fact:hover::before {
-    opacity: 1;
-  }
-
-  .fact__n {
-    font-size: var(--step-2);
-    color: var(--sp-fg-vivo);
-    line-height: 1;
-  }
-
-  .fact__label {
-    font-weight: 600;
-  }
-
-  .fact__sub {
-    font-size: var(--step--1);
-  }
-
-  .split {
-    display: grid;
-    gap: clamp(1.5rem, 1rem + 3vw, 3.5rem);
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-
-  @media (min-width: 62rem) {
-    .split {
-      grid-template-columns: 1fr 1.1fr;
-    }
-  }
-
-  .split__switch {
-    margin-bottom: 1.25rem;
-  }
-
-  .flavor-list {
-    margin: 0;
-    display: grid;
-    gap: 0.55rem;
-  }
-
-  /* Clickable interactive flavour cards — clicking any one shifts the whole site. */
-  .flavor-card {
-    appearance: none;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    width: 100%;
-    cursor: pointer;
-    display: grid;
-    gap: 0.28rem;
-    padding: 0.75rem 0.95rem;
-    background: color-mix(in oklab, var(--sp-concreto) 45%, transparent);
-    border: var(--border);
-    border-left: 3px solid transparent;
-    border-radius: var(--r-s);
-    opacity: 0.72;
-  }
-
-  .flavor-card:hover {
-    opacity: 0.96;
-    border-color: var(--sp-fg-muted);
-    transform: translateX(3px);
-  }
-
-  :global(html[data-flavor='noite']) .flavor-card[data-flavor-item='noite'],
-  :global(html[data-flavor='garoa']) .flavor-card[data-flavor-item='garoa'],
-  :global(html[data-flavor='jaragua']) .flavor-card[data-flavor-item='jaragua'] {
-    opacity: 1;
-    border-color: color-mix(in oklab, var(--sp-glow) 35%, var(--sp-fiacao));
-    border-left-color: var(--sp-glow);
-    background: color-mix(in oklab, var(--sp-glow) 10%, var(--sp-concreto));
-    box-shadow: 0 12px 28px -20px color-mix(in oklab, var(--sp-glow) 60%, transparent);
-    transform: translateX(5px);
-  }
-
-  .flavor-card__top {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-  }
-
-  .flavor-card__name {
-    color: var(--sp-fg);
-    font-size: var(--step--1);
-    font-weight: 650;
-  }
-
-  .flavor-card__dots {
-    display: inline-flex;
-    gap: 3px;
-  }
-
-  .flavor-card__dots i {
-    width: 0.85rem;
-    height: 0.34rem;
-    border-radius: var(--r-xs);
-    display: block;
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-fg) 10%, transparent);
-  }
-
-  .flavor-card__badge {
-    margin-left: auto;
-    font-size: 0.65rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0.1rem 0.48rem;
-    border-radius: var(--r-pill);
-    color: var(--sp-glow);
-    background: color-mix(in oklab, var(--sp-glow) 14%, transparent);
-    border: 1px solid color-mix(in oklab, var(--sp-glow) 40%, transparent);
-    opacity: 0;
-    transform: scale(0.9);
-    transition: opacity 0.25s ease, transform 0.25s var(--sp-ease);
-  }
-
-  :global(html[data-flavor='noite']) .flavor-card[data-flavor-item='noite'] .flavor-card__badge,
-  :global(html[data-flavor='garoa']) .flavor-card[data-flavor-item='garoa'] .flavor-card__badge,
-  :global(html[data-flavor='jaragua']) .flavor-card[data-flavor-item='jaragua'] .flavor-card__badge {
-    opacity: 1;
-    transform: none;
-  }
-
-  .flavor-card__desc {
-    color: var(--sp-fg-dim);
-    font-size: var(--step--1);
-    line-height: 1.48;
-  }
-
-  .strip {
-    display: grid;
-    gap: 1.1rem;
-    margin-block: 1.9rem;
-  }
-
-  .strip__label {
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .strip__row {
-    display: flex;
-    gap: 5px;
-    margin-top: 0.4rem;
-    flex-wrap: wrap;
-  }
-
-  .strip__chip {
-    appearance: none;
-    border: 0;
-    padding: 0.35rem 0.45rem;
-    cursor: pointer;
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: flex-start;
-    height: 3.1rem;
-    flex: 1 1 4.4rem;
-    border-radius: var(--r-s);
-    background: var(--chip);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-vao) 35%, transparent);
-    transition: background-color var(--sp-retint) ease calc(var(--i, 0) * 20ms),
-      transform 0.25s var(--sp-ease), box-shadow 0.25s ease, opacity 0.25s ease,
-      flex-grow 0.3s var(--sp-ease);
-  }
-
-  .strip__key {
-    font-size: 0.64rem;
-    line-height: 1;
-    color: var(--sp-fg-vivo);
-    background: color-mix(in oklab, var(--sp-vao) 68%, transparent);
-    padding: 0.14rem 0.34rem;
-    border-radius: var(--r-xs);
-    opacity: 0;
-    transform: translateY(3px);
-    transition: opacity 0.2s ease, transform 0.2s var(--sp-ease);
-    white-space: nowrap;
-  }
-
-  .strip__row:hover .strip__chip {
-    opacity: 0.62;
-  }
-
-  .strip__chip:hover,
-  .strip__chip:focus-visible {
-    opacity: 1 !important;
-    flex-grow: 1.5;
-    transform: translateY(-4px);
-    box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--sp-fg) 22%, transparent),
-      0 12px 24px -10px var(--chip);
-  }
-
-  .strip__chip:hover .strip__key,
-  .strip__chip:focus-visible .strip__key,
-  .strip__chip.is-copied .strip__key {
-    opacity: 1;
-    transform: none;
-  }
-
-  .strip__chip.is-copied .strip__key::after {
-    content: ' ✓';
-    color: var(--sp-ibira-vivo);
-  }
-
-  /* ------------------------------------------------ home ports showcase grid */
-
-  .home-ports {
-    list-style: none;
-    padding: 0;
-    margin: 2rem 0 1.75rem;
-    display: grid;
-    gap: 0.85rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
-  }
-
-  .home-port__link {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    height: 100%;
-    padding: var(--pad-tight);
+    border-block: var(--border);
     background: var(--sp-vao);
-    border: var(--border);
-    border-radius: var(--radius);
-    text-decoration: none;
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent);
-    transition: border-color 0.22s ease, transform 0.25s var(--sp-ease),
-      box-shadow 0.28s ease, background-color var(--sp-retint) ease;
   }
 
-  .home-port__link:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in oklab, var(--sp-glow) 52%, var(--sp-fiacao));
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 9%, transparent),
-      0 14px 32px -20px color-mix(in oklab, var(--sp-glow) 55%, transparent);
-  }
-
-  .home-port__top {
+  .facts ul {
+    list-style: none;
+    padding: 0;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 2rem;
+  }
+
+  .facts a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding-block: 1.05rem;
+    color: var(--sp-fg-dim);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .facts strong {
+    font-size: var(--step-1);
+    color: var(--sp-fg-vivo);
+  }
+
+  .facts a:hover,
+  .facts a:hover strong {
+    color: var(--sp-glow);
+  }
+
+  .big {
+    font-size: clamp(2.1rem, 1.3rem + 3.4vw, 4.4rem);
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+    margin: 0;
+  }
+
+  .cities__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 3rem;
+    padding-block: clamp(1rem, 3vw, 2.5rem) clamp(1.75rem, 3vw, 2.75rem);
+  }
+
+  .cities__head .lede {
+    max-width: 32ch;
+    margin: 0;
+  }
+
+  .colors {
+    padding-top: clamp(4rem, 3rem + 5vw, 8rem);
+    overflow: hidden;
+  }
+
+  .colors__head {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 1.25rem 3rem;
   }
 
-  .home-port__name {
-    font-weight: 650;
-    font-size: var(--step-0);
-    color: var(--sp-fg);
+  .invite {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 1.4rem;
   }
 
-  .home-port__group {
-    font-size: 0.66rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 0.12rem 0.48rem;
-    border-radius: var(--r-pill);
-    color: var(--sp-fg-dim);
-    background: var(--sp-concreto);
-    border: var(--border);
-  }
-
-  .home-port__strip {
-    display: flex;
-    gap: 3px;
-    height: 8px;
-  }
-
-  .home-port__strip span {
-    flex: 1;
-    border-radius: var(--r-xs);
-    transform-origin: bottom;
-    transition: background-color var(--sp-retint) ease calc(var(--i, 0) * 20ms),
-      transform 0.28s var(--sp-ease);
-  }
-
-  .home-port__link:hover .home-port__strip span {
-    transform: scaleY(1.55);
-  }
-
-  .home-port__path {
-    font-size: 0.69rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .home-ports__more {
+  .invite > * {
     margin: 0;
   }
 
+  .invite__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.7rem;
+  }
+
+  @media (max-width: 50rem) {
+    .facts ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 1rem;
+      padding-block: 0.5rem;
+    }
+
+    .facts a {
+      padding-block: 0.6rem;
+      font-size: var(--step--1);
+    }
+  }
 </style>

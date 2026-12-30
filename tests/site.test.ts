@@ -3,10 +3,11 @@
  * per-flavour headline, the contrast floors drawn on /palette, and the
  * inventory page that must never ship.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONTRAST_POLICY, flavors, floorFor } from '../src/data/palette';
+import { contrast as pageContrast } from '../src/data/contrast-math';
+import { contrast, CONTRAST_POLICY, flavors, floorFor } from '../src/data/palette';
 import { groupLede, heroLines } from '../src/data/content';
 import contrastJson from '../src/data/contrast.json';
 import { GET as contrastRoute } from '../src/pages/contrast.json';
@@ -70,7 +71,7 @@ describe('floorFor', () => {
     }
   });
 
-  it("falls back to the surface's own floor for a colour with no rule", () => {
+  it("falls back to the surface's own floor for a color with no rule", () => {
     for (const rule of CONTRAST_POLICY.filter((r) => r.kind === 'surface')) {
       expect(floorFor('taxi', rule.subject), `taxi on ${rule.subject}`).toBe(rule.floor);
     }
@@ -87,5 +88,41 @@ describe('/kit', () => {
   it('emits its route only under astro dev', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'src', 'pages', '[kit].astro'), 'utf8');
     expect(src).toMatch(/return import\.meta\.env\.DEV \? \[[^\]]*\] : \[\];/);
+  });
+});
+
+describe('wallpapers', () => {
+  // The gallery is built from the folder, so the two must agree both ways.
+  it('has copy for every picture and a picture for every copy', () => {
+    const dir = join(import.meta.dirname, '../src/assets/wallpapers');
+    const files = readdirSync(dir, { recursive: true })
+      .map(String)
+      .filter((f) => /\.(jpg|png)$/.test(f))
+      .map((f) => f.replace(/\.\w+$/, ''))
+      // The other shapes of a scene share its copy.
+      .map((f) => f.replace(/\.(ultrawide|phone)$/, ''));
+    const source = readFileSync(join(import.meta.dirname, '../src/data/wallpapers.ts'), 'utf8');
+    const copy = [...source.matchAll(/^  '([a-z-]+)': \{/gm)].map((m) => m[1]);
+    expect(copy.sort()).toEqual([...new Set(files.map((f) => f.split('/')[1]))].sort());
+    // Whatever the page is wearing, its gallery has something in it.
+    for (const f of flavors) expect(files.some((id) => id.startsWith(`${f.id}/`)), f.id).toBe(true);
+  });
+});
+
+describe('the mapping lab', () => {
+  it('measures contrast the way the palette does', () => {
+    for (const f of flavors) {
+      for (const c of f.list) {
+        const bg = f.colors.laje!.hex;
+        // palette.ts rounds to two places.
+        expect(Math.abs(pageContrast(c.hex, bg) - contrast(c.hex, bg))).toBeLessThan(0.0051);
+      }
+    }
+  });
+
+  // The page fills these in by name; a renamed field would arrive empty.
+  it('fills in fields the proposal form has', () => {
+    const form = readFileSync(join(import.meta.dirname, '../.github/ISSUE_TEMPLATE/port-proposal.yml'), 'utf8');
+    for (const id of ['app', 'roles']) expect(form).toMatch(new RegExp(`id: ${id}\\b`));
   });
 });

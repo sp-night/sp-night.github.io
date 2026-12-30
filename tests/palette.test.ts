@@ -1,7 +1,7 @@
 /**
- * Guards for the colour data module — the single source of truth of the site.
+ * Guards for the color data module — the single source of truth of the site.
  *
- * Three layers: the colour maths (ports of tools/gen/color.go), the shape of
+ * Three layers: the color maths (ports of tools/gen/color.go), the shape of
  * the vendored data, and the contrast policy the palette promises. If a future
  * palette drop breaks any of these, the build should fail before deploy.
  */
@@ -25,7 +25,7 @@ import {
   toOklch,
 } from '../src/data/palette';
 
-describe('colour maths', () => {
+describe('color maths', () => {
   it('parses hex into RGB channels', () => {
     expect(parseHex('#ff8000')).toEqual({ r: 255, g: 128, b: 0 });
   });
@@ -72,10 +72,10 @@ describe('vendored data shape', () => {
     },
   );
 
-  // The bands partition the palette: every colour in exactly one, none left
+  // The bands partition the palette: every color in exactly one, none left
   // over. The engine validates the same thing on its side; this is the assertion
   // from the consumer's end, where the silent loss actually happened.
-  it('partitions every colour into exactly one band', () => {
+  it('partitions every color into exactly one band', () => {
     const seen = new Map<string, string>();
     for (const id of GROUP_IDS) {
       for (const key of GROUPS[id]!.keys) {
@@ -108,7 +108,7 @@ describe('vendored data shape', () => {
     }
   });
 
-  it('resolves every semantic role to a real palette colour', () => {
+  it('resolves every semantic role to a real palette color', () => {
     for (const f of flavors) {
       const groups = Object.keys(f.roles);
       expect(groups).toContain('ansi');
@@ -130,9 +130,9 @@ describe('contrast policy', () => {
 
   // The published policy comes from `spn check --json` rather than from a table
   // typed here, so what this site claims and what the engine enforces cannot
-  // disagree. The floors are still checked against the real colours below; this
+  // disagree. The floors are still checked against the real colors below; this
   // asserts the claim itself is the tool's.
-  it('publishes the floors the audit reports, and holds every colour to them', () => {
+  it('publishes the floors the audit reports, and holds every color to them', () => {
     expect(MEASURED_PAIRS).toBeGreaterThan(0);
     expect(CONTRAST_POLICY.length).toBeGreaterThan(0);
 
@@ -144,7 +144,7 @@ describe('contrast policy', () => {
       }
     }
 
-    // Every foreground rule is a promise about real colours: check it.
+    // Every foreground rule is a promise about real colors: check it.
     for (const f of flavors) {
       for (const rule of CONTRAST_POLICY) {
         if (rule.kind !== 'foreground') continue;
@@ -177,7 +177,7 @@ describe('contrast policy', () => {
 });
 
 describe('CSS emission', () => {
-  it('emits one custom property per colour, underscores dashed', () => {
+  it('emits one custom property per color, underscores dashed', () => {
     const block = cssVars(flavor('noite'));
     expect(block).toContain('--sp-vao:');
     expect(block).toContain('--sp-brasa-vivo:');

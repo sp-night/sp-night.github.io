@@ -1,6 +1,6 @@
 ---
 /**
- * A synthetic terminal, drawn from a declarative preview and coloured entirely
+ * A synthetic terminal, drawn from a declarative preview and colored entirely
  * through the role layer. When `interactive` is set (home page), it includes
  * clickable session tabs (`theme.lua`, `git diff`, `spn palette`) and
  * click-to-copy swatches along the bottom bar.
@@ -34,8 +34,11 @@ const paletteRows = ACCENT_KEYS.map((k) => ({
   key: k,
   padded: k.padEnd(10),
   color: keyVar(k),
-  aa: `  AA ${flavors[0]!.colors[k]!.contrast.laje.toFixed(1)}:1`,
-  hexes: flavors.map((f) => ({ id: f.id, hex: f.colors[k]!.hex })),
+  entries: flavors.map((f) => ({
+    id: f.id,
+    hex: f.colors[k]!.hex,
+    aa: `  AA ${f.colors[k]!.contrast.laje.toFixed(1)}:1`,
+  })),
 }));
 
 const estaiadaHexes = flavors.map((f) => ({ id: f.id, text: `"${f.colors.estaiada!.hex}"` }));
@@ -101,10 +104,12 @@ const sodioHexes = flavors.map((f) => ({ id: f.id, text: `"${f.colors.sodio!.hex
           <div class="term__line">
             <span style={`color: ${row.color}`}>██ </span>
             <span style={`color: ${roleVar('ui', 'fg')}`}>{row.padded}</span>
-            {row.hexes.map((h) => (
-              <span data-f={h.id} style={`color: ${row.color}`}>{h.hex}</span>
+            {row.entries.map((h) => (
+              <span data-f={h.id}>
+                <span style={`color: ${row.color}`}>{h.hex}</span>
+                <span style={`color: ${roleVar('ui', 'fg_dim')}`}>{h.aa}</span>
+              </span>
             ))}
-            <span style={`color: ${roleVar('ui', 'fg_dim')}`}>{row.aa}</span>
           </div>
         ))}
         <span class="term__cursor" aria-hidden="true"></span>
@@ -275,10 +280,10 @@ const sodioHexes = flavors.map((f) => ({ id: f.id, text: `"${f.colors.sodio!.hex
 
   .term__body {
     margin: 0;
-    padding: 1rem 1.1rem 1.2rem;
-    min-height: 16.5rem;
-    font-size: clamp(0.7rem, 0.62rem + 0.32vw, 0.85rem);
-    line-height: 1.7;
+    padding: 0.95rem 0.95rem 1.1rem;
+    min-height: 16rem;
+    font-size: clamp(0.64rem, 0.52rem + 0.19vw, 0.74rem);
+    line-height: 1.68;
     color: var(--sp-fg);
     overflow-x: auto;
     tab-size: 2;
@@ -344,7 +349,8 @@ const sodioHexes = flavors.map((f) => ({ id: f.id, text: `"${f.colors.sodio!.hex
 
   .term__swatch:hover {
     transform: scaleY(1.65);
-    box-shadow: 0 4px 14px -2px currentColor;
+    filter: brightness(1.15);
+    box-shadow: 0 4px 12px -2px color-mix(in oklab, var(--sp-glow) 55%, transparent);
   }
 
   .term--thumb .term__body {

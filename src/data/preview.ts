@@ -13,9 +13,9 @@ import { type Flavor, flavors, keyVar, roleVar } from './palette';
 
 const resolve = (f: Flavor, kind: 'r' | 'c', name: string): string => {
   if (kind === 'c') {
-    const colour = f.colors[name];
-    if (!colour) throw new Error(`preview text {c:${name}}: no such palette key`);
-    return colour.hex;
+    const color = f.colors[name];
+    if (!color) throw new Error(`preview text {c:${name}}: no such palette key`);
+    return color.hex;
   }
   const [group, role] = name.split('.');
   const hex = group && role ? f.roles[group]?.[role]?.hex : undefined;
@@ -39,7 +39,7 @@ export const previewText = (text: string, f: Flavor): string =>
 
 /**
  * The swatch strip under a preview, as custom properties — shared by the
- * terminal mock and the port cards, so both draw the same colours in the same
+ * terminal mock and the port cards, so both draw the same colors in the same
  * order. Like `spanColor`, a name that does not resolve fails the build.
  */
 export function swatchColors(preview: Preview): string[] {
@@ -60,7 +60,7 @@ export function swatchColors(preview: Preview): string[] {
 }
 
 /**
- * The CSS colour for a span, always as a custom property so the mock retints
+ * The CSS color for a span, always as a custom property so the mock retints
  * with the flavour switcher.
  *
  * This throws where `roleVar` would quietly return `currentColor`. A catalogue

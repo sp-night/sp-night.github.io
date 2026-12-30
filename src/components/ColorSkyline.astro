@@ -1,0 +1,488 @@
+---
+/**
+ * Every color as a building. The names come from São Paulo, so the palette is
+ * a skyline: point at a building and the sign tells you what it is, what it
+ * measures and what it turns into in the other two flavours.
+ */
+import { contrast, flavors, GROUPS, GROUP_IDS, keyVar } from '../data/palette';
+
+const START = 'sodio';
+const list = flavors[0]!.list;
+const dark = [...(GROUPS.surfaces?.keys ?? []), ...(GROUPS.diff?.keys ?? [])];
+const lit = list.map((c) => c.key).filter((k) => !dark.includes(k));
+
+/* The dark planes go between the lit ones, the way a city block does. */
+const every = lit.length / Math.max(dark.length, 1);
+const order: string[] = [];
+let next = 0;
+lit.forEach((k, i) => {
+  order.push(k);
+  while (next < dark.length && (next + 1) * every <= i + 1) order.push(dark[next++]!);
+});
+order.push(...dark.slice(next));
+
+const rnd = (n: number) => {
+  const x = Math.sin((n + 3) * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/* Two of the names are buildings already, so they get their own outline. */
+const LANDMARK: Record<string, { shape: string; w: number; h: number }> = {
+  brasa: { shape: 'masp', w: 2.7, h: 34 },
+  estaiada: { shape: 'bridge', w: 1.9, h: 88 },
+};
+const SHAPES = ['flat', 'mast', 'step', 'slab', 'tank', 'crown'];
+const towers = order.map((k, i) => {
+  const mark = LANDMARK[k];
+  const isDark = dark.includes(k);
+  return {
+    key: k,
+    isDark,
+    shape: mark?.shape ?? SHAPES[Math.floor(rnd(i + 60) * SHAPES.length)]!,
+    w: mark?.w ?? Number((0.8 + rnd(i + 90) * 0.55).toFixed(2)),
+    h: mark?.h ?? Math.round((isDark ? 32 : 46) + rnd(i) * 40),
+    meaning: list.find((c) => c.key === k)!.meaning.en,
+    group: GROUP_IDS.find((g) => GROUPS[g]!.keys.includes(k))!,
+    values: flavors.map((f) => ({
+      hex: f.colors[k]!.hex,
+      ratio: isDark ? '' : contrast(f.colors[k]!.hex, f.colors.laje!.hex).toFixed(1),
+    })),
+  };
+});
+const start = towers.find((t) => t.key === START)!;
+---
+
+<div class="city" data-city style={`--now: ${keyVar(START)}`}>
+  <div class="sign">
+    <div class="sign__main">
+      <span class="sign__name" data-city-name>{START}</span>
+      <span class="sign__what" data-city-what>{start.meaning}</span>
+    </div>
+    <dl class="sign__values mono">
+      {
+        flavors.map((f, i) => (
+          <div data-preview-flavor={f.id} data-lit={f.id}>
+            <dt>{f.displayName}</dt>
+            <dd>
+              <i class="sign__chip" data-city-chip style={`background: ${keyVar(START)}`} />
+              <span data-city-hex>{start.values[i]!.hex}</span>
+              <span class="sign__ratio" data-city-ratio>{start.values[i]!.ratio}:1</span>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+
+  <div class="wrap blocks" role="group" aria-label="Light up a group">
+    {
+      GROUP_IDS.map((g) => (
+        <button type="button" class="mono" data-block={g} aria-pressed="false">
+          {GROUPS[g]!.label.toLowerCase()} <span>{GROUPS[g]!.keys.length}</span>
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="city__scroll">
+    <div class="city__in">
+      <div class="city__row" role="group" aria-label="Every color, click to copy">
+        {
+          towers.map((t, i) => (
+            <button
+              type="button"
+              class:list={['tower', `tower--${t.shape}`, { 'tower--dark': t.isDark, 'is-on': t.key === START }]}
+              data-tower={t.key}
+              data-group={t.group}
+              data-what={t.meaning}
+              data-values={JSON.stringify(t.values)}
+              data-copy-var={`--sp-${t.key.replace(/_/g, '-')}`}
+              aria-label={`Copy ${t.key}: ${t.meaning}`}
+              style={`--c: ${keyVar(t.key)}; --h: ${t.h}%; --w: ${t.w}; --i: ${i}`}
+            >
+              <span class="tower__body" />
+            </button>
+          ))
+        }
+      </div>
+      <div class="street" aria-hidden="true">
+        <div class="street__wet">
+          {towers.map((t) => <i style={`--c: ${keyVar(t.key)}; --w: ${t.w}`} />)}
+        </div>
+        <span class="car" style="--t: 13s; --d: 0s" />
+        <span class="car car--back" style="--t: 17s; --d: -6s" />
+        <span class="car" style="--t: 19s; --d: -11s" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const city = document.querySelector<HTMLElement>('[data-city]');
+  if (city) {
+    const q = <T extends HTMLElement>(s: string) => Array.from(city.querySelectorAll<T>(s));
+    const name = q('[data-city-name]')[0]!;
+    const what = q('[data-city-what]')[0]!;
+    const hexes = q('[data-city-hex]');
+    const ratios = q('[data-city-ratio]');
+    const chips = q('[data-city-chip]');
+    const towers = q('[data-tower]');
+    const blocks = q<HTMLButtonElement>('[data-block]');
+    let on = towers.find((t) => t.classList.contains('is-on'))!;
+
+    const light = (e: Event) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-tower]');
+      if (!t || t === on) return;
+      on.classList.remove('is-on');
+      on = t;
+      on.classList.add('is-on');
+      const v = JSON.parse(on.dataset.values!) as { hex: string; ratio: string }[];
+      const color = `var(${on.dataset.copyVar})`;
+      name.textContent = on.dataset.tower!;
+      what.textContent = on.dataset.what!;
+      v.forEach((x, i) => {
+        hexes[i]!.textContent = x.hex;
+        ratios[i]!.textContent = x.ratio && `${x.ratio}:1`;
+        chips[i]!.style.background = color;
+      });
+      city.style.setProperty('--now', color);
+    };
+    for (const type of ['pointerover', 'focusin', 'click']) city.addEventListener(type, light);
+
+    for (const b of blocks) {
+      b.addEventListener('click', () => {
+        const active = b.getAttribute('aria-pressed') !== 'true';
+        blocks.forEach((x) => x.setAttribute('aria-pressed', String(active && x === b)));
+        towers.forEach((t) => t.classList.toggle('is-off', active && t.dataset.group !== b.dataset.block));
+      });
+    }
+
+    new IntersectionObserver(([e]) => city.classList.toggle('is-near', e!.isIntersecting)).observe(city);
+  }
+</script>
+
+<style>
+  .city {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* The sky takes a little of whatever is lit. */
+  .city::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(60% 70% at 50% 88%, color-mix(in oklab, var(--now) 20%, transparent), transparent);
+    pointer-events: none;
+  }
+
+  .sign {
+    width: min(100% - var(--gutter) * 2, var(--wide));
+    margin: clamp(1.5rem, 3vw, 2.5rem) auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+  }
+
+  .sign__main {
+    display: grid;
+    flex: 1 1 24rem;
+    min-height: 11rem;
+    align-content: start;
+  }
+
+  .sign__name {
+    font-size: clamp(2.6rem, 1.6rem + 4.6vw, 6rem);
+    font-weight: 750;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+    color: var(--sp-fg-vivo);
+    text-decoration: underline;
+    text-decoration-color: var(--now);
+    text-decoration-thickness: 0.09em;
+    text-underline-offset: 0.14em;
+  }
+
+  .sign__what {
+    margin-top: 1.1rem;
+    font-size: var(--step-1);
+    color: var(--sp-fg-dim);
+  }
+
+  .sign__values {
+    margin: 0;
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    flex: 0 1 27rem;
+  }
+
+  .sign__values > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--r-s);
+    color: var(--sp-fg-dim);
+    background: var(--sp-laje);
+    border: 1px solid var(--sp-fiacao);
+  }
+
+  .sign__values dd {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--sp-fg);
+  }
+
+  .sign__chip {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: var(--r-xs);
+    outline: 1px solid var(--sp-fiacao);
+  }
+
+  .sign__ratio {
+    min-width: 4.2ch;
+    text-align: right;
+    color: var(--sp-fg-dim);
+  }
+
+  .blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1.5rem;
+  }
+
+  .blocks button {
+    appearance: none;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--sp-fg-dim);
+    background: none;
+    border: var(--border);
+    border-radius: var(--r-s);
+    cursor: pointer;
+  }
+
+  .blocks button span {
+    color: var(--sp-fg-muted);
+  }
+
+  .blocks button:hover,
+  .blocks button[aria-pressed='true'] {
+    color: var(--sp-fg-vivo);
+    border-color: var(--sp-glow);
+  }
+
+  .city__scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .city__in {
+    min-width: 66rem;
+  }
+
+  .city__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: clamp(16rem, 25vw, 30rem);
+    padding-inline: 4px;
+    border-bottom: 3px solid var(--sp-fiacao);
+  }
+
+  .tower {
+    appearance: none;
+    flex: var(--w) 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+
+  .tower.is-off {
+    opacity: 0.16;
+  }
+
+  .tower__body {
+    --dim: color-mix(in oklab, var(--c) 74%, var(--sp-vao));
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--h);
+    transform-origin: 50% 100%;
+    border-radius: 3px 3px 0 0;
+    background:
+      linear-gradient(var(--c) 0 0) 0 0 / 100% 12px no-repeat,
+      repeating-linear-gradient(0deg, var(--c) 0 9px, transparent 9px 18px),
+      repeating-linear-gradient(90deg, var(--c) 0 6px, var(--dim) 6px 13px);
+    transition: transform 0.4s var(--sp-ease), filter 0.3s ease;
+    filter: brightness(0.84);
+  }
+
+  /* Rooftops, and the two façades São Paulo is known for: ribbons and fins. */
+  .tower__body::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    background: var(--c);
+  }
+
+  .tower--mast .tower__body::before {
+    left: calc(50% - 1.5px);
+    width: 3px;
+    height: 34px;
+  }
+
+  .tower--step .tower__body::before {
+    left: 22%;
+    width: 56%;
+    height: 18px;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .tower--tank .tower__body::before {
+    left: 58%;
+    width: 24%;
+    height: 12px;
+    border-radius: 3px 3px 0 0;
+  }
+
+  .tower--crown .tower__body::before {
+    left: 0;
+    width: 100%;
+    height: 20px;
+    clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  }
+
+  .tower--slab .tower__body {
+    background: repeating-linear-gradient(180deg, var(--c) 0 7px, var(--dim) 7px 12px);
+  }
+
+  .tower--crown .tower__body {
+    background: repeating-linear-gradient(90deg, var(--c) 0 5px, var(--dim) 5px 10px);
+  }
+
+  .tower--masp .tower__body {
+    border-radius: 0;
+    background:
+      linear-gradient(var(--c) 0 0) 0 0 / 100% 13%,
+      linear-gradient(var(--c) 0 0) 0 62% / 100% 9%,
+      linear-gradient(var(--c) 0 0) 0 0 / 11% 100%,
+      linear-gradient(var(--c) 0 0) 100% 0 / 11% 100%,
+      repeating-linear-gradient(90deg, var(--dim) 0 7px, color-mix(in oklab, var(--c) 34%, var(--sp-vao)) 7px 9px) 0 0 / 100% 60%;
+    background-repeat: no-repeat;
+  }
+
+  .tower--bridge .tower__body {
+    border-radius: 0;
+    background: var(--c);
+    /* two leaning legs that cross, and the deck */
+    clip-path: polygon(
+      30% 0, 40% 0, 52% 34%, 62% 0, 72% 0, 58% 47%, 71% 82%, 100% 82%, 100% 87%, 73% 87%, 78% 100%,
+      67% 100%, 51% 58%, 36% 100%, 25% 100%, 30% 87%, 0 87%, 0 82%, 32% 82%, 45% 47%
+    );
+  }
+
+  .tower--dark .tower__body {
+    outline: 1px solid var(--sp-fiacao);
+    outline-offset: -1px;
+    filter: none;
+  }
+
+  .tower--dark .tower__body::before {
+    outline: 1px solid var(--sp-fiacao);
+    outline-offset: -1px;
+  }
+
+  .tower.is-on .tower__body {
+    transform: scaleY(1.1);
+    filter: drop-shadow(0 0 22px color-mix(in oklab, var(--c) 70%, transparent));
+  }
+
+  .tower.is-on.tower--dark .tower__body {
+    filter: drop-shadow(0 0 16px color-mix(in oklab, var(--sp-fg) 30%, transparent));
+  }
+
+  .tower:focus-visible {
+    outline: 2px solid var(--sp-sodio);
+    outline-offset: -2px;
+  }
+
+  /* It has just rained. */
+  .street {
+    position: relative;
+    height: clamp(4rem, 6vw, 7rem);
+    overflow: hidden;
+  }
+
+  .street__wet {
+    display: flex;
+    gap: 4px;
+    height: 100%;
+    padding-inline: 4px;
+    opacity: 0.3;
+    -webkit-mask-image: linear-gradient(black, transparent 92%);
+    mask-image: linear-gradient(black, transparent 92%);
+  }
+
+  .street__wet i {
+    flex: var(--w) 1 0;
+    background: repeating-linear-gradient(180deg, var(--c) 0 5px, transparent 5px 9px);
+  }
+
+  .car {
+    position: absolute;
+    top: 34%;
+    left: 0;
+    width: 9rem;
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--sp-taxi-vivo) 25%, transparent) 60%, var(--sp-taxi-vivo));
+    animation: drive var(--t) linear var(--d) infinite paused;
+  }
+
+  .car--back {
+    top: 58%;
+    background: linear-gradient(90deg, var(--sp-brasa-vivo), color-mix(in oklab, var(--sp-brasa) 30%, transparent) 40%, transparent);
+    animation-direction: reverse;
+  }
+
+  .city:global(.is-near) .car {
+    animation-play-state: running;
+  }
+
+  @keyframes drive {
+    from {
+      transform: translate3d(-10rem, 0, 0);
+    }
+    to {
+      transform: translate3d(max(100vw, 66rem), 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tower,
+    .tower__body {
+      transition: none;
+    }
+
+    .car {
+      display: none;
+    }
+  }
+</style>

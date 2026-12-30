@@ -1,9 +1,9 @@
 /**
  * Editorial copy for the site — separate from src/data/palette.ts, which holds
- * colour *data* only.
+ * color *data* only.
  *
  * Everything here is a human decision, not a derived value: the reason each
- * flavour exists, and the São Paulo referent behind each colour name. Page
+ * flavour exists, and the São Paulo referent behind each color name. Page
  * titles and ledes live in the pages themselves, next to the markup they
  * describe.
  */
@@ -14,7 +14,7 @@ export type FlavorId = 'noite' | 'garoa' | 'jaragua';
 
 /**
  * English rendering of the Portuguese `meaning` glosses in palette.json — the
- * São Paulo referent behind each colour name.
+ * São Paulo referent behind each color name.
  */
 export const colorMeaningEn: Record<string, string> = {
   vao: 'the deepest recess — the free span under the MASP, a well of shadow',
@@ -33,7 +33,7 @@ export const colorMeaningEn: Record<string, string> = {
   fg_dim: 'secondary text and comments',
   fg_muted: 'line numbers, hints and disabled text',
   brasa: 'red — the MASP, brake lights on Avenida Paulista',
-  sodio: 'orange — the sodium street lamp that turns the whole city this colour',
+  sodio: 'orange — the sodium street lamp that turns the whole city this color',
   taxi: 'yellow — traffic lights, taxis, a worn-out crosswalk',
   ibira: 'green — Ibirapuera park, a green light',
   estaiada: 'turquoise — the Ponte Estaiada lit above the Pinheiros river',
@@ -49,6 +49,10 @@ export const colorMeaningEn: Record<string, string> = {
 };
 
 export interface FlavorCopy {
+  /** Editorial display name shown on the website (contract label stays intact for port files). */
+  displayName: string;
+  /** Short São Paulo place & time tagline for cards and switcher tooltips. */
+  tagline: string;
   /** The story: where the name comes from, what it is trying to feel like. */
   story: { pt: string; en: string };
 }
@@ -72,13 +76,15 @@ export const sceneAccent: Record<FlavorId, string> = {
  * sodium lamp is the noite line, and it stops being true in the drizzle.
  */
 export const heroLines: Record<FlavorId, [string, string, string]> = {
-  noite: ['The sodium lamp', 'turns the whole city', 'this colour.'],
+  noite: ['The sodium lamp', 'turns the whole city', 'this color.'],
   garoa: ['The drizzle', 'fades the whole city', 'to this grey.'],
   jaragua: ['From the summit,', 'the whole city', 'is a field of lights.'],
 };
 
 export const flavorCopy: Record<FlavorId, FlavorCopy> = {
   noite: {
+    displayName: 'Noite Paulista',
+    tagline: 'Centro & Av. Paulista · 3 a.m.',
     story: {
       pt: 'A cidade às 3h. O escuro azul-violeta do tokyodark, e o poste de sódio queimando quente por cima.',
       en: 'The city at 3 a.m. A blue-violet dark, with the sodium street lamp burning warm on top of it.',
@@ -86,6 +92,8 @@ export const flavorCopy: Record<FlavorId, FlavorCopy> = {
   },
 
   garoa: {
+    displayName: 'Garoa',
+    tagline: 'Marginal Pinheiros & Villa-Lobos',
     story: {
       pt: 'A mesma janela, vista através do chuvisco. Cinza chapado — a garoa não esfria a cidade, ela desbota.',
       en: 'The same window, seen through the drizzle. Flat grey — the garoa does not cool the city down, it fades it out.',
@@ -93,6 +101,8 @@ export const flavorCopy: Record<FlavorId, FlavorCopy> = {
   },
 
   jaragua: {
+    displayName: 'Pico do Jaraguá',
+    tagline: '1,135 m · Mata Atlântica Summit',
     story: {
       pt: 'A mesma noite, vista do ponto mais alto da cidade. Superfícies quase pretas, com a mata deixada para os acentos — e a torre vermelha e branca acesa no topo.',
       en: 'The same night, seen from the highest point in the city. Near-black surfaces, with the forest left to the accents — and the red-and-white tower lit at the summit.',
@@ -110,18 +120,22 @@ export const flavorCopy: Record<FlavorId, FlavorCopy> = {
  */
 export const groupLede: Record<string, string> = {
   terminal:
-    'Four terminals, one theme. Each port is the same sixteen ANSI colours, cursor and selection, written in the file format its terminal reads — pick yours and the rest of the page follows.',
+    'Four terminals, one theme. Each port is the same sixteen ANSI colors, cursor and selection, written in the file format its terminal reads — pick yours and the rest of the page follows.',
   editor:
-    'The whole syntax tree, the editing modes, diagnostics and diffs — every scope the editor exposes, mapped onto the role layer rather than onto colours.',
+    'The whole syntax tree, the editing modes, diagnostics and diffs — every scope the editor exposes, mapped onto the role layer rather than onto colors.',
   multiplexer:
-    'Panes, tabs and the status line around them. The colours that say what each pane is doing come from the diagnostic roles, so they mean what they mean everywhere else.',
+    'Panes, tabs and the status line around them. The colors that say what each pane is doing come from the diagnostic roles, so they mean what they mean everywhere else.',
   shell:
-    'Command-line tools that paint inside whatever terminal you run them in. They take the same accents the editor port gives the same things — a Go file is the same colour in both.',
+    'Command-line tools that paint inside whatever terminal you run them in. They take the same accents the editor port gives the same things — a Go file is the same color in both.',
   desktop:
-    'The whole desktop at once: window borders, the bar, the launcher, and every app that takes its colours from them. Where an app has a port of its own, the desktop uses that one.',
+    'The whole desktop at once: window borders, the bar, the launcher, and every app that takes its colors from them. Where an app has a port of its own, the desktop uses that one.',
 };
 
 /** One line under every port preview: what the picture is, and why it can be trusted. */
+export const screenshotCaption =
+  'The app itself, running this theme on a demo project. Switch the flavour in the header to see the other two.';
+export const arrangedCaption =
+  'Real windows running this theme, arranged by hand on a wallpaper. Switch the flavour in the header to see the other two.';
 export const previewCaption =
   'Synthetic: drawn from the palette itself, so it cannot drift from what you install. Switch the flavour in the header to redraw it.';
 
@@ -163,7 +177,7 @@ export const HOME_PREVIEW: Preview = {
       { t: '❯ ', r: 'ui.accent_alt' },
       { t: 'cat theme.lua', r: 'ui.fg' },
     ],
-    [{ t: '-- the sodium lamp that turns the whole city this colour', r: 'syntax.comment' }],
+    [{ t: '-- the sodium lamp that turns the whole city this color', r: 'syntax.comment' }],
     [
       { t: 'local ', r: 'syntax.keyword' },
       { t: 'palette ', r: 'syntax.variable' },

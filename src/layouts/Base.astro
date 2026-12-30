@@ -14,6 +14,7 @@ import FlavorSwitcher from '../components/FlavorSwitcher.astro';
 import Logo from '../components/Logo.astro';
 import GithubIcon from '../components/GithubIcon.astro';
 import Wire from '../components/Wire.astro';
+import Train from '../components/Train.astro';
 import { flavorStylesheet, defaultFlavor, theme, flavor, org } from '../data/palette';
 
 interface Props {
@@ -40,9 +41,9 @@ const {
 const pageTitle = title ? `${title} · ${theme.label}` : `${theme.label} — a São Paulo dark theme`;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  { href: '/palette', label: 'palette' },
-  { href: '/spec', label: 'spec' },
   { href: '/ports', label: 'ports' },
+  { href: '/palette', label: 'colors' },
+  { href: '/wallpapers', label: 'wallpapers' },
   { href: '/contribute', label: 'contribute' },
 ];
 const current = (href: string) => (path === href || path.startsWith(href + '/') ? 'page' : undefined);
@@ -57,6 +58,7 @@ const footerCols = [
       { href: org.engine, label: 'the contract and the tool ↗' },
       { href: org.site, label: 'this website ↗' },
       { href: '/ports', label: 'every port' },
+      { href: '/wallpapers', label: 'wallpapers' },
     ],
   },
   {
@@ -71,7 +73,7 @@ const footerCols = [
     title: 'taking part',
     links: [
       { href: '/contribute', label: 'how to contribute' },
-      { href: org.colourProblem, label: 'report a colour problem ↗' },
+      { href: org.colorProblem, label: 'report a color problem ↗' },
       { href: org.portProposal, label: 'propose a port ↗' },
       { href: org.conduct, label: 'code of conduct ↗' },
     ],
@@ -85,7 +87,7 @@ const origin = Astro.site ?? 'http://localhost:4321';
 const ogImage = new URL(ogImagePath ?? `/og-${defaultFlavor}.png`, origin).href;
 const ogImageAlt =
   ogImageAltProp ??
-  `${theme.label} — the São Paulo skyline at night under the sodium lamp, with the eight accent colours as swatches`;
+  `${theme.label} — the São Paulo skyline at night under the sodium lamp, with the eight accent colors as swatches`;
 
 // Canonical carries the trailing slash, matching the URLs the sitemap emits.
 const canonical = new URL(path === '/' ? '/' : `${path}/`, origin).href;
@@ -252,6 +254,8 @@ const jsonLd = {
           ))
         }
       </div>
+
+      <Train />
 
       <div class="wrap site-footer__base mono">
         <span>MIT</span>

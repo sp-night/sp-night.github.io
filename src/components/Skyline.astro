@@ -421,10 +421,10 @@ const fireflyGroups = buildFireflyGroups();
   <svg
     id="skyline"
     viewBox={`0 -${SKY} 1200 ${250 + SKY}`}
-    preserveAspectRatio="none"
+    preserveAspectRatio="xMidYMax slice"
     xmlns="http://www.w3.org/2000/svg"
     role="img"
-    aria-label="An interactive illustration of São Paulo at night, drawn in the colours of the selected flavour"
+    aria-label="An interactive illustration of São Paulo at night, drawn in the colors of the selected flavour"
   >
     <defs>
       <linearGradient id="g-ceu" x1="0" y1="0" x2="0" y2="1">
@@ -734,8 +734,8 @@ const fireflyGroups = buildFireflyGroups();
       <g
         id="pico-distante"
         class="layer-far landmark"
-        data-landmark="Pico do Jaraguá (horizonte)"
-        data-meta="1.135 m · Zona Noroeste · cor brasa"
+        data-landmark="Pico do Jaraguá (horizon)"
+        data-meta="1,135 m · Northwest horizon · brasa"
         data-color="--sp-brasa"
       >
         <path d="M20,250 C88,226 146,190 198,154 C224,136 244,126 262,124 C282,126 310,142 346,168 C390,198 438,228 486,250 Z" fill="var(--sp-laje)" opacity="0.46"></path>
@@ -811,7 +811,7 @@ const fireflyGroups = buildFireflyGroups();
         id="farol-santander"
         class="landmark"
         data-landmark="Farol Santander (Altino Arantes)"
-        data-meta="161 m · 1947 · Centro Histórico · cor sodio"
+        data-meta="161 m · 1947 · Historic Downtown · sodio"
         data-color="--sp-sodio"
       >
         <path
@@ -880,7 +880,7 @@ const fireflyGroups = buildFireflyGroups();
         id="copan"
         class="landmark"
         data-landmark="Edifício Copan"
-        data-meta="Oscar Niemeyer · 38 andares · cor concreto"
+        data-meta="Oscar Niemeyer · 38 floors · concreto"
         data-color="--sp-sodio"
       >
         <path d="M470,244 L470,96 C470,92 473,90 478,90 L602,90 C607,90 610,92 610,96 L610,244 Z" fill="var(--sp-concreto)"></path>
@@ -922,7 +922,7 @@ const fireflyGroups = buildFireflyGroups();
         id="edificio-italia"
         class="landmark"
         data-landmark="Edifício Itália"
-        data-meta="165 m · 46 andares · Terraço Itália · cor vidro"
+        data-meta="165 m · 46 floors · Terraço Itália · vidro"
         data-color="--sp-taxi"
       >
         <rect x="618" y="64" width="50" height="180" fill="var(--sp-vidro)"></rect>
@@ -956,7 +956,7 @@ const fireflyGroups = buildFireflyGroups();
         id="fiesp"
         class="landmark"
         data-landmark="Centro Cultural FIESP"
-        data-meta="Av. Paulista · Galeria de Arte Digital · LEDs"
+        data-meta="Av. Paulista · Digital Art Gallery · LED matrix"
         data-color="--sp-sereno"
       >
         <polygon points="762,244 794,112 846,112 878,244" fill="var(--sp-concreto)"></polygon>
@@ -989,7 +989,7 @@ const fireflyGroups = buildFireflyGroups();
         id="masp"
         class="landmark"
         data-landmark="MASP — Vão Livre"
-        data-meta="Lina Bo Bardi · 74 m de vão · cores brasa & vao"
+        data-meta="Lina Bo Bardi · 74 m free span · brasa & vao"
         data-color="--sp-brasa"
       >
         <rect x="910" y="218" width="142" height="24" fill="url(#g-masp-span)" class="masp-glow"></rect>
@@ -1061,7 +1061,7 @@ const fireflyGroups = buildFireflyGroups();
           class="landmark"
           opacity="0.7"
           data-landmark="Torre do Relógio — USP"
-          data-meta="Cidade Universitária · Rio Pinheiros · cor taxi"
+          data-meta="Cidade Universitária · Pinheiros River · taxi"
           data-color="--sp-taxi"
         >
           <rect x="240" y="138" width="9" height="74" fill="var(--sp-fiacao)"></rect>
@@ -1076,7 +1076,7 @@ const fireflyGroups = buildFireflyGroups();
           class="landmark"
           opacity="0.78"
           data-landmark="Ponte Estaiada Octávio Frias"
-          data-meta="138 m · Marginal Pinheiros · cor estaiada"
+          data-meta="138 m · Marginal Pinheiros · estaiada"
           data-color="--sp-estaiada"
         >
           <ellipse cx="435" cy="166" rx="56" ry="52" fill="url(#g-estaiada-glow)" class="estaiada-glow"></ellipse>
@@ -1268,7 +1268,7 @@ const fireflyGroups = buildFireflyGroups();
         id="roda-rico"
         class="landmark"
         data-landmark="Roda Rico — Parque Cândido Portinari"
-        data-meta="91 m · 42 cabines · cores temporal & sereno"
+        data-meta="91 m · 42 cabins · temporal & sereno"
         data-color="--sp-temporal"
       >
         <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r * 1.65} fill="url(#g-roda)" class="roda-halo"></circle>
@@ -1436,8 +1436,8 @@ const fireflyGroups = buildFireflyGroups();
       <!-- Metropolitan basin — "a field of lights" -->
       <g
         class="layer-far landmark"
-        data-landmark="Grande São Paulo (Vale)"
-        data-meta="Rodoanel · Anhanguera · mar de luzes · cor sodio"
+        data-landmark="Greater São Paulo (Valley)"
+        data-meta="Rodoanel · Anhanguera · field of lights · sodio"
         data-color="--sp-sodio"
       >
         <path d="M0,202 Q130,174 280,184 T580,176 L680,188 L680,250 L0,250 Z" fill="var(--sp-laje)" opacity="0.35"></path>
@@ -1479,7 +1479,7 @@ const fireflyGroups = buildFireflyGroups();
       <g
         class="landmark"
         data-landmark="Parque Estadual do Jaraguá"
-        data-meta="Mata Atlântica · Pico do Jaraguá & Papagaio · cor ibira"
+        data-meta="Atlantic Forest · Jaraguá & Papagaio peaks · ibira"
         data-color="--sp-ibira"
       >
         <path d="M420,250 C560,238 660,212 758,164 C812,134 886,92 948,86 C984,92 1008,120 1030,132 C1052,118 1070,100 1094,100 C1128,108 1168,168 1200,206 L1200,250 Z" fill="var(--sp-concreto)"></path>
@@ -1528,7 +1528,7 @@ const fireflyGroups = buildFireflyGroups();
       <g
         class="landmark"
         data-landmark="Mirante do Jaraguá"
-        data-meta="Ponto mais alto de SP · vista 360° da capital"
+        data-meta="Highest point in São Paulo · 360° city view"
         data-color="--sp-taxi"
       >
         <rect x="956" y="82" width="16" height="9" fill="var(--sp-concreto)" stroke="var(--sp-fg-dim)" stroke-width="0.6"></rect>
@@ -1566,8 +1566,8 @@ const fireflyGroups = buildFireflyGroups();
       <g
         id="pj-torre"
         class="landmark"
-        data-landmark="Torre de TV do Pico do Jaraguá"
-        data-meta="1.135 m de altitude · sinal de aviação · cor brasa"
+        data-landmark="Pico do Jaraguá TV Tower"
+        data-meta="1,135 m altitude · aviation beacon · brasa"
         data-color="--sp-brasa"
       >
         <path d="M938,90 L945,20 L951,20 L958,90 Z" fill="none" stroke="var(--sp-fg-dim)" stroke-width="1.2"></path>
@@ -1619,12 +1619,14 @@ const fireflyGroups = buildFireflyGroups();
   svg#skyline {
     display: block;
     width: 100%;
+    aspect-ratio: 1200 / 370;
     height: auto;
   }
 
   @media (max-width: 40rem) {
     svg#skyline {
-      min-height: 230px;
+      aspect-ratio: auto;
+      height: 235px;
     }
   }
 
@@ -1716,22 +1718,10 @@ const fireflyGroups = buildFireflyGroups();
     color: var(--sp-fg-dim);
   }
 
-  /* ---- Multi-plane scroll parallax (mountains & buildings stay rock-steady horizontally) ---- */
+  /* ---- Subtle sky layer hint (scroll parallax lives on .hero__skyline wrapper only) ---- */
 
   .layer-sky {
-    transform: translate3d(
-      calc(var(--sp-mx, 0) * -4px),
-      calc(var(--sp-scroll, 0) * 0.045px + var(--sp-my, 0) * -2px),
-      0
-    );
-  }
-
-  .layer-far {
-    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.028px), 0);
-  }
-
-  .layer-mid {
-    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.014px), 0);
+    will-change: transform;
   }
 
   /* ---- Scene visibility ---- */

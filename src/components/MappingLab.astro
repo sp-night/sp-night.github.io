@@ -1,0 +1,346 @@
+---
+/**
+ * A port, made in the page. Six settings, a role for each, and the app
+ * repaints as you choose; the result leaves as a port proposal that is already
+ * filled in (GitHub's issue forms take their fields from the URL).
+ *
+ * Without JavaScript it is the finished example and a link to the empty form.
+ */
+import { flavors, org, roleVar } from '../data/palette';
+
+const GROUPS = { ui: 'interface', ansi: 'terminal colors', syntax: 'code', diagnostic: 'messages', git: 'changes' };
+const roles = Object.entries(GROUPS).map(([g, label]) => ({
+  g,
+  label,
+  names: Object.keys(flavors[0]!.roles[g] ?? {}).filter((r) => !r.startsWith('$')),
+}));
+
+const slots = [
+  { id: 'bg', label: 'Background', key: 'background', role: 'ui.bg' },
+  { id: 'fg', label: 'Text', key: 'foreground', role: 'ui.fg' },
+  { id: 'accent', label: 'Cursor and focus', key: 'cursor', role: 'ui.cursor' },
+  { id: 'dir', label: 'Folders', key: 'directory', role: 'ansi.blue' },
+  { id: 'ok', label: 'Success', key: 'success', role: 'diagnostic.ok' },
+  { id: 'err', label: 'Errors', key: 'error', role: 'diagnostic.error' },
+];
+const paint = (role: string) => {
+  const [g, r] = role.split('.') as [string, string];
+  return roleVar(g, r);
+};
+---
+
+<form class="lab" data-lab data-proposal={org.portProposal}>
+  <div class="lab__form">
+    <label class="lab__app">
+      <span>Which app?</span>
+      <input name="app" placeholder="Zed, Emacs, Obsidian…" autocomplete="off" maxlength="60" />
+    </label>
+
+    <ul class="lab__rows" role="list">
+      {
+        slots.map((s) => (
+          <li data-slot={s.id} data-label={s.label}>
+            <span class="lab__swatch" style={`background: ${paint(s.role)}`} aria-hidden="true" />
+            <label class="lab__key">
+              <span>{s.label}</span>
+              <input class="mono" value={s.key} aria-label={`What the app calls: ${s.label}`} autocomplete="off" spellcheck="false" maxlength="60" />
+            </label>
+            <select class="mono" aria-label={`Role for ${s.label}`} data-start={s.role}>
+              {roles.map(({ g, label, names }) => (
+                <optgroup label={label}>
+                  {names.map((n) => (
+                    <option value={`${g}.${n}`} data-paint={roleVar(g, n)} selected={`${g}.${n}` === s.role}>
+                      {g}.{n}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="lab__result">
+    <div
+      class="lab__screen mono"
+      data-screen
+      aria-hidden="true"
+      style={slots.map((s) => `--${s.id}: ${paint(s.role)}`).join('; ')}
+    >
+      <p class="lab__title"><span data-app-name>your app</span></p>
+      <p><b>~/sp-night</b> <i>❯</i> ls</p>
+      <p><b>palette/</b>  <b>registry/</b>  README.md</p>
+      <p><b>~/sp-night</b> <i>❯</i> make check</p>
+      <p><em>✓ noite, garoa, jaragua</em></p>
+      <p><s>✗ one label too dark to read</s></p>
+      <p><b>~/sp-night</b> <i>❯</i> <u></u></p>
+    </div>
+
+    <p class="lab__verdict" role="status" data-verdict data-ok="true">Every line reads well on that background.</p>
+
+    <div class="lab__actions">
+      <a class="btn btn--primary" href={org.portProposal} data-send>Send it as a proposal ↗</a>
+      <button type="button" class="btn" data-reset hidden>Start over</button>
+    </div>
+    <p class="lab__note">It opens a GitHub issue with this filled in. Paste a piece of the app's color settings, read it over, and post.</p>
+  </div>
+</form>
+
+<script>
+  import { contrast } from '../data/contrast-math';
+
+  const lab = document.querySelector<HTMLFormElement>('[data-lab]');
+  if (lab) {
+    const screen = lab.querySelector<HTMLElement>('[data-screen]')!;
+    const verdict = lab.querySelector<HTMLElement>('[data-verdict]')!;
+    const send = lab.querySelector<HTMLAnchorElement>('[data-send]')!;
+    const reset = lab.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const app = lab.elements.namedItem('app') as HTMLInputElement;
+    const appName = lab.querySelector<HTMLElement>('[data-app-name]')!;
+    const rows = Array.from(lab.querySelectorAll<HTMLElement>('[data-slot]')).map((el) => ({
+      id: el.dataset.slot!,
+      label: el.dataset.label!,
+      swatch: el.querySelector<HTMLElement>('.lab__swatch')!,
+      key: el.querySelector('input')!,
+      role: el.querySelector('select')!,
+    }));
+    const paintOf = (s: HTMLSelectElement) => s.selectedOptions[0]!.dataset.paint!;
+    const hexOf = (paint: string) =>
+      getComputedStyle(document.documentElement).getPropertyValue(paint.slice(4, -1)).trim();
+
+    const update = () => {
+      const name = app.value.trim();
+      appName.textContent = name || 'your app';
+      for (const r of rows) {
+        const paint = paintOf(r.role);
+        r.swatch.style.background = paint;
+        screen.style.setProperty(`--${r.id}`, paint);
+      }
+
+      const bg = hexOf(paintOf(rows[0]!.role));
+      const worst = rows
+        .slice(1)
+        .map((r) => ({ label: r.label, ratio: contrast(hexOf(paintOf(r.role)), bg) }))
+        .sort((a, b) => a.ratio - b.ratio)[0]!;
+      const ok = worst.ratio >= 4.5;
+      const n = worst.ratio.toFixed(1);
+      const text = ok
+        ? `Every line reads well. The closest call is ${worst.label.toLowerCase()}, at ${n}:1.`
+        : `Hard to read on that background: ${worst.label.toLowerCase()}, at ${n}:1. The least is 4.5:1, so try another role.`;
+      verdict.dataset.ok = String(ok);
+      // A status that is rewritten with the same words is read out again.
+      if (verdict.textContent !== text) verdict.textContent = text;
+
+      const wide = Math.max(...rows.map((r) => r.key.value.length)) + 2;
+      const url = new URL(lab.dataset.proposal!);
+      if (name) {
+        url.searchParams.set('title', `[port] ${name}`);
+        url.searchParams.set('app', name);
+      }
+      url.searchParams.set('roles', rows.map((r) => `${r.key.value.trim().padEnd(wide)}${r.role.value}`).join('\n'));
+      send.href = url.href;
+    };
+
+    lab.addEventListener('input', update);
+    lab.addEventListener('submit', (e) => e.preventDefault());
+    reset.hidden = false;
+    reset.addEventListener('click', () => {
+      lab.reset();
+      for (const r of rows) r.role.value = r.role.dataset.start!;
+      update();
+    });
+    // The page may be restored with choices already made.
+    addEventListener('pageshow', update);
+    document.addEventListener('sp:flavor', () => requestAnimationFrame(update));
+    update();
+  }
+</script>
+
+<style>
+  .lab {
+    display: grid;
+    gap: clamp(1.75rem, 3vw, 3.5rem);
+    margin-top: 2rem;
+  }
+
+  .lab p {
+    margin: 0;
+    max-width: none;
+  }
+
+  .lab input,
+  .lab select {
+    width: 100%;
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+    color: var(--sp-fg);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    font-size: 0.9rem;
+  }
+
+  .lab input:not(.mono) {
+    font-family: inherit;
+  }
+
+  .lab input::placeholder {
+    color: var(--sp-fg-muted);
+  }
+
+  .lab input:hover,
+  .lab select:hover {
+    border-color: var(--sp-fg-muted);
+  }
+
+  .lab__app {
+    display: grid;
+    gap: 0.5rem;
+    font-weight: 650;
+  }
+
+  .lab__app input {
+    padding: 0.8rem 0.9rem;
+    font-size: var(--step-1);
+  }
+
+  .lab__rows {
+    list-style: none;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .lab__rows li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .lab__swatch {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--r-s);
+    outline: 1px solid var(--sp-fiacao);
+    transition: background-color 0.25s ease;
+  }
+
+  .lab__key {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .lab__result {
+    display: grid;
+    align-content: start;
+    gap: 1.1rem;
+  }
+
+  .lab__screen {
+    padding: 0 1.4rem 1.6rem;
+    font-size: clamp(0.85rem, 0.7rem + 0.45vw, 1.1rem);
+    line-height: 1.95;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--sp-fiacao);
+    border-radius: 12px;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .lab__screen p {
+    white-space: pre-wrap;
+  }
+
+  .lab__screen .lab__title {
+    margin: 0 -1.4rem 0.9rem;
+    padding: 0.35rem 1.4rem;
+    border-bottom: 1px solid var(--sp-fiacao);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lab__screen :is(b, i, em, s, u) {
+    font-style: normal;
+    font-weight: inherit;
+    text-decoration: none;
+    transition: color 0.25s ease;
+  }
+
+  .lab__screen b {
+    color: var(--dir);
+  }
+
+  .lab__screen i {
+    color: var(--accent);
+  }
+
+  .lab__screen em {
+    color: var(--ok);
+  }
+
+  .lab__screen s {
+    color: var(--err);
+  }
+
+  .lab__screen u {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.15em;
+    vertical-align: -0.2em;
+    background: var(--accent);
+  }
+
+  .lab__verdict {
+    min-height: 3.2em;
+    color: var(--sp-ibira);
+  }
+
+  .lab__verdict[data-ok='false'] {
+    color: var(--sp-brasa);
+  }
+
+  .lab__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .lab__note {
+    font-size: var(--step--1);
+    color: var(--sp-fg-dim);
+  }
+
+  @media (min-width: 62rem) {
+    .lab {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .lab__rows li {
+      grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+
+    .lab__key {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+    }
+
+    .lab__rows li > * {
+      align-self: end;
+    }
+
+    .lab__swatch {
+      margin-bottom: 0.45rem;
+    }
+  }
+</style>
