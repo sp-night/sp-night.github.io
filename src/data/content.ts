@@ -111,6 +111,8 @@ export const groupLede: Record<string, string> = {
     'Panes, tabs and the status line around them. The colours that say what each pane is doing come from the diagnostic roles, so they mean what they mean everywhere else.',
   shell:
     'Command-line tools that paint inside whatever terminal you run them in. They take the same accents the editor port gives the same things — a Go file is the same colour in both.',
+  desktop:
+    'The whole desktop at once: window borders, the bar, the launcher, and every app that takes its colours from them. Where an app has a port of its own, the desktop uses that one.',
 };
 
 /** One line under every port preview: what the picture is, and why it can be trusted. */
