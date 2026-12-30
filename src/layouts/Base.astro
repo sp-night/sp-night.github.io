@@ -11,6 +11,7 @@ import displayFont from '@fontsource-variable/bricolage-grotesque/files/bricolag
 import monoFont from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import FlavorSwitcher from '../components/FlavorSwitcher.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 import Logo from '../components/Logo.astro';
 import GithubIcon from '../components/GithubIcon.astro';
 import Wire from '../components/Wire.astro';
@@ -194,6 +195,7 @@ const jsonLd = {
           {nav.map((i) => <a href={i.href} aria-current={current(i.href)}>{i.label}</a>)}
         </nav>
         <div class="site-header__end">
+          <CommandPalette />
           <FlavorSwitcher />
           {/* The way out to the project. There was none in the chrome except a
               line of footer text, on a site whose whole point is to send people
