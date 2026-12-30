@@ -11,7 +11,7 @@
   <text x="26" y="82" xml:space="preserve" class="mono"><tspan fill="#f3a562">~/sp-night </tspan><tspan fill="#ebce8a">(main) </tspan><tspan fill="#829fdf">❯ </tspan><tspan fill="#d0d6df">ghostty +show-config | grep theme</tspan></text>
   <text x="26" y="108" xml:space="preserve" class="mono"><tspan fill="#d0d6df">theme = sp_night_garoa</tspan></text>
   <text x="26" y="160" xml:space="preserve" class="mono"><tspan fill="#f3a562">~/sp-night </tspan><tspan fill="#829fdf">❯ </tspan><tspan fill="#d0d6df">cat theme.lua</tspan></text>
-  <text x="26" y="186" xml:space="preserve" class="mono"><tspan fill="#9ca4af">-- the sodium lamp that turns the whole city this colour</tspan></text>
+  <text x="26" y="186" xml:space="preserve" class="mono"><tspan fill="#9ca4af">-- the sodium lamp that turns the whole city this color</tspan></text>
   <text x="26" y="212" xml:space="preserve" class="mono"><tspan fill="#829fdf">local </tspan><tspan fill="#d0d6df">palette </tspan><tspan fill="#73c2c8">= </tspan><tspan fill="#829fdf">require</tspan><tspan fill="#9ca4af">(</tspan><tspan fill="#98d4a3">"sp_night.palette"</tspan><tspan fill="#9ca4af">)</tspan></text>
   <text x="26" y="238" xml:space="preserve" class="mono"><tspan fill="#829fdf">if </tspan><tspan fill="#ebce8a">vim</tspan><tspan fill="#d0d6df">.o.background </tspan><tspan fill="#73c2c8">~= </tspan><tspan fill="#98d4a3">"dark" </tspan><tspan fill="#829fdf">then return </tspan><tspan fill="#f3a562">nil</tspan><tspan fill="#9ca4af">, </tspan><tspan fill="#98d4a3">"dark only, by decision" </tspan><tspan fill="#829fdf">end</tspan></text>
   <text x="26" y="290" xml:space="preserve" class="mono"><tspan fill="#f3a562">~/sp-night </tspan><tspan fill="#829fdf">❯ </tspan><tspan fill="#d0d6df">spn check</tspan></text>

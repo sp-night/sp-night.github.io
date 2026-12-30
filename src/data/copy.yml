@@ -5,7 +5,7 @@
 # the tagline in the eza README have to be the same sentence, or the project
 # reads like two projects.
 #
-# Docs are English by decision; colour and flavour names stay Portuguese,
+# Docs are English by decision; color and flavour names stay Portuguese,
 # because they are the identity.
 #
 # {slug}, {app}, {homepage} and {repo} are substituted from the registry entry.
@@ -14,10 +14,10 @@ logo_alt: >-
   SP Night — the Pico do Jaraguá at dusk, aviation beacon lit, the city's lights
   at the foot of the range
 
-tagline_strong: The sodium lamp turns the whole city this colour.
+tagline_strong: The sodium lamp turns the whole city this color.
 
 tagline: |-
-  A dark colour scheme with São Paulo as its reference — the sodium street lamp,
+  A dark color scheme with São Paulo as its reference — the sodium street lamp,
   exposed concrete, the free span of the MASP, the drizzle before the rain.
 
 flavours_intro: |-
@@ -43,7 +43,7 @@ provenance: |-
   both published as data:
   [`palette.json`](https://sp-night.github.io/palette.json) and
   [`roles.json`](https://sp-night.github.io/roles.json). The contrast floors those
-  colours have to clear are [written down in the spec](https://sp-night.github.io/spec)
+  colors have to clear are [written down in the spec](https://sp-night.github.io/spec)
   and enforced in CI.
 
 # The "The mapping" section. {template} and {app} are substituted.
