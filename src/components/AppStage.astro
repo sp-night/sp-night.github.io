@@ -41,7 +41,7 @@ const blurbs = Object.fromEntries(
                 class="stage__path mono"
                 data-f={f.id}
                 data-copy-text={expand(p.install, f.id, f.label)}
-                aria-label={`Copy the install path for ${p.name}`}
+                aria-label={`${expand(p.install, f.id, f.label)} copy`}
               >
                 <span>{expand(p.install, f.id, f.label)}</span>
                 <span class="stage__copy" aria-hidden="true">copy</span>

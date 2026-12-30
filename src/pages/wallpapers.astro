@@ -27,12 +27,36 @@ const walls = await Promise.all(
     full: await getImage({ src: w.image, widths: widthsFor('desktop', w.image.width), width: 1920, format: 'webp', quality: 84 }),
   })),
 );
+
+const flavorName = Object.fromEntries(flavors.map((f) => [f.id, f.displayName]));
+const peersFor = (w: (typeof walls)[number]) =>
+  walls
+    .filter((o) => o.slug === w.slug && o.flavor !== w.flavor)
+    .map((o) => ({
+      id: o.flavor,
+      name: flavorName[o.flavor] ?? o.flavor,
+      src: o.full.src,
+      set: o.full.srcSet.attribute,
+    }));
+
+/* The card a shared link shows. */
+const card = await getImage({
+  src: wallpapers.find((w) => w.id === 'noite/roda-rico')!.image,
+  width: 1200,
+  height: 630,
+  fit: 'cover',
+  format: 'jpg',
+  quality: 84,
+});
+
 /* A gallery per flavour, and the page shows the one it is wearing. */
 const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor === f.id) }));
 ---
 
 <Base
   title="Wallpapers"
+  ogImage={card.src}
+  ogImageAlt="The Roda Rico Ferris wheel lit at night above the Pinheiros river, in the colors of Noite Paulista"
   bare
   description="São Paulo at night, drawn for SP Night: wallpapers to download, in the colors of each flavour."
 >
@@ -43,20 +67,51 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       return (
         <section class="walls" data-walls data-f={f.id}>
           <div class="screen" data-screen>
-            <img
-              class="screen__img"
-              data-screen-img
-              src={first.full.src}
-              srcset={first.full.srcSet.attribute}
-              sizes="(max-width: 112rem) 96vw, 1760px"
-              width={first.image.width}
-              height={first.image.height}
-              alt={first.alt}
-              loading="lazy"
-            />
-            <div class="screen__desk" data-desk hidden>
-              <img data-desk-img src={portMedia('neovim', f.id).src} width="840" height="462" alt="" loading="lazy" />
-              <img data-desk-img src={portMedia('btop', f.id).src} width="840" height="462" alt="" loading="lazy" />
+            <div class="screen__media">
+              <img
+                class="screen__img"
+                data-screen-img
+                src={first.full.src}
+                srcset={first.full.srcSet.attribute}
+                sizes="(max-width: 112rem) 96vw, 1760px"
+                width={first.image.width}
+                height={first.image.height}
+                alt={first.alt}
+                loading={f.id === 'noite' ? 'eager' : 'lazy'}
+                fetchpriority={f.id === 'noite' ? 'high' : undefined}
+              />
+              <div class="screen__cmp" data-cmp hidden style="--split: 50%">
+                <img
+                  class="screen__cmp-img"
+                  data-cmp-img
+                  loading="lazy"
+                  sizes="(max-width: 112rem) 96vw, 1760px"
+                  width={first.image.width}
+                  height={first.image.height}
+                  alt=""
+                />
+                <span class="screen__cmp-line" aria-hidden="true">
+                  <span class="screen__cmp-knob mono">↔</span>
+                </span>
+                <input
+                  type="range"
+                  min="4"
+                  max="96"
+                  value="50"
+                  class="screen__cmp-range"
+                  data-cmp-range
+                  aria-label="Drag to compare flavour lighting"
+                />
+                <button type="button" class="screen__cmp-tag screen__cmp-tag--left mono" data-cmp-cycle title="Switch compared flavour">
+                  <span data-cmp-other>Garoa</span> ↻
+                </button>
+                <span class="screen__cmp-tag screen__cmp-tag--right mono">{f.displayName}</span>
+              </div>
+
+              <div class="screen__desk" data-desk hidden>
+                <img data-desk-img src={portMedia('neovim', f.id).src} width="840" height="462" alt="" loading="lazy" />
+                <img data-desk-img src={portMedia('btop', f.id).src} width="840" height="462" alt="" loading="lazy" />
+              </div>
             </div>
 
             <div class="screen__bar">
@@ -66,6 +121,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                   <span data-screen-place>{first.place}</span>
                 </p>
                 <div class="screen__actions">
+                  <button type="button" class="btn" data-cmp-toggle aria-pressed="false" hidden>Compare light</button>
                   <button type="button" class="btn" data-desk-toggle aria-pressed="false" hidden>With windows open</button>
                   <details class="get" data-get>
                     <summary class="btn btn--primary">Download</summary>
@@ -97,6 +153,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                       data-place={w.place}
                       data-alt={w.alt}
                       data-sizes={JSON.stringify(w.sizes)}
+                      data-peers={JSON.stringify(peersFor(w))}
                       data-slug={w.slug}
                     >
                       <img
@@ -135,6 +192,8 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const shown = (el: HTMLElement) => el.dataset.f === document.documentElement.dataset.flavor;
 
+  type Peer = { id: string; name: string; src: string; set: string };
+
   const galleries = Array.from(document.querySelectorAll<HTMLElement>('[data-walls]')).map((root) => {
     const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const items = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-wall]'));
@@ -142,15 +201,50 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     const img = $<HTMLImageElement>('[data-screen-img]');
     const get = $<HTMLDetailsElement>('[data-get]');
     const list = $('[data-get-list]');
+    const cmpBox = $('[data-cmp]');
+    const cmpImg = $<HTMLImageElement>('[data-cmp-img]');
+    const cmpRange = $<HTMLInputElement>('[data-cmp-range]');
+    const cmpToggle = $<HTMLButtonElement>('[data-cmp-toggle]');
+    const cmpCycle = $<HTMLButtonElement>('[data-cmp-cycle]');
+    const cmpOther = $('[data-cmp-other]');
     let turn = 0;
+    let peers: Peer[] = JSON.parse(items[0]?.dataset.peers ?? '[]');
+    let peerIdx = 0;
 
-    const load = (set: string, src: string) => {
+    const load = async (set: string, src: string) => {
       const probe = new Image();
       probe.sizes = img.sizes;
       probe.srcset = set;
       probe.src = src;
-      return probe.decode().catch(() => {});
+      await probe.decode().catch(() => {});
     };
+
+    const syncCompare = () => {
+      const hasPeers = peers.length > 0;
+      cmpToggle.hidden = !hasPeers;
+      if (!hasPeers) {
+        cmpBox.hidden = true;
+        cmpToggle.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      const peer = peers[peerIdx % peers.length]!;
+      cmpOther.textContent = peer.name;
+      cmpCycle.disabled = peers.length <= 1;
+      if (!cmpBox.hidden) {
+        cmpImg.srcset = peer.set;
+        cmpImg.src = peer.src;
+      }
+    };
+
+    cmpRange.addEventListener('input', () => {
+      cmpBox.style.setProperty('--split', `${cmpRange.value}%`);
+    });
+
+    cmpCycle.addEventListener('click', () => {
+      if (peers.length <= 1) return;
+      peerIdx = (peerIdx + 1) % peers.length;
+      syncCompare();
+    });
 
     const show = async (slug: string, scroll: boolean) => {
       const a = items.find((i) => i.dataset.slug === slug);
@@ -170,6 +264,9 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       img.alt = d.alt!;
       $('[data-screen-title]').textContent = d.title!;
       $('[data-screen-place]').textContent = d.place!;
+      peers = JSON.parse(d.peers ?? '[]');
+      peerIdx = 0;
+      syncCompare();
       get.open = false;
       list.replaceChildren(
         ...(JSON.parse(d.sizes!) as { label: string; size: string; src: string; file: string }[]).map((s) => {
@@ -197,12 +294,34 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
 
     const toggle = $<HTMLButtonElement>('[data-desk-toggle]');
     toggle.hidden = false;
-    return { root, show, toggle, desk: $('[data-desk]'), ready: () => load(img.srcset, img.src) };
+    syncCompare();
+    return {
+      root,
+      items,
+      show,
+      toggle,
+      desk: $('[data-desk]'),
+      cmpBox,
+      cmpToggle,
+      syncCompare,
+      ready: () => load(img.srcset, img.src),
+    };
   });
 
   // The galleries move together, so changing the flavour changes the light on
   // the scene and not the scene.
   const showAll = (slug: string) => galleries.forEach((g) => void g.show(slug, true));
+
+  // One thing over the picture at a time, and the same one in every flavour.
+  const setMode = (mode: 'desk' | 'compare' | null) => {
+    for (const g of galleries) {
+      g.desk.hidden = mode !== 'desk';
+      g.toggle.setAttribute('aria-pressed', String(mode === 'desk'));
+      g.cmpBox.hidden = mode !== 'compare';
+      g.cmpToggle.setAttribute('aria-pressed', String(mode === 'compare'));
+      g.syncCompare();
+    }
+  };
 
   for (const g of galleries) {
     g.root.addEventListener('click', (e) => {
@@ -212,14 +331,26 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       history.replaceState(null, '', `#${a.dataset.slug}`);
       showAll(a.dataset.slug!);
     });
-    g.toggle.addEventListener('click', () => {
-      const on = g.desk.hidden;
-      for (const o of galleries) {
-        o.desk.hidden = !on;
-        o.toggle.setAttribute('aria-pressed', String(on));
-      }
-    });
+    g.toggle.addEventListener('click', () => setMode(g.desk.hidden ? 'desk' : null));
+    g.cmpToggle.addEventListener('click', () => setMode(g.cmpBox.hidden ? 'compare' : null));
   }
+
+  // Browse wallpapers with ← / → arrow keys when not interacting with inputs/dialogs.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    // Alt+← is the browser's back, and the rest are not ours either.
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    const t = e.target;
+    if (t instanceof Element && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.closest('.flavors'))) return;
+    const active = galleries.find((g) => shown(g.root));
+    if (!active || active.items.length <= 1) return;
+    e.preventDefault();
+    const cur = active.items.findIndex((i) => i.hasAttribute('aria-current'));
+    const next = active.items[(cur + (e.key === 'ArrowRight' ? 1 : -1) + active.items.length) % active.items.length]!;
+    history.replaceState(null, '', `#${next.dataset.slug}`);
+    showAll(next.dataset.slug!);
+  });
 
   // Have the other picture ready by the time its flavour is pressed.
   for (const type of ['pointerover', 'focusin', 'pointerdown']) {
@@ -247,11 +378,118 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     background: var(--sp-vao);
   }
 
+  .screen__media {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
   .screen__img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     border-radius: inherit;
+  }
+
+  .screen__cmp {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+
+  .screen__cmp[hidden] {
+    display: none;
+  }
+
+  .screen__cmp-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+  }
+
+  .screen__cmp-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split, 50%);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--sp-fg-vivo);
+    box-shadow: 0 0 18px color-mix(in oklab, var(--sp-vao) 90%, transparent);
+    pointer-events: none;
+  }
+
+  .screen__cmp-knob {
+    position: absolute;
+    top: 44%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.9rem;
+    color: var(--sp-fg-vivo);
+    background: color-mix(in oklab, var(--sp-vao) 86%, transparent);
+    border: 1.5px solid var(--sp-glow);
+    box-shadow: 0 8px 24px -6px var(--sp-vao), 0 0 22px -6px var(--sp-glow);
+  }
+
+  .screen__cmp-range {
+    position: absolute;
+    inset: 0 0 5.5rem 0;
+    width: 100%;
+    height: calc(100% - 5.5rem);
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    z-index: 2;
+  }
+
+  /* The slider itself is invisible, so its knob shows the focus. */
+  .screen__cmp:has(.screen__cmp-range:focus-visible) .screen__cmp-knob {
+    outline: 2px solid var(--sp-fg-vivo);
+    outline-offset: 3px;
+  }
+
+  .screen__cmp-tag {
+    position: absolute;
+    top: 1rem;
+    z-index: 3;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    padding: 0.28rem 0.72rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-fg-vivo);
+    background: color-mix(in oklab, var(--sp-vao) 80%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid color-mix(in oklab, var(--sp-fg) 22%, transparent);
+  }
+
+  .screen__cmp-tag--left {
+    appearance: none;
+    left: 1rem;
+    cursor: pointer;
+    border-color: color-mix(in oklab, var(--sp-glow) 55%, transparent);
+    transition: border-color 0.16s ease, transform 0.16s var(--sp-ease);
+  }
+
+  .screen__cmp-tag--left:hover {
+    border-color: var(--sp-glow);
+    transform: translateY(-1px);
+  }
+
+  .screen__cmp-tag--right {
+    right: 1rem;
+    pointer-events: none;
   }
 
   .screen__desk {
@@ -439,10 +677,18 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       background: none;
     }
 
-    .screen__img {
-      height: auto;
+    .screen__media {
       aspect-ratio: 16 / 9;
       border-radius: var(--r-m);
+    }
+
+    .screen__cmp-range {
+      inset: 0;
+      height: 100%;
+    }
+
+    .screen__cmp-knob {
+      top: 50%;
     }
 
     .get {

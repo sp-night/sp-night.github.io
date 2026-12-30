@@ -1,17 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
-import CodeBlock from '../components/CodeBlock.astro';
+import InstallSteps from '../components/InstallSteps.astro';
 import FlavorSwitcher from '../components/FlavorSwitcher.astro';
 import Guide from '../components/Guide.astro';
 import PortIcon from '../components/PortIcon.astro';
-import { expand, ports, portsByGroup } from '../data/ports';
+import { ports, portsByGroup } from '../data/ports';
 import { inlineMd } from '../data/guide';
 import { flavors } from '../data/palette';
-import { hasRealScreenshot, portMedia } from '../data/screenshots';
+import { portMedia } from '../data/screenshots';
 
 const names = ports.map((p) => p.name).join(' and ');
 const description = `SP Night for ${names} — every port a repository of its own, installable today.`;
-const flavorIds = flavors.map((f) => f.id);
 
 const blurbs = Object.fromEntries(
   await Promise.all(ports.map(async (p) => [p.slug, await inlineMd(p.blurb)] as const)),
@@ -29,7 +28,6 @@ const mediaBySlug = Object.fromEntries(
   ports.map((p) => [
     p.slug,
     {
-      hasReal: hasRealScreenshot(p.slug, flavorIds),
       items: flavors.map((f) => ({ flavor: f, ...portMedia(p.slug, f.id) })),
     },
   ]),
@@ -117,9 +115,6 @@ const filterCss = portsByGroup
                       {p.name}
                     </a>
                     <span class="port__badges">
-                      {mediaBySlug[p.slug]?.hasReal && (
-                        <span class="port__shot-tag mono" title="Includes real screenshot">shot</span>
-                      )}
                       <a
                         class="port__repo mono"
                         href={p.repo}
@@ -201,11 +196,11 @@ const filterCss = portsByGroup
                 {media.items.map(({ flavor: f, src, isReal, label }) => (
                   <figure class="pm__media" data-f={f.id}>
                     <img
-                      src={src}
+                      data-pm-src={src}
                       width="840"
                       height="462"
                       alt={`${p.name} themed with SP Night ${f.displayName}`}
-                      loading="lazy"
+                      decoding="async"
                     />
                     <figcaption class="pm__cap mono">
                       <span class="pm__cap-status">
@@ -228,31 +223,17 @@ const filterCss = portsByGroup
                 </div>
               </div>
 
-              <div class="pm__install-grid">
-                <div class="pm__install-col">
-                  <h3 class="pm__section-title mono">Quick setup</h3>
-                  {flavors.map((f) => (
-                    <CodeBlock
-                      flavor={f.id}
-                      label="the file goes here"
-                      code={expand(p.install, f.id, f.label)}
-                    />
-                  ))}
-                  {p.activate &&
-                    flavors.map((f) => (
-                      <CodeBlock
-                        flavor={f.id}
-                        label="then add this"
-                        code={expand(p.activate!, f.id, f.label)}
-                      />
-                    ))}
-                  {notes[p.slug] && <aside class="callout" data-kind="note" set:html={notes[p.slug]} />}
-                </div>
+              <div class="pm__setup">
+                <InstallSteps port={p} />
 
-                <div class="pm__install-col pm__install-guide">
-                  <h3 class="pm__section-title mono">Install guide</h3>
-                  <Guide markdown={p.install_guide} />
-                </div>
+                {notes[p.slug] && <aside class="callout" data-kind="note" set:html={notes[p.slug]} />}
+
+                <details class="pm__more">
+                  <summary class="mono">Alternative methods, reload &amp; manual guide</summary>
+                  <div class="pm__more-body">
+                    <Guide markdown={p.install_guide} />
+                  </div>
+                </details>
               </div>
             </article>
           );
@@ -331,17 +312,31 @@ const filterCss = portsByGroup
         return list.length ? list : panels.map((p) => p.dataset.pmPanel!);
       };
 
+      const hydrateMedia = (panel: HTMLElement | undefined) => {
+        if (!panel) return;
+        for (const img of panel.querySelectorAll<HTMLImageElement>('img[data-pm-src]')) {
+          img.src = img.dataset.pmSrc!;
+          img.removeAttribute('data-pm-src');
+        }
+      };
+
       const showPort = (slug: string, updateHash = true) => {
         const panel = panels.find((p) => p.dataset.pmPanel === slug);
         if (!panel) return false;
         currentSlug = slug;
         for (const p of panels) p.hidden = p !== panel;
         for (const ic of icons) ic.hidden = ic.dataset.pmIcon !== slug;
+        hydrateMedia(panel);
         titleEl.textContent = panel.dataset.pmName ?? slug;
         groupEl.textContent = panel.dataset.pmGroupLabel ?? '';
 
         const list = visibleSlugs();
         const idx = Math.max(0, list.indexOf(slug));
+        // Pre-warm the next port's screenshots while the user reads this one.
+        if (list.length > 1) {
+          const nextSlug = list[(idx + 1) % list.length];
+          hydrateMedia(panels.find((p) => p.dataset.pmPanel === nextSlug));
+        }
         posEl.textContent = `${idx + 1}/${list.length}`;
         prevBtn.disabled = list.length <= 1;
         nextBtn.disabled = list.length <= 1;
@@ -389,6 +384,7 @@ const filterCss = portsByGroup
 
       modal.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const target = e.target as HTMLElement | null;
         if (target?.closest('.flavors')) return;
         e.preventDefault();
@@ -630,17 +626,6 @@ const filterCss = portsByGroup
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-  }
-
-  .port__shot-tag {
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 0.1rem 0.45rem;
-    border-radius: var(--r-pill);
-    color: var(--sp-estaiada);
-    background: color-mix(in oklab, var(--sp-estaiada) 12%, var(--sp-concreto));
-    border: 1px solid color-mix(in oklab, var(--sp-estaiada) 38%, var(--sp-fiacao));
   }
 
   .port__repo {
@@ -947,32 +932,57 @@ const filterCss = portsByGroup
     border-color: var(--sp-glow);
   }
 
-  .pm__install-grid {
-    display: grid;
-    gap: 1.25rem 1.6rem;
-    grid-template-columns: 1fr;
-    margin-top: 1.35rem;
-    padding-top: 1.15rem;
+  .pm__setup {
+    margin-top: 1.2rem;
+    padding-top: 1rem;
     border-top: var(--border);
   }
 
-  @media (min-width: 58rem) {
-    .pm__install-grid {
-      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-      align-items: start;
-    }
+  .pm__more {
+    margin-top: 1rem;
+    border: var(--border);
+    border-radius: var(--radius);
+    background: color-mix(in oklab, var(--sp-concreto) 40%, var(--sp-laje));
+    overflow: hidden;
   }
 
-  .pm__install-col {
-    min-width: 0;
-  }
-
-  .pm__section-title {
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
+  .pm__more summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--sp-fg-muted);
-    margin: 0 0 0.75rem;
+    color: var(--sp-fg-dim);
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.16s ease, background-color 0.16s ease;
+  }
+
+  .pm__more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .pm__more summary::after {
+    content: '▾';
+    font-size: 0.9rem;
+    transition: transform 0.2s var(--sp-ease);
+  }
+
+  .pm__more[open] summary::after {
+    transform: rotate(180deg);
+  }
+
+  .pm__more summary:hover {
+    color: var(--sp-fg-vivo);
+    background: color-mix(in oklab, var(--sp-concreto) 65%, var(--sp-laje));
+  }
+
+  .pm__more-body {
+    padding: 0.9rem 1rem 1.1rem;
+    border-top: var(--border);
   }
 
   .pm__foot {

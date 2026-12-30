@@ -17,10 +17,10 @@
  */
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Base from '../../layouts/Base.astro';
-import CodeBlock from '../../components/CodeBlock.astro';
+import InstallSteps from '../../components/InstallSteps.astro';
 import FlavorSwitcher from '../../components/FlavorSwitcher.astro';
 import Guide from '../../components/Guide.astro';
-import { expand, portsByGroup } from '../../data/ports';
+import { portsByGroup } from '../../data/ports';
 import { inlineMd } from '../../data/guide';
 import { flavors } from '../../data/palette';
 import { groupLede, arrangedCaption, previewCaption, screenshotCaption } from '../../data/content';
@@ -155,13 +155,7 @@ const list =
           </dialog>
 
           <h3>Install</h3>
-          {flavors.map((f) => (
-            <CodeBlock flavor={f.id} label="the file goes here" code={expand(p.install, f.id, f.label)} />
-          ))}
-          {p.activate &&
-            flavors.map((f) => (
-              <CodeBlock flavor={f.id} label="then add this" code={expand(p.activate!, f.id, f.label)} />
-            ))}
+          <InstallSteps port={p} />
           <p class="muted port__follow">
             Those are the paths for the flavour selected in the header — switch it and they follow.
           </p>

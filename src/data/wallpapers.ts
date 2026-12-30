@@ -20,6 +20,16 @@ const files = import.meta.glob<ImageMetadata>('../assets/wallpapers/*/*.{jpg,png
 
 /** By scene, in the order the gallery shows them. */
 export const COPY: Record<string, { title: string; place: string; alt: string }> = {
+  'pico-anoitecer': {
+    title: 'Pico ao anoitecer',
+    place: 'Pico do Jaraguá, last light',
+    alt: 'The Pico do Jaraguá at dusk with its television tower lit, above the houses and street lamps at its foot',
+  },
+  'silhueta': {
+    title: 'Silhueta',
+    place: 'the range, after dark',
+    alt: 'The peak and its towers as layered silhouettes, with araucarias and a few lit windows in front',
+  },
   'roda-rico': {
     title: 'Roda Rico',
     place: 'Parque Villa-Lobos, across the Pinheiros',

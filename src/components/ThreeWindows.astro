@@ -4,31 +4,22 @@
  * is painted with its own palette whatever the page is wearing
  * (data-preview-flavor), and opening one puts the whole site in it.
  *
- * Noite and Garoa look out on one of their wallpapers; the peak is drawn, since
- * none of the pictures is of it.
+ * Each looks out on one of its own wallpapers.
  */
 import { Image } from 'astro:assets';
 import { flavors, keyVar } from '../data/palette';
-import { wallpapers } from '../data/wallpapers';
+import { wallpapers, wallpapersOf } from '../data/wallpapers';
 
 const swatches = ['vao', 'laje', 'concreto', 'brasa', 'sodio', 'taxi', 'ibira', 'estaiada', 'sereno', 'marginal', 'temporal'];
-const VIEW: Record<string, string> = { noite: 'noite/masp', garoa: 'garoa/roda-rico' };
-const view = (id: string) => wallpapers.find((w) => w.id === VIEW[id]);
+const VIEW: Record<string, string> = { noite: 'noite/masp', garoa: 'garoa/roda-rico', jaragua: 'jaragua/pico-anoitecer' };
+const view = (id: string) => wallpapers.find((w) => w.id === VIEW[id]) ?? wallpapers.find((w) => w.flavor === id)!;
 
-/** Deterministic, so the build is: same stars, same lights, every time. */
+/** Deterministic, so the build is: same rain every time. */
 const rnd = (n: number) => {
   const x = Math.sin(n * 127.1) * 43758.5453;
   return x - Math.floor(x);
 };
-const stars = Array.from({ length: 70 }, (_, i) => ({ x: rnd(i + 200) * 1200, y: rnd(i + 300) * 300, r: 0.5 + rnd(i + 400) * 0.9 }));
 const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y: rnd(i + 600) * 660, l: 12 + rnd(i + 700) * 20 }));
-/* The city seen from the summit: denser and dimmer toward the horizon. */
-const lights = Array.from({ length: 260 }, (_, i) => {
-  const d = rnd(i + 900) ** 1.7;
-  return { x: rnd(i + 1200) * 1200, y: 386 + d * 120, r: 0.7 + d * 1.5, c: ['sodio', 'taxi', 'sodio', 'sereno', 'fg_dim'][i % 5]!, o: 0.35 + d * 0.55 };
-});
-const ridge = (seed: number, y: number, amp: number, n: number) =>
-  `M0 620 ${Array.from({ length: n + 1 }, (_, i) => `L${(i * 1200) / n} ${(y + (rnd(seed + i) - 0.5) * amp).toFixed(1)}`).join(' ')} L1200 620 Z`;
 ---
 
 <div class="windows" role="group" aria-label="Choose a flavour" data-windows>
@@ -38,29 +29,7 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
       return (
         <button type="button" class="win" data-preview-flavor={f.id} data-pick-flavor={f.id} data-win={f.id} aria-pressed="false">
           <span class="win__scene" aria-hidden="true">
-            {w ? (
-              <Image src={w.image} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 50rem) 100vw, 62vw" format="webp" quality={78} loading="lazy" />
-            ) : (
-              <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice">
-                <defs>
-                  <linearGradient id="win-haze" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color={keyVar('sodio')} stop-opacity="0" />
-                    <stop offset="1" stop-color={keyVar('sodio')} stop-opacity="0.2" />
-                  </linearGradient>
-                </defs>
-                {stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} fill={keyVar('fg_dim')} />)}
-                <rect y="230" width="1200" height="170" fill="url(#win-haze)" />
-                <path d={ridge(40, 388, 26, 22)} fill={keyVar('concreto')} />
-                {lights.map((l) => <circle cx={l.x} cy={l.y} r={l.r} fill={keyVar(l.c)} opacity={l.o} />)}
-                <path d="M250 620 L420 420 L500 372 L560 318 L596 300 L634 316 L720 392 L800 420 L980 620 Z" fill={keyVar('laje')} />
-                <path d="M596 300 L634 316 L720 392 L800 420 L980 620 H640 Z" fill={keyVar('vao')} opacity="0.5" />
-                <path d="M584 306 L598 120 L612 308 M587 268 H609 M590 224 H606 M593 180 H603 M587 268 L606 224 M609 268 L590 224 M590 224 L603 180" stroke={keyVar('brasa')} stroke-width="3" fill="none" />
-                <path d="M598 120 V92" stroke={keyVar('fg_dim')} stroke-width="2.5" />
-                <path d={ridge(90, 520, 34, 70)} fill={keyVar('gramado')} />
-                <path d={ridge(170, 562, 38, 90)} fill={keyVar('vao')} />
-                <circle cx="598" cy="90" r="4.5" fill={keyVar('brasa_vivo')} />
-              </svg>
-            )}
+            <Image src={w.image} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 50rem) 100vw, 62vw" format="webp" quality={78} loading="lazy" />
           </span>
           {f.id === 'garoa' && (
             <svg class="win__rain" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -87,7 +56,7 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
   <p class="take__lead">Take the view with you.</p>
   <ul role="list">
     {
-      wallpapers.map((w) => (
+      flavors.flatMap((f) => wallpapersOf(f.id).slice(0, 6)).map((w) => (
         <li data-f={w.flavor}>
           <a href={`/wallpapers#${w.slug}`} aria-label={`${w.title} wallpaper`}>
             <Image src={w.image} alt="" width={480} format="webp" quality={74} loading="lazy" />
@@ -159,8 +128,7 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
     transition: filter 0.5s ease;
   }
 
-  .win__scene :global(img),
-  .win__scene svg {
+  .win__scene :global(img) {
     display: block;
     width: 100%;
     height: 100%;
@@ -169,6 +137,10 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
 
   .win[data-win='garoa'] .win__scene :global(img) {
     object-position: 68% 50%;
+  }
+
+  .win[data-win='jaragua'] .win__scene :global(img) {
+    object-position: 50% 60%;
   }
 
   .win[data-win='noite'] .win__scene :global(img) {

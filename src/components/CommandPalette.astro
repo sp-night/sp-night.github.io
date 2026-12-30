@@ -1,0 +1,517 @@
+---
+/**
+ * Global Command Palette (Ctrl+K / ⌘K): jump to any of the 17 ports, switch
+ * flavours live, copy any palette color, or jump to any page.
+ * Zero external dependencies, zero raw hex literals.
+ */
+import PortIcon from './PortIcon.astro';
+import { flavors, keyVar } from '../data/palette';
+import { ports } from '../data/ports';
+import { sceneAccent } from '../data/content';
+
+const SIGNATURE = sceneAccent as Record<string, string | undefined>;
+const colors = flavors[0]!.list;
+
+const pages = [
+  { href: '/', label: 'Home', meta: 'landing & skyline' },
+  { href: '/ports', label: 'Ports', meta: `${ports.length} apps themed` },
+  { href: '/palette', label: 'Colors', meta: `${colors.length} colors & contrast` },
+  { href: '/spec', label: 'Spec', meta: 'what each role means' },
+  { href: '/wallpapers', label: 'Wallpapers', meta: 'São Paulo at night' },
+  { href: '/contribute', label: 'Contribute', meta: 'theme another app' },
+];
+---
+
+<button
+  type="button"
+  class="cmdk-trigger mono"
+  data-cmdk-open
+  aria-label="Search ⌘K"
+  title="Quick search (Ctrl+K / ⌘K)"
+>
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5" />
+    <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+  </svg>
+  <span class="cmdk-trigger__txt">Search</span>
+  <kbd class="cmdk-trigger__kbd" aria-hidden="true">⌘K</kbd>
+</button>
+
+<dialog class="cmdk" data-cmdk aria-label="Command palette">
+  <div class="cmdk__head">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5" />
+      <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+    <input
+      type="search"
+      class="cmdk__input"
+      placeholder="Jump to an app, copy a color, switch flavour…"
+      autocomplete="off"
+      spellcheck="false"
+      data-cmdk-input
+      role="combobox"
+      aria-label="Search apps, flavours, colors and pages"
+      aria-expanded="true"
+      aria-autocomplete="list"
+      aria-controls="cmdk-list"
+    />
+    <kbd class="cmdk__esc mono">Esc</kbd>
+  </div>
+
+  <div class="cmdk__body">
+    <p class="cmdk__empty mono muted" data-cmdk-empty role="status" hidden>No matching apps, colors, or pages.</p>
+
+    <div id="cmdk-list" role="listbox" aria-label="Results">
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Apps">
+      <p class="cmdk__glabel mono" aria-hidden="true">Apps</p>
+      {
+        ports.map((p) => (
+          <a
+            class="cmdk__item"
+            href={`/ports#${p.slug}`}
+            data-cmdk-item
+            role="option"
+            data-q={`app port ${p.name} ${p.slug} ${p.group} ${p.install}`.toLowerCase()}
+          >
+            <PortIcon slug={p.slug} size={24} />
+            <span class="cmdk__name">{p.name}</span>
+            <span class="cmdk__meta mono muted">{p.group}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Flavours">
+      <p class="cmdk__glabel mono" aria-hidden="true">Flavours</p>
+      {
+        flavors.map((f) => {
+          const accentKey = SIGNATURE[f.id] ?? 'sodio';
+          return (
+            <button
+              type="button"
+              class="cmdk__item"
+              data-cmdk-item
+              role="option"
+              data-pick-flavor={f.id}
+              data-q={`flavour flavor theme ${f.id} ${f.displayName} ${f.tagline}`.toLowerCase()}
+            >
+              <span
+                class="cmdk__dot"
+                style={`background: ${f.colors[accentKey]?.hex ?? f.colors.sodio?.hex}`}
+                aria-hidden="true"
+              />
+              <span class="cmdk__name">{f.displayName}</span>
+              <span class="cmdk__meta mono muted">{f.tagline || f.id}</span>
+            </button>
+          );
+        })
+      }
+    </div>
+
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Colors">
+      <p class="cmdk__glabel mono" aria-hidden="true">Colors · click to copy</p>
+      {
+        colors.map((c) => (
+          <button
+            type="button"
+            class="cmdk__item"
+            data-cmdk-item
+            role="option"
+            data-copy-var={`--sp-${c.key.replace(/_/g, '-')}`}
+            data-q={`color colour hex ${c.key} ${c.group} ${c.meaning.en}`.toLowerCase()}
+          >
+            <span class="cmdk__dot" style={`background: ${keyVar(c.key)}`} aria-hidden="true" />
+            <span class="cmdk__name mono">{c.key}</span>
+            <span class="cmdk__meta muted">{c.meaning.en}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="cmdk__group" data-cmdk-group role="group" aria-label="Pages">
+      <p class="cmdk__glabel mono" aria-hidden="true">Pages</p>
+      {
+        pages.map((pg) => (
+          <a
+            class="cmdk__item"
+            href={pg.href}
+            data-cmdk-item
+            role="option"
+            data-q={`page ${pg.label} ${pg.meta} ${pg.href}`.toLowerCase()}
+          >
+            <span class="cmdk__arrow mono muted" aria-hidden="true">→</span>
+            <span class="cmdk__name">{pg.label}</span>
+            <span class="cmdk__meta mono muted">{pg.meta}</span>
+          </a>
+        ))
+      }
+    </div>
+    </div>
+  </div>
+
+  <div class="cmdk__foot mono muted" aria-hidden="true">
+    <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
+    <span><kbd>↵</kbd> select</span>
+    <span><kbd>Esc</kbd> close</span>
+  </div>
+</dialog>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-cmdk]');
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-cmdk-open]');
+  const input = dlg?.querySelector<HTMLInputElement>('[data-cmdk-input]');
+  const empty = dlg?.querySelector<HTMLElement>('[data-cmdk-empty]');
+  const groups = dlg ? Array.from(dlg.querySelectorAll<HTMLElement>('[data-cmdk-group]')) : [];
+  const items = dlg ? Array.from(dlg.querySelectorAll<HTMLElement>('[data-cmdk-item]')) : [];
+
+  if (dlg && input) {
+    const kbdEl = openBtn?.querySelector<HTMLElement>('.cmdk-trigger__kbd');
+    if (kbdEl && !/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      kbdEl.textContent = 'Ctrl K';
+      openBtn!.setAttribute('aria-label', 'Search Ctrl K');
+    }
+
+    let activeIdx = 0;
+    items.forEach((el, i) => (el.id = `cmdk-item-${i}`));
+
+    const visibleItems = () => items.filter((el) => !el.hidden);
+
+    const setActive = (idx: number) => {
+      const vis = visibleItems();
+      items.forEach((el) => {
+        el.classList.remove('is-active');
+        el.setAttribute('aria-selected', 'false');
+      });
+      if (!vis.length) {
+        activeIdx = -1;
+        input.removeAttribute('aria-activedescendant');
+        return;
+      }
+      activeIdx = ((idx % vis.length) + vis.length) % vis.length;
+      const cur = vis[activeIdx]!;
+      cur.classList.add('is-active');
+      cur.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', cur.id);
+      cur.scrollIntoView({ block: 'nearest' });
+    };
+
+    const filter = () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      for (const g of groups) {
+        const gItems = Array.from(g.querySelectorAll<HTMLElement>('[data-cmdk-item]'));
+        let gShown = 0;
+        for (const el of gItems) {
+          const hit = !q || (el.dataset.q ?? '').includes(q);
+          el.hidden = !hit;
+          if (hit) gShown++;
+        }
+        g.hidden = gShown === 0;
+        shown += gShown;
+      }
+      if (empty) empty.hidden = shown > 0;
+      setActive(0);
+    };
+
+    const open = () => {
+      if (dlg.open) return;
+      input.value = '';
+      filter();
+      dlg.showModal();
+      input.focus();
+    };
+
+    openBtn?.addEventListener('click', open);
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (dlg.open) dlg.close();
+        else open();
+      }
+    });
+
+    input.addEventListener('input', filter);
+
+    // Reached with Tab, an item becomes the marked one, so Enter opens it.
+    dlg.addEventListener('focusin', (e) => {
+      const idx = visibleItems().indexOf(e.target as HTMLElement);
+      if (idx >= 0) setActive(idx);
+    });
+
+    dlg.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActive(activeIdx + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive(activeIdx - 1);
+      } else if (e.key === 'Enter') {
+        const cur = visibleItems()[activeIdx];
+        if (!cur) return;
+        e.preventDefault();
+        cur.click();
+      }
+    });
+
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) {
+        dlg.close();
+        return;
+      }
+      const item = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-cmdk-item]');
+      if (!item) return;
+      if (item instanceof HTMLAnchorElement && item.hash) {
+        const curPath = location.pathname.replace(/\/$/, '') || '/';
+        const targetPath = new URL(item.href).pathname.replace(/\/$/, '') || '/';
+        if (curPath === targetPath) {
+          e.preventDefault();
+          dlg.close();
+          if (location.hash === item.hash) {
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+          } else {
+            location.hash = item.hash;
+          }
+          return;
+        }
+      }
+      // Let native links, copy handler, or flavor-picker run, then close dialog.
+      queueMicrotask(() => dlg.close());
+    });
+
+    dlg.addEventListener('pointermove', (e) => {
+      const item = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-cmdk-item]');
+      if (!item || item.hidden) return;
+      const idx = visibleItems().indexOf(item);
+      if (idx >= 0 && idx !== activeIdx) setActive(idx);
+    });
+  }
+</script>
+
+<style>
+  .cmdk-trigger {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.3rem 0.62rem;
+    font-size: 0.74rem;
+    color: var(--sp-fg-muted);
+    background: var(--sp-concreto);
+    border: var(--border);
+    border-radius: var(--r-pill);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color var(--sp-retint) ease;
+  }
+
+  .cmdk-trigger:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-fg-muted);
+  }
+
+  .cmdk-trigger__kbd {
+    font-size: 0.64rem;
+    padding: 0.04rem 0.34rem;
+    border-radius: var(--r-xs);
+    color: var(--sp-fg-dim);
+    background: var(--sp-laje);
+    border: var(--border);
+  }
+
+  @media (max-width: 72rem) {
+    .cmdk-trigger__txt,
+    .cmdk-trigger__kbd {
+      display: none;
+    }
+
+    .cmdk-trigger {
+      padding: 0.4rem 0.52rem;
+    }
+  }
+
+  .cmdk {
+    width: min(94vw, 620px);
+    max-height: min(78svh, 600px);
+    margin-top: min(11vh, 6rem);
+    padding: 0;
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 42%, var(--sp-fiacao));
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--sp-laje);
+    color: var(--sp-fg);
+    box-shadow:
+      0 32px 90px -20px color-mix(in oklab, var(--sp-vao) 98%, transparent),
+      0 0 60px -26px var(--sp-glow);
+    overflow: hidden;
+  }
+
+  .cmdk[open] {
+    display: flex;
+    flex-direction: column;
+    animation: cmdk-in 0.18s var(--sp-ease) both;
+  }
+
+  @keyframes cmdk-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .cmdk::backdrop {
+    background: color-mix(in oklab, var(--sp-vao) 76%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .cmdk__head {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.8rem 1rem;
+    background: var(--sp-concreto);
+    border-bottom: var(--border);
+    color: var(--sp-fg-muted);
+  }
+
+  .cmdk__input {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--sp-fg-vivo);
+    font-family: var(--font-sans);
+    font-size: 0.96rem;
+    outline: none;
+  }
+
+  .cmdk__input::placeholder {
+    color: var(--sp-fg-muted);
+  }
+
+  .cmdk__esc {
+    font-size: 0.66rem;
+    padding: 0.12rem 0.42rem;
+    border-radius: var(--r-xs);
+    color: var(--sp-fg-dim);
+    background: var(--sp-laje);
+    border: var(--border);
+  }
+
+  .cmdk__body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem;
+  }
+
+  .cmdk__empty {
+    margin: 2rem 0;
+    text-align: center;
+    font-size: var(--step--1);
+  }
+
+  .cmdk__group {
+    margin-bottom: 0.5rem;
+  }
+
+  .cmdk__group[hidden] {
+    display: none;
+  }
+
+  .cmdk__glabel {
+    margin: 0.4rem 0.65rem 0.3rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sp-fg-muted);
+  }
+
+  .cmdk__item {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: var(--sp-fg);
+    text-decoration: none;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--r-s);
+    padding: 0.48rem 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .cmdk__item[hidden] {
+    display: none;
+  }
+
+  .cmdk__item.is-active {
+    background: color-mix(in oklab, var(--sp-glow) 13%, var(--sp-concreto));
+    border-color: color-mix(in oklab, var(--sp-glow) 36%, var(--sp-fiacao));
+    color: var(--sp-fg-vivo);
+  }
+
+  .cmdk__name {
+    font-size: 0.88rem;
+    font-weight: 560;
+    white-space: nowrap;
+  }
+
+  .cmdk__meta {
+    margin-left: auto;
+    font-size: 0.72rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 55%;
+  }
+
+  .cmdk__dot {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    flex: none;
+    margin-inline: 0.15rem;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-fg) 18%, transparent);
+  }
+
+  .cmdk__arrow {
+    width: 1.45rem;
+    text-align: center;
+    flex: none;
+  }
+
+  .cmdk__foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.66rem;
+    background: var(--sp-vao);
+    border-top: var(--border);
+  }
+
+  .cmdk__foot kbd {
+    padding: 0.04rem 0.3rem;
+    border-radius: var(--r-xs);
+    background: var(--sp-concreto);
+    border: var(--border);
+    color: var(--sp-fg-dim);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cmdk[open] {
+      animation: none;
+    }
+  }
+</style>
