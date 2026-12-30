@@ -237,14 +237,19 @@ const example = [
 
   .steps__n {
     flex: 0 0 auto;
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 2rem;
+    height: 2rem;
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 1px solid var(--sp-fg-muted);
-    color: var(--sp-fg);
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 55%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 10%, var(--sp-laje));
+    color: var(--sp-glow);
+    font-weight: 650;
     font-size: var(--step--1);
+    box-shadow: 0 0 18px -6px color-mix(in oklab, var(--sp-glow) 55%, transparent);
+    transition: border-color var(--sp-retint) ease, color var(--sp-retint) ease,
+      background-color var(--sp-retint) ease;
   }
 
   .steps h3 {
@@ -315,6 +320,17 @@ const example = [
     background: var(--sp-laje);
     border: var(--border);
     border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent);
+    transition: border-color 0.22s ease, transform 0.25s var(--sp-ease),
+      box-shadow 0.28s ease, background-color var(--sp-retint) ease;
+  }
+
+  .repos li:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--sp-glow) 50%, var(--sp-fiacao));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 9%, transparent),
+      0 14px 32px -20px color-mix(in oklab, var(--sp-glow) 55%, transparent);
   }
 
   .repos__name {

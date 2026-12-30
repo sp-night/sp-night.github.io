@@ -25,35 +25,59 @@ const slab = GROUPS.surfaces?.keys ?? [];
   <section class="flavor-notes" aria-label="Flavours">
     {
       flavors.map((f) => (
-        <article class="card flavor-note" data-flavor-item={f.id}>
-          <header>
+        <button
+          type="button"
+          class="card flavor-note"
+          data-flavor-item={f.id}
+          data-pick-flavor={f.id}
+        >
+          <span class="flavor-note__head">
             <span class="flavor-note__dots" aria-hidden="true">
               {['vao', 'concreto', 'sodio', 'marginal', 'ibira'].map((k) => (
                 <span style={`background: ${f.colors[k]?.hex}`} />
               ))}
             </span>
-            <h2>{f.label}</h2>
+            <span class="flavor-note__title">{f.label}</span>
             <code class="mono muted">{f.id}</code>
-          </header>
-          <p>{f.description}</p>
-        </article>
+            <span class="flavor-note__active mono" aria-hidden="true">active</span>
+          </span>
+          <span class="flavor-note__copy">{f.description}</span>
+        </button>
       ))
     }
   </section>
 
+  <nav class="palette-filter mono" aria-label="Filter colour groups" data-palette-filter>
+    <button type="button" aria-pressed="true" data-pf="all">All ({COLOUR_COUNT})</button>
+    {
+      groupOrder.map((g) => (
+        <button type="button" aria-pressed="false" data-pf={g}>
+          {GROUPS[g]!.label} ({GROUPS[g]!.keys.length})
+        </button>
+      ))
+    }
+    <button type="button" aria-pressed="false" data-pf="ansi">Terminal ANSI (16)</button>
+  </nav>
+
   {
     groupOrder.map((g, gi) => (
-      <section class="group" aria-labelledby={`group-${g}`}>
+      <section class="group" data-pg={g} aria-labelledby={`group-${g}`}>
         <div class="group__head">
           <h2 id={`group-${g}`}>{GROUPS[g]!.label}</h2>
           <p class="muted">{GROUPS[g]!.blurb}</p>
         </div>
         {g === 'surfaces' && (
-          <div class="slab" aria-hidden="true">
+          <div class="slab" role="group" aria-label="Surface planes, click to copy hex">
             {slab.map((k, i) => (
-              <span class="slab__plane retint-wave" style={`--i: ${i}; background: var(--sp-${k.replace(/_/g, '-')})`}>
+              <button
+                type="button"
+                class="slab__plane retint-wave"
+                data-copy-var={`--sp-${k.replace(/_/g, '-')}`}
+                aria-label={`Copy ${k} hex value`}
+                style={`--i: ${i}; background: var(--sp-${k.replace(/_/g, '-')})`}
+              >
                 <span class="mono">{k}</span>
-              </span>
+              </button>
             ))}
           </div>
         )}
@@ -69,7 +93,7 @@ const slab = GROUPS.surfaces?.keys ?? [];
     ))
   }
 
-  <section class="group" aria-labelledby="ansi">
+  <section class="group" data-pg="ansi" aria-labelledby="ansi">
     <div class="group__head">
       <h2 id="ansi">Terminal mapping</h2>
       <p class="muted">
@@ -81,15 +105,43 @@ const slab = GROUPS.surfaces?.keys ?? [];
     <div class="ansi-grid">
       {
         Object.keys(flavors[0]!.roles.ansi!).map((role) => (
-          <div class="ansi">
+          <button
+            type="button"
+            class="ansi"
+            data-copy-var={`--sp-${flavors[0]!.roles.ansi![role]!.key.replace(/_/g, '-')}`}
+            aria-label={`Copy ${role} (${flavors[0]!.roles.ansi![role]!.key}) hex`}
+          >
             <span class="ansi__chip retint-wave" style={`--i: ${Object.keys(flavors[0]!.roles.ansi!).indexOf(role)}; background: var(--sp-${flavors[0]!.roles.ansi![role]!.key.replace(/_/g, '-')})`} aria-hidden="true" />
             <span class="mono ansi__role">{role}</span>
             <span class="mono muted ansi__key">{flavors[0]!.roles.ansi![role]!.key}</span>
-          </div>
+          </button>
         ))
       }
     </div>
   </section>
+
+  <script>
+    const bar = document.querySelector<HTMLElement>('[data-palette-filter]');
+    if (bar) {
+      const btns = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-pf]'));
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-pg]'));
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.pf!;
+          btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          sections.forEach((sec) => {
+            const show = val === 'all' || sec.dataset.pg === val;
+            sec.hidden = !show;
+            if (show) {
+              sec.classList.remove('is-pop');
+              void sec.offsetWidth;
+              sec.classList.add('is-pop');
+            }
+          });
+        });
+      });
+    }
+  </script>
 </Base>
 
 <style>
@@ -100,26 +152,51 @@ const slab = GROUPS.surfaces?.keys ?? [];
     margin-block: 2.5rem 3.5rem;
   }
 
-  .flavor-note header {
+  .flavor-note {
+    appearance: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    opacity: 0.72;
+  }
+
+  .flavor-note__head {
     display: flex;
     align-items: baseline;
     gap: 0.6rem;
     flex-wrap: wrap;
-    margin-bottom: 0.5rem;
+    width: 100%;
   }
 
-  .flavor-note h2 {
+  .flavor-note__title {
     font-size: var(--step-1);
-    margin: 0;
+    font-weight: 700;
+    line-height: 1.1;
   }
 
-  /* The note for the flavour on screen is lit; the other two wait their turn. */
-  .flavor-note {
-    opacity: 0.72;
+  .flavor-note__active {
+    margin-left: auto;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-glow);
+    background: color-mix(in oklab, var(--sp-glow) 14%, transparent);
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 40%, transparent);
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.25s ease, transform 0.25s var(--sp-ease);
   }
 
   .flavor-note:hover {
     opacity: 1;
+    border-color: var(--sp-fg-muted);
+    transform: translateY(-2px);
   }
 
   :global(html[data-flavor='noite']) .flavor-note[data-flavor-item='noite'],
@@ -127,12 +204,21 @@ const slab = GROUPS.surfaces?.keys ?? [];
   :global(html[data-flavor='jaragua']) .flavor-note[data-flavor-item='jaragua'] {
     opacity: 1;
     border-color: color-mix(in oklab, var(--sp-glow) 55%, var(--sp-fiacao));
-    box-shadow: 0 0 0 1px color-mix(in oklab, var(--sp-glow) 25%, transparent);
+    background: color-mix(in oklab, var(--sp-glow) 7%, var(--sp-laje));
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--sp-glow) 25%, transparent),
+      0 18px 40px -24px color-mix(in oklab, var(--sp-glow) 60%, transparent);
     transform: translateY(-3px);
   }
 
-  .flavor-note p {
-    margin: 0;
+  :global(html[data-flavor='noite']) .flavor-note[data-flavor-item='noite'] .flavor-note__active,
+  :global(html[data-flavor='garoa']) .flavor-note[data-flavor-item='garoa'] .flavor-note__active,
+  :global(html[data-flavor='jaragua']) .flavor-note[data-flavor-item='jaragua'] .flavor-note__active {
+    opacity: 1;
+    transform: none;
+  }
+
+  .flavor-note__copy {
     font-size: var(--step--1);
     color: var(--sp-fg-dim);
   }
@@ -154,8 +240,46 @@ const slab = GROUPS.surfaces?.keys ?? [];
     transform: scaleX(1.25);
   }
 
+  .palette-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-block: 0 1.25rem;
+  }
+
+  .palette-filter button {
+    appearance: none;
+    font: inherit;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    color: var(--sp-fg-dim);
+    background: var(--sp-concreto);
+    border: var(--border);
+    border-radius: var(--r-pill);
+    padding: 0.34rem 0.8rem;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.2s ease, background-color 0.2s ease,
+      transform 0.2s var(--sp-ease);
+  }
+
+  .palette-filter button:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-fg-muted);
+    transform: translateY(-1px);
+  }
+
+  .palette-filter button[aria-pressed='true'] {
+    color: var(--sp-fg-vivo);
+    border-color: color-mix(in oklab, var(--sp-glow) 60%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 14%, var(--sp-concreto));
+  }
+
   .group {
-    margin-block: 3rem;
+    margin-block: 2.75rem;
+  }
+
+  .group.is-pop {
+    animation: rise 0.42s var(--sp-ease) both;
   }
 
   .group__head {
@@ -192,6 +316,10 @@ const slab = GROUPS.surfaces?.keys ?? [];
   }
 
   .slab__plane {
+    appearance: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
     flex: 1;
     display: flex;
     align-items: flex-end;
@@ -201,7 +329,12 @@ const slab = GROUPS.surfaces?.keys ?? [];
   }
 
   .slab__plane:hover {
-    flex-grow: 1.6;
+    flex-grow: 1.75;
+  }
+
+  .slab__plane.is-copied span::after {
+    content: ' ✓';
+    color: var(--sp-ibira-vivo);
   }
 
   .slab__plane span {
@@ -227,11 +360,17 @@ const slab = GROUPS.surfaces?.keys ?? [];
   }
 
   .ansi {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.2rem 0.55rem;
-    padding: 0.45rem 0.7rem;
+    padding: 0.48rem 0.72rem;
     background: var(--sp-laje);
     border: var(--border);
     border-radius: var(--r-s);

@@ -18,6 +18,7 @@
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import Base from '../../layouts/Base.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
+import FlavorSwitcher from '../../components/FlavorSwitcher.astro';
 import Guide from '../../components/Guide.astro';
 import { expand, portsByGroup } from '../../data/ports';
 import { inlineMd } from '../../data/guide';
@@ -102,18 +103,49 @@ const list =
           </header>
 
           <figure class="port__shot">
-            {flavors.map((f) => (
-              <img
-                data-f={f.id}
-                src={`/previews/${p.slug}-${f.id}.svg`}
-                width="840"
-                height="462"
-                alt={`${p.name} themed with SP Night ${f.label}`}
-                loading={p.slug === first && f.id === flavors[0]!.id ? 'eager' : 'lazy'}
-              />
-            ))}
-            <figcaption class="muted">{previewCaption}</figcaption>
+            <button
+              type="button"
+              class="port__stage"
+              data-zoom-open={p.slug}
+              aria-label={`Inspect ${p.name} preview fullscreen`}
+            >
+              {flavors.map((f) => (
+                <img
+                  data-f={f.id}
+                  src={`/previews/${p.slug}-${f.id}.svg`}
+                  width="840"
+                  height="462"
+                  alt={`${p.name} themed with SP Night ${f.label}`}
+                  loading={p.slug === first && f.id === flavors[0]!.id ? 'eager' : 'lazy'}
+                />
+              ))}
+              <span class="port__zoom mono" aria-hidden="true">expand ⤢</span>
+            </button>
+            <figcaption class="port__cap">
+              <span class="muted">{previewCaption}</span>
+              <FlavorSwitcher />
+            </figcaption>
           </figure>
+
+          <dialog class="lightbox" data-zoom-dialog={p.slug} aria-label={`${p.name} fullscreen preview`}>
+            <div class="lightbox__bar">
+              <strong class="mono">{p.name}</strong>
+              <FlavorSwitcher />
+              <button type="button" class="btn lightbox__close" data-zoom-close>Close (Esc)</button>
+            </div>
+            <div class="lightbox__body">
+              {flavors.map((f) => (
+                <img
+                  data-f={f.id}
+                  src={`/previews/${p.slug}-${f.id}.svg`}
+                  width="840"
+                  height="462"
+                  alt={`${p.name} themed with SP Night ${f.label}`}
+                  loading="lazy"
+                />
+              ))}
+            </div>
+          </dialog>
 
           <h3>Install</h3>
           {flavors.map((f) => (
@@ -144,6 +176,19 @@ const list =
     <a href="/ports">all ports</a>
     {next ? <a href={`/ports/${next.group}`}>{next.label} →</a> : <span />}
   </nav>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('[data-zoom-open]').forEach((btn) => {
+      const slug = btn.dataset.zoomOpen!;
+      const dlg = document.querySelector<HTMLDialogElement>(`[data-zoom-dialog="${slug}"]`);
+      if (!dlg) return;
+      btn.addEventListener('click', () => dlg.showModal());
+      dlg.querySelector('[data-zoom-close]')?.addEventListener('click', () => dlg.close());
+      dlg.addEventListener('click', (e) => {
+        if (e.target === dlg) dlg.close();
+      });
+    });
+  </script>
 </Base>
 
 <style>
@@ -161,6 +206,7 @@ const list =
 
   .port {
     padding-top: 1.75rem;
+    animation: rise 0.42s var(--sp-ease) both;
   }
 
   .port + .port {
@@ -190,6 +236,122 @@ const list =
     margin: 1.75rem 0 2.5rem;
   }
 
+  .port__stage {
+    appearance: none;
+    display: block;
+    width: 100%;
+    text-align: left;
+    cursor: zoom-in;
+    position: relative;
+    padding: clamp(0.6rem, 2vw, 1.4rem);
+    border-radius: calc(var(--radius) + 4px);
+    background:
+      radial-gradient(
+        ellipse 80% 70% at 50% 0%,
+        color-mix(in oklab, var(--sp-glow) 18%, transparent),
+        transparent 72%
+      ),
+      var(--sp-laje);
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 28%, var(--sp-fiacao));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 8%, transparent),
+      0 26px 64px -32px color-mix(in oklab, var(--sp-glow) 45%, transparent);
+    transition: border-color var(--sp-retint) ease, box-shadow 0.3s ease,
+      background-color var(--sp-retint) ease, transform 0.3s var(--sp-ease);
+  }
+
+  .port__stage:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--sp-glow) 60%, var(--sp-fiacao));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 10%, transparent),
+      0 32px 72px -28px color-mix(in oklab, var(--sp-glow) 60%, transparent);
+  }
+
+  .port__zoom {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    font-size: 0.7rem;
+    padding: 0.25rem 0.62rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-fg-vivo);
+    background: color-mix(in oklab, var(--sp-vao) 85%, transparent);
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 45%, var(--sp-fiacao));
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.22s var(--sp-ease);
+  }
+
+  .port__stage:hover .port__zoom,
+  .port__stage:focus-visible .port__zoom {
+    opacity: 1;
+    transform: none;
+  }
+
+  .lightbox {
+    width: min(94vw, 1080px);
+    max-height: 92svh;
+    padding: 0;
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 45%, var(--sp-fiacao));
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--sp-laje);
+    color: var(--sp-fg);
+    box-shadow:
+      0 32px 90px -20px color-mix(in oklab, var(--sp-vao) 98%, transparent),
+      0 0 80px -30px var(--sp-glow);
+    overflow: hidden;
+  }
+
+  .lightbox::backdrop {
+    background: color-mix(in oklab, var(--sp-vao) 82%, transparent);
+    backdrop-filter: blur(10px);
+  }
+
+  .lightbox[open] {
+    animation: lightbox-in 0.26s var(--sp-ease) both;
+  }
+
+  @keyframes lightbox-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95) translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .lightbox__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 1.1rem;
+    background: var(--sp-concreto);
+    border-bottom: var(--border);
+  }
+
+  .lightbox__close {
+    padding: 0.3rem 0.75rem;
+    font-size: 0.74rem;
+  }
+
+  .lightbox__body {
+    padding: clamp(0.75rem, 2vw, 1.4rem);
+    background: var(--sp-vao);
+  }
+
+  .lightbox__body img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    border: var(--border);
+  }
+
   .port__shot img {
     display: block;
     width: 100%;
@@ -197,11 +359,17 @@ const list =
     border: var(--border);
     border-radius: var(--radius);
     background: var(--sp-vao);
+    box-shadow: 0 20px 50px -24px color-mix(in oklab, var(--sp-vao) 95%, transparent);
   }
 
-  .port__shot figcaption {
+  .port__cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
     font-size: var(--step--1);
-    margin-top: 0.7rem;
+    margin-top: 0.9rem;
   }
 
   .port h3 {

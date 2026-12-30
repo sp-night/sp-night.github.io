@@ -37,7 +37,7 @@ const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;
   type="button"
   data-copy-var={cssVar}
   aria-label={`Copy ${colorKey} hex value`}
-  style={`--i: ${index}`}
+  style={`--i: ${index}; --card-color: var(${cssVar})`}
 >
   <span class="color__swatch" style={`background: var(${cssVar})`}>
     {
@@ -119,8 +119,9 @@ const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;
   }
 
   .color:hover {
-    border-color: var(--sp-fg-muted);
-    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--card-color, var(--sp-fg-muted)) 55%, var(--sp-fiacao));
+    box-shadow: 0 16px 36px -22px color-mix(in oklab, var(--card-color, var(--sp-glow)) 65%, transparent);
+    transform: translateY(-3px);
   }
 
   .color:active {
