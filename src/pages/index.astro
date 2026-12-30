@@ -8,6 +8,7 @@ import GithubIcon from '../components/GithubIcon.astro';
 import Contributors from '../components/Contributors.astro';
 import { flavors, GROUPS, GROUP_IDS, COLOUR_COUNT, org } from '../data/palette';
 import { ports } from '../data/ports';
+import { swatchColors } from '../data/preview';
 import { HOME_PREVIEW, heroLines } from '../data/content';
 import type { FlavorId } from '../data/content';
 
@@ -28,10 +29,15 @@ const pairs = base.list.length * surfaces;
 const bandSize = (id: string) => GROUPS[id]!.keys.length;
 
 const facts = [
-  { n: String(flavors.length), label: 'flavours', sub: 'all dark, by decision' },
-  { n: String(base.list.length), label: 'colours each', sub: 'named after the city' },
-  { n: String(pairs), label: 'contrast pairs', sub: 'measured at build time' },
-  { n: String(ports.length), label: ports.length === 1 ? 'port' : 'ports', sub: 'published, installable today' },
+  { n: String(flavors.length), label: 'flavours', sub: 'all dark, by decision', accent: '--sp-sodio' },
+  { n: String(base.list.length), label: 'colours each', sub: 'named after the city', accent: '--sp-estaiada' },
+  { n: String(pairs), label: 'contrast pairs', sub: 'measured at build time', accent: '--sp-ibira' },
+  {
+    n: String(ports.length),
+    label: ports.length === 1 ? 'port' : 'ports',
+    sub: 'published, installable today',
+    accent: '--sp-marginal',
+  },
 ];
 ---
 
@@ -61,6 +67,9 @@ const facts = [
           <GithubIcon size={16} /> GitHub
         </a>
         <HeroClock />
+        <span class="kbd-hint mono" aria-label="Press 1, 2, or 3 to switch flavours">
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> flavours
+        </span>
       </div>
     </div>
 
@@ -71,7 +80,7 @@ const facts = [
     <ul class="facts" role="list">
       {
         facts.map((f, i) => (
-          <li class="fact reveal" style={`--d: ${i * 80}ms`}>
+          <li class="fact reveal" style={`--d: ${i * 80}ms; --fact-accent: var(${f.accent})`}>
             <span class="fact__n mono" data-count={f.n}>{f.n}</span>
             <span class="fact__label">{f.label}</span>
             <span class="fact__sub muted">{f.sub}</span>
@@ -87,21 +96,34 @@ const facts = [
       <h2>Same city, three ways of looking at it</h2>
       <p>
         The flavours differ in hue and chroma, never in brightness — so nothing gets easier or
-        harder to read when you switch. Try it: the control below retints this entire page.
+        harder to read when you switch. Click any flavour below and watch the entire page shift.
       </p>
       <div class="split__switch"><FlavorSwitcher /></div>
-      <dl class="flavor-list">
+      <div class="flavor-list" role="group" aria-label="Choose a flavour">
         {
           flavors.map((f) => (
-            <div data-flavor-item={f.id}>
-              <dt class="mono">{f.label}</dt>
-              <dd>{f.description}</dd>
-            </div>
+            <button
+              type="button"
+              class="flavor-card"
+              data-flavor-item={f.id}
+              data-pick-flavor={f.id}
+            >
+              <span class="flavor-card__top">
+                <span class="flavor-card__name mono">{f.label}</span>
+                <span class="flavor-card__dots" aria-hidden="true">
+                  {['vao', 'concreto', 'sodio', 'estaiada', 'ibira'].map((k) => (
+                    <i style={`background: ${f.colors[k]?.hex}`} />
+                  ))}
+                </span>
+                <span class="flavor-card__badge mono" aria-hidden="true">active</span>
+              </span>
+              <span class="flavor-card__desc">{f.description}</span>
+            </button>
           ))
         }
-      </dl>
+      </div>
     </div>
-    <TerminalMock preview={HOME_PREVIEW} />
+    <TerminalMock preview={HOME_PREVIEW} interactive />
   </div></section>
 
   <section class="wrap section reveal">
@@ -109,8 +131,7 @@ const facts = [
     <h2>{COLOUR_COUNT} colours, named after the city</h2>
     <p class="lede">
       {bandSize('surfaces')} surfaces, {bandSize('text')} levels of text, {bandSize('accents')} accents
-      and their {bandSize('vivo')} bright pairs — each one carrying the name of the thing in São Paulo it
-      came from.
+      and their {bandSize('vivo')} bright pairs — click any swatch to copy its live hex.
     </p>
 
     <div class="strip">
@@ -120,11 +141,16 @@ const facts = [
             <span class="strip__label mono muted">{GROUPS[g]!.label}</span>
             <div class="strip__row">
               {GROUPS[g]!.keys.map((k, ki) => (
-                <span
+                <button
+                  type="button"
                   class="strip__chip retint-wave"
-                  style={`--i: ${GROUP_IDS.slice(0, gi).reduce((n, id) => n + GROUPS[id]!.keys.length, 0) + ki}; background: var(--sp-${k.replace(/_/g, '-')})`}
-                  title={k}
-                />
+                  data-copy-var={`--sp-${k.replace(/_/g, '-')}`}
+                  aria-label={`Copy ${k} hex value`}
+                  style={`--i: ${GROUP_IDS.slice(0, gi).reduce((n, id) => n + GROUPS[id]!.keys.length, 0) + ki}; --chip: var(--sp-${k.replace(/_/g, '-')})`}
+                  title={`Click to copy ${k}`}
+                >
+                  <span class="strip__key mono">{k}</span>
+                </button>
               ))}
             </div>
           </div>
@@ -132,25 +158,40 @@ const facts = [
       }
     </div>
 
-    <p><a href="/palette">Every colour, with its meaning and contrast →</a></p>
+    <p><a class="btn" href="/palette">Explore all {COLOUR_COUNT} colours &amp; contrast →</a></p>
   </section>
 
   <section class="band"><div class="wrap section reveal">
     <p class="eyebrow">ports</p>
     <h2>Themes you can install today</h2>
     <p class="lede">
-      Each port is a repository of its own, holding finished theme files — plain text, no build
-      step. {
-        ports.map((p, i) => (
-          <>
-            {i > 0 && (i === ports.length - 1 ? ' and ' : ', ')}
-            <a href={p.repo}>{p.name}</a>
-          </>
-        ))
-      } {ports.length === 1 ? 'is' : 'are'} out.
+      Each port is a repository of its own, holding finished theme files for every flavour — plain
+      text, no build step. Pick your tool and install in seconds.
     </p>
-    <p>
-      <a href="/ports">Where each file goes →</a>
+
+    <ul class="home-ports" role="list">
+      {
+        ports.map((p, i) => (
+          <li class="home-port" style={`--d: ${i * 35}ms`}>
+            <a class="home-port__link" href={`/ports/${p.group}#${p.slug}`}>
+              <span class="home-port__top">
+                <span class="home-port__name">{p.name}</span>
+                <span class="home-port__group mono">{p.group}</span>
+              </span>
+              <span class="home-port__strip" aria-hidden="true">
+                {swatchColors(p.preview).map((c, k) => (
+                  <span class="retint-wave" style={`--i: ${i * 2 + k}; background: ${c}`} />
+                ))}
+              </span>
+              <span class="home-port__path mono muted">{p.install}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="home-ports__more">
+      <a class="btn btn--primary" href="/ports">Browse all {ports.length} ports →</a>
     </p>
   </div></section>
 
@@ -202,20 +243,27 @@ const facts = [
     animation: lamp-wash 13s ease-in-out infinite;
   }
 
-  /* The drizzle does not glow — it diffuses. The peak is lit from below. */
+  /* The drizzle diffuses the overhead light; the peak glows calm and deep. */
   :global(html[data-flavor='garoa']) .hero__glow {
-    filter: saturate(0.5) brightness(0.8);
+    filter: saturate(0.6) brightness(0.84);
+    animation-duration: 18s;
+  }
+
+  :global(html[data-flavor='jaragua']) .hero__glow {
+    top: -42vh;
+    opacity: 0.7;
+    animation-duration: 16s;
   }
 
   @keyframes lamp-wash {
     0%,
     100% {
-      opacity: 0.75;
+      opacity: 0.72;
       transform: translateX(-50%) scale(1);
     }
     50% {
       opacity: 1;
-      transform: translateX(-50%) scale(1.06);
+      transform: translateX(-50%) scale(1.07);
     }
   }
 
@@ -247,9 +295,21 @@ const facts = [
     color: var(--sp-glow);
   }
 
-  /* a sodium lamp does not switch on cleanly — it stutters, then holds. */
-  .lamp {
-    animation: lamp-strike 2.4s 0.35s steps(1, end) 1 both;
+  /* Each flavour lights the middle headline line in its own character — scoped
+     to the active flavour so it never overrides palette.ts's display: none. */
+  :global(html[data-flavor='noite']) .lamp [data-f='noite'] {
+    display: inline-block;
+    animation: lamp-strike 2.1s 0.25s steps(1, end) 1 both;
+  }
+
+  :global(html[data-flavor='garoa']) .lamp [data-f='garoa'] {
+    display: inline-block;
+    animation: garoa-clear 1.05s 0.1s var(--sp-ease) 1 both;
+  }
+
+  :global(html[data-flavor='jaragua']) .lamp [data-f='jaragua'] {
+    display: inline-block;
+    animation: summit-lit 1.1s 0.12s var(--sp-ease) 1 both;
   }
 
   @keyframes lamp-strike {
@@ -261,7 +321,7 @@ const facts = [
     15%,
     19% {
       color: var(--sp-glow);
-      text-shadow: 0 0 26px color-mix(in oklab, var(--sp-glow) 55%, transparent);
+      text-shadow: 0 0 28px color-mix(in oklab, var(--sp-glow) 60%, transparent);
     }
     20%,
     27% {
@@ -271,7 +331,7 @@ const facts = [
     28%,
     31% {
       color: var(--sp-glow);
-      text-shadow: 0 0 26px color-mix(in oklab, var(--sp-glow) 55%, transparent);
+      text-shadow: 0 0 28px color-mix(in oklab, var(--sp-glow) 60%, transparent);
     }
     32%,
     36% {
@@ -281,7 +341,33 @@ const facts = [
     37%,
     100% {
       color: var(--sp-glow);
-      text-shadow: 0 0 34px color-mix(in oklab, var(--sp-glow) 40%, transparent);
+      text-shadow: 0 0 36px color-mix(in oklab, var(--sp-glow) 42%, transparent);
+    }
+  }
+
+  @keyframes garoa-clear {
+    from {
+      opacity: 0.25;
+      filter: blur(6px);
+      text-shadow: 0 0 42px color-mix(in oklab, var(--sp-glow) 50%, transparent);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      text-shadow: 0 0 28px color-mix(in oklab, var(--sp-glow) 30%, transparent);
+    }
+  }
+
+  @keyframes summit-lit {
+    from {
+      opacity: 0.2;
+      transform: translateY(5px);
+      text-shadow: none;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      text-shadow: 0 0 34px color-mix(in oklab, var(--sp-glow) 38%, transparent);
     }
   }
 
@@ -297,6 +383,35 @@ const facts = [
     margin-top: 2rem;
   }
 
+  .kbd-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    font-size: 0.72rem;
+    color: var(--sp-fg-muted);
+    margin-left: 0.15rem;
+  }
+
+  .kbd-hint kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding-inline: 0.25rem;
+    font-size: 0.68rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-concreto);
+    border: var(--border);
+    border-radius: var(--r-xs);
+    box-shadow: inset 0 -1px 0 var(--sp-vao);
+  }
+
+  @media (max-width: 48rem) {
+    .kbd-hint {
+      display: none;
+    }
+  }
+
   /* the skyline drifts a little slower than the page scrolls */
   .hero__skyline {
     margin-top: auto;
@@ -306,11 +421,15 @@ const facts = [
 
   @media (prefers-reduced-motion: reduce) {
     .hero__glow,
-    .lamp {
+    .lamp,
+    .lamp [data-f] {
       animation: none;
     }
-    .lamp {
+    .lamp,
+    .lamp [data-f] {
       color: var(--sp-glow);
+      filter: none;
+      transform: none;
     }
     .hero__skyline {
       transform: none;
@@ -328,25 +447,49 @@ const facts = [
   }
 
   .fact {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.15rem;
     padding: var(--pad-card);
     background: var(--sp-laje);
     border: var(--border);
     border-radius: var(--radius);
-    transition: background-color var(--sp-retint) ease, border-color 0.2s ease,
-      transform 0.3s var(--sp-ease);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent);
+    transition: background-color var(--sp-retint) ease, border-color 0.22s ease,
+      transform 0.3s var(--sp-ease), box-shadow 0.3s ease;
+  }
+
+  .fact::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--fact-accent, var(--sp-glow)),
+      color-mix(in oklab, var(--fact-accent, var(--sp-glow)) 20%, transparent)
+    );
+    opacity: 0.78;
+    transition: opacity 0.25s ease;
   }
 
   .fact:hover {
-    transform: translateY(-2px);
-    border-color: var(--sp-fg-muted);
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--fact-accent, var(--sp-glow)) 45%, var(--sp-fiacao));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 9%, transparent),
+      0 14px 32px -20px color-mix(in oklab, var(--fact-accent, var(--sp-glow)) 55%, transparent);
+  }
+
+  .fact:hover::before {
+    opacity: 1;
   }
 
   .fact__n {
     font-size: var(--step-2);
-    color: var(--sp-fg);
+    color: var(--sp-fg-vivo);
     line-height: 1;
   }
 
@@ -372,51 +515,108 @@ const facts = [
   }
 
   .split__switch {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
   }
 
   .flavor-list {
     margin: 0;
     display: grid;
-    gap: 0.5rem;
+    gap: 0.55rem;
   }
 
-  /* The entry for the flavour on screen steps forward; the others wait. */
-  .flavor-list > div {
-    padding: 0.5rem 0.8rem;
-    border-left: 2px solid transparent;
-    border-radius: 0 var(--r-s) var(--r-s) 0;
-    opacity: 0.6;
+  /* Clickable interactive flavour cards — clicking any one shifts the whole site. */
+  .flavor-card {
+    appearance: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    width: 100%;
+    cursor: pointer;
+    display: grid;
+    gap: 0.28rem;
+    padding: 0.75rem 0.95rem;
+    background: color-mix(in oklab, var(--sp-concreto) 45%, transparent);
+    border: var(--border);
+    border-left: 3px solid transparent;
+    border-radius: var(--r-s);
+    opacity: 0.72;
   }
 
-  .flavor-list > div:hover {
-    opacity: 0.85;
+  .flavor-card:hover {
+    opacity: 0.96;
+    border-color: var(--sp-fg-muted);
+    transform: translateX(3px);
   }
 
-  :global(html[data-flavor='noite']) .flavor-list > [data-flavor-item='noite'],
-  :global(html[data-flavor='garoa']) .flavor-list > [data-flavor-item='garoa'],
-  :global(html[data-flavor='jaragua']) .flavor-list > [data-flavor-item='jaragua'] {
+  :global(html[data-flavor='noite']) .flavor-card[data-flavor-item='noite'],
+  :global(html[data-flavor='garoa']) .flavor-card[data-flavor-item='garoa'],
+  :global(html[data-flavor='jaragua']) .flavor-card[data-flavor-item='jaragua'] {
     opacity: 1;
+    border-color: color-mix(in oklab, var(--sp-glow) 35%, var(--sp-fiacao));
     border-left-color: var(--sp-glow);
-    background: color-mix(in oklab, var(--sp-glow) 7%, transparent);
-    transform: translateX(4px);
+    background: color-mix(in oklab, var(--sp-glow) 10%, var(--sp-concreto));
+    box-shadow: 0 12px 28px -20px color-mix(in oklab, var(--sp-glow) 60%, transparent);
+    transform: translateX(5px);
   }
 
-  .flavor-list dt {
+  .flavor-card__top {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .flavor-card__name {
     color: var(--sp-fg);
     font-size: var(--step--1);
+    font-weight: 650;
   }
 
-  .flavor-list dd {
-    margin: 0.15rem 0 0;
+  .flavor-card__dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .flavor-card__dots i {
+    width: 0.85rem;
+    height: 0.34rem;
+    border-radius: var(--r-xs);
+    display: block;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-fg) 10%, transparent);
+  }
+
+  .flavor-card__badge {
+    margin-left: auto;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.1rem 0.48rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-glow);
+    background: color-mix(in oklab, var(--sp-glow) 14%, transparent);
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 40%, transparent);
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.25s ease, transform 0.25s var(--sp-ease);
+  }
+
+  :global(html[data-flavor='noite']) .flavor-card[data-flavor-item='noite'] .flavor-card__badge,
+  :global(html[data-flavor='garoa']) .flavor-card[data-flavor-item='garoa'] .flavor-card__badge,
+  :global(html[data-flavor='jaragua']) .flavor-card[data-flavor-item='jaragua'] .flavor-card__badge {
+    opacity: 1;
+    transform: none;
+  }
+
+  .flavor-card__desc {
     color: var(--sp-fg-dim);
     font-size: var(--step--1);
+    line-height: 1.48;
   }
 
   .strip {
     display: grid;
-    gap: 0.9rem;
-    margin-block: 1.75rem;
+    gap: 1.1rem;
+    margin-block: 1.9rem;
   }
 
   .strip__label {
@@ -427,30 +627,154 @@ const facts = [
 
   .strip__row {
     display: flex;
-    gap: 4px;
-    margin-top: 0.35rem;
+    gap: 5px;
+    margin-top: 0.4rem;
     flex-wrap: wrap;
   }
 
   .strip__chip {
-    height: 2.4rem;
-    flex: 1 1 3rem;
+    appearance: none;
+    border: 0;
+    padding: 0.35rem 0.45rem;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    height: 3.1rem;
+    flex: 1 1 4.4rem;
     border-radius: var(--r-s);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-vao) 40%, transparent);
+    background: var(--chip);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-vao) 35%, transparent);
     transition: background-color var(--sp-retint) ease calc(var(--i, 0) * 20ms),
-      transform 0.25s var(--sp-ease), box-shadow 0.25s ease, opacity 0.25s ease;
+      transform 0.25s var(--sp-ease), box-shadow 0.25s ease, opacity 0.25s ease,
+      flex-grow 0.3s var(--sp-ease);
+  }
+
+  .strip__key {
+    font-size: 0.64rem;
+    line-height: 1;
+    color: var(--sp-fg-vivo);
+    background: color-mix(in oklab, var(--sp-vao) 68%, transparent);
+    padding: 0.14rem 0.34rem;
+    border-radius: var(--r-xs);
+    opacity: 0;
+    transform: translateY(3px);
+    transition: opacity 0.2s ease, transform 0.2s var(--sp-ease);
+    white-space: nowrap;
   }
 
   .strip__row:hover .strip__chip {
-    opacity: 0.55;
+    opacity: 0.62;
   }
 
-  .strip__chip:hover {
-    opacity: 1;
-    transform: translateY(-4px) scaleY(1.12);
+  .strip__chip:hover,
+  .strip__chip:focus-visible {
+    opacity: 1 !important;
+    flex-grow: 1.5;
+    transform: translateY(-4px);
     box-shadow:
-      inset 0 0 0 1px color-mix(in oklab, var(--sp-vao) 40%, transparent),
-      0 8px 22px -8px currentColor;
+      inset 0 0 0 1px color-mix(in oklab, var(--sp-fg) 22%, transparent),
+      0 12px 24px -10px var(--chip);
+  }
+
+  .strip__chip:hover .strip__key,
+  .strip__chip:focus-visible .strip__key,
+  .strip__chip.is-copied .strip__key {
+    opacity: 1;
+    transform: none;
+  }
+
+  .strip__chip.is-copied .strip__key::after {
+    content: ' ✓';
+    color: var(--sp-ibira-vivo);
+  }
+
+  /* ------------------------------------------------ home ports showcase grid */
+
+  .home-ports {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0 1.75rem;
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  }
+
+  .home-port__link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    height: 100%;
+    padding: var(--pad-tight);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent);
+    transition: border-color 0.22s ease, transform 0.25s var(--sp-ease),
+      box-shadow 0.28s ease, background-color var(--sp-retint) ease;
+  }
+
+  .home-port__link:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in oklab, var(--sp-glow) 52%, var(--sp-fiacao));
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 9%, transparent),
+      0 14px 32px -20px color-mix(in oklab, var(--sp-glow) 55%, transparent);
+  }
+
+  .home-port__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .home-port__name {
+    font-weight: 650;
+    font-size: var(--step-0);
+    color: var(--sp-fg);
+  }
+
+  .home-port__group {
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.12rem 0.48rem;
+    border-radius: var(--r-pill);
+    color: var(--sp-fg-dim);
+    background: var(--sp-concreto);
+    border: var(--border);
+  }
+
+  .home-port__strip {
+    display: flex;
+    gap: 3px;
+    height: 8px;
+  }
+
+  .home-port__strip span {
+    flex: 1;
+    border-radius: var(--r-xs);
+    transform-origin: bottom;
+    transition: background-color var(--sp-retint) ease calc(var(--i, 0) * 20ms),
+      transform 0.28s var(--sp-ease);
+  }
+
+  .home-port__link:hover .home-port__strip span {
+    transform: scaleY(1.55);
+  }
+
+  .home-port__path {
+    font-size: 0.69rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home-ports__more {
+    margin: 0;
   }
 
 </style>

@@ -1,58 +1,74 @@
 ---
 /**
  * A synthetic terminal, drawn from a declarative preview and coloured entirely
- * through the role layer. It stands in for a screenshot: it cannot fall out of
- * sync with the palette, and it retints with the flavour switcher.
- *
- * The same shape the port catalogue declares, so this renders a port's preview
- * and the port repository's own SVG from one description. Where a preview
- * prints a hex as *text* — `{r:ui.bg}`, the mockup of a command that reports
- * the colour it is painting with — the value is resolved per flavour into
- * `data-f` spans. The colour of a span is always a custom property, never a
- * resolved hex: a hex in an attribute would freeze the mock to one flavour and
- * plant a literal where tests/no-raw-hex.test.ts would find it.
+ * through the role layer. When `interactive` is set (home page), it includes
+ * clickable session tabs (`theme.lua`, `git diff`, `spn palette`) and
+ * click-to-copy swatches along the bottom bar.
  */
 import type { Preview } from '../data/ports';
 import { isFlavored } from '../data/ports';
 import { previewText, spanColor, swatchColors } from '../data/preview';
-import { flavors } from '../data/palette';
+import { flavors, keyVar, roleVar } from '../data/palette';
 
 interface Props {
   preview: Preview;
   compact?: boolean;
-  /** Thumbnail mode: show only the first N lines, faded out at the bottom. */
   lines?: number;
-  /** For a decorative thumbnail whose card already carries the name and blurb. */
   decorative?: boolean;
+  interactive?: boolean;
 }
 
-const { preview, compact = false, lines, decorative = false } = Astro.props;
+const { preview, compact = false, lines, decorative = false, interactive = false } = Astro.props;
 
 const body = lines ? preview.body.slice(0, lines) : preview.body;
-
 const swatches = swatchColors(preview);
+const swatchKeys = preview.swatches.keys ?? [];
 
-const classes = ['term', compact && 'term--compact', lines && 'term--thumb']
+const classes = ['term', compact && 'term--compact', lines && 'term--thumb', interactive && 'term--live']
   .filter(Boolean)
   .join(' ');
+
+const ACCENT_KEYS = ['brasa', 'sodio', 'taxi', 'ibira', 'estaiada', 'sereno', 'marginal', 'temporal'] as const;
+
+const paletteRows = ACCENT_KEYS.map((k) => ({
+  key: k,
+  padded: k.padEnd(10),
+  color: keyVar(k),
+  aa: `  AA ${flavors[0]!.colors[k]!.contrast.laje.toFixed(1)}:1`,
+  hexes: flavors.map((f) => ({ id: f.id, hex: f.colors[k]!.hex })),
+}));
+
+const estaiadaHexes = flavors.map((f) => ({ id: f.id, text: `"${f.colors.estaiada!.hex}"` }));
+const sodioHexes = flavors.map((f) => ({ id: f.id, text: `"${f.colors.sodio!.hex}"` }));
 ---
 
 <div
   class={classes}
-  role={decorative ? undefined : 'img'}
+  data-term-tabs={interactive ? '' : undefined}
+  role={decorative ? undefined : 'region'}
   aria-hidden={decorative ? 'true' : undefined}
-  aria-label={decorative ? undefined : `A terminal window themed with SP Night, titled ${preview.title}`}
+  aria-label={decorative ? undefined : `Interactive terminal preview themed with SP Night`}
 >
   <div class="term__bar">
     <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="term__title mono">{
-      isFlavored(preview.title)
-        ? flavors.map((f) => <span data-f={f.id}>{previewText(preview.title, f)}</span>)
-        : preview.title
-    }</span>
+    {
+      interactive ? (
+        <div class="term__tabs mono" role="tablist" aria-label="Terminal view">
+          <button type="button" role="tab" aria-selected="true" data-term-tab="lua">theme.lua</button>
+          <button type="button" role="tab" aria-selected="false" data-term-tab="diff">git diff</button>
+          <button type="button" role="tab" aria-selected="false" data-term-tab="palette">spn palette</button>
+        </div>
+      ) : (
+        <span class="term__title mono">{
+          isFlavored(preview.title)
+            ? flavors.map((f) => <span data-f={f.id}>{previewText(preview.title, f)}</span>)
+            : preview.title
+        }</span>
+      )
+    }
   </div>
 
-  <pre class="term__body mono">{body.map((line, i) => (<>{i > 0 && '\n'}{line.map((s) => (
+  <pre class="term__body mono" data-term-panel="lua">{body.map((line, i) => (<>{i > 0 && '\n'}{line.map((s) => (
     <span class={s.b ? 'b' : undefined} style={`color: ${spanColor(s)}`}>{
       isFlavored(s.t)
         ? flavors.map((f) => <span data-f={f.id}>{previewText(s.t, f)}</span>)
@@ -60,43 +76,161 @@ const classes = ['term', compact && 'term--compact', lines && 'term--thumb']
     }</span>
   ))}</>))}<span class="term__cursor" aria-hidden="true"></span></pre>
 
+  {
+    interactive && (
+      <pre class="term__body mono" data-term-panel="diff" hidden><span style={`color: ${roleVar('ui', 'accent')}`}>~/sp-night </span><span style={`color: ${roleVar('git', 'modified')}`}>(main) </span><span style={`color: ${roleVar('ui', 'accent_alt')}`}>❯ </span><span style={`color: ${roleVar('ui', 'fg')}`}>git diff --stat palette.json</span>
+<span style={`color: ${roleVar('ui', 'fg_dim')}`}>@@ -14,7 +14,8 @@ flavour contrast audit</span>
+<span style={`color: ${roleVar('ui', 'fg_dim')}`}>   "laje":     "concrete slab, primary ground",</span>
+<span style={`color: ${roleVar('git', 'removed')}`}>-  "estaiada": "ansi.cyan"  // overlapped with sereno</span>
+<span style={`color: ${roleVar('git', 'added')}`}>+  "estaiada": {estaiadaHexes.map((x) => <span data-f={x.id}>{x.text}</span>)}  // separated ΔE ≥ 0.10</span>
+<span style={`color: ${roleVar('git', 'modified')}`}>~  "sodio":    {sodioHexes.map((x) => <span data-f={x.id}>{x.text}</span>)}  // action &amp; focus</span>
+<span style={`color: ${roleVar('ui', 'fg_dim')}`}>   "brasa":    "MASP red &amp; Paulista brake lights"</span>
+
+<span style={`color: ${roleVar('diagnostic', 'ok')}`}>✓ </span><span style={`color: ${roleVar('ui', 'fg')}`}>diff rule  </span><span style={`color: ${roleVar('ui', 'fg_dim')}`}>added=ibira · modified=taxi · removed=brasa</span><span class="term__cursor" aria-hidden="true"></span></pre>
+    )
+  }
+
+  {
+    interactive && (
+      <div class="term__body term__body--pre mono" data-term-panel="palette" hidden>
+        <span style={`color: ${roleVar('ui', 'accent')}`}>~/sp-night </span>
+        <span style={`color: ${roleVar('ui', 'accent_alt')}`}>❯ </span>
+        <span style={`color: ${roleVar('ui', 'fg')}`}>spn palette --flavor </span>
+        {flavors.map((f) => <span data-f={f.id} style="color: var(--sp-glow)">{f.id}</span>)}
+        {paletteRows.map((row) => (
+          <div class="term__line">
+            <span style={`color: ${row.color}`}>██ </span>
+            <span style={`color: ${roleVar('ui', 'fg')}`}>{row.padded}</span>
+            {row.hexes.map((h) => (
+              <span data-f={h.id} style={`color: ${row.color}`}>{h.hex}</span>
+            ))}
+            <span style={`color: ${roleVar('ui', 'fg_dim')}`}>{row.aa}</span>
+          </div>
+        ))}
+        <span class="term__cursor" aria-hidden="true"></span>
+      </div>
+    )
+  }
+
   <div class="term__strip">
-    <span class="term__strip-label mono">{preview.swatches.label}</span>
-    <div class="term__swatches" aria-hidden="true">
-      {swatches.map((v) => <span style={`background: ${v}`}></span>)}
+    <span class="term__strip-label mono">{preview.swatches.label}{interactive ? ' · click to copy' : ''}</span>
+    <div class="term__swatches">
+      {
+        swatches.map((v, idx) =>
+          interactive && swatchKeys[idx] ? (
+            <button
+              type="button"
+              class="term__swatch"
+              data-copy-var={`--sp-${swatchKeys[idx]!.replace(/_/g, '-')}`}
+              aria-label={`Copy ${swatchKeys[idx]} hex`}
+              title={`Copy ${swatchKeys[idx]}`}
+              style={`background: ${v}`}
+            />
+          ) : (
+            <span class="term__swatch" style={`background: ${v}`} />
+          ),
+        )
+      }
     </div>
   </div>
 </div>
 
+{
+  interactive && (
+    <script>
+      for (const root of document.querySelectorAll<HTMLElement>('[data-term-tabs]')) {
+        const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-term-tab]'));
+        const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-term-panel]'));
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const id = tab.dataset.termTab;
+            tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+            panels.forEach((p) => {
+              const on = p.dataset.termPanel === id;
+              p.hidden = !on;
+              if (on) {
+                p.classList.remove('is-entering');
+                void p.offsetWidth;
+                p.classList.add('is-entering');
+              }
+            });
+          });
+        });
+      }
+    </script>
+  )
+}
+
 <style>
   .term {
+    position: relative;
     background: var(--sp-vao);
-    border: var(--border);
+    border: 1px solid color-mix(in oklab, var(--sp-glow) 24%, var(--sp-fiacao));
     border-radius: var(--radius);
     overflow: hidden;
-    box-shadow: 0 22px 60px -28px color-mix(in oklab, var(--sp-vao) 90%, transparent);
-    transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 8%, transparent),
+      0 26px 70px -28px color-mix(in oklab, var(--sp-vao) 95%, transparent),
+      0 0 64px -26px color-mix(in oklab, var(--sp-glow) 34%, transparent);
+    transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease,
+      box-shadow var(--sp-retint) ease, transform 0.35s var(--sp-ease);
+  }
+
+  .term:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 10%, transparent),
+      0 30px 76px -26px color-mix(in oklab, var(--sp-vao) 95%, transparent),
+      0 0 74px -20px color-mix(in oklab, var(--sp-glow) 45%, transparent);
   }
 
   .term__bar {
     display: flex;
     align-items: center;
     gap: 0.7rem;
-    padding: 0.5rem 0.8rem;
+    padding: 0.48rem 0.8rem;
     background: var(--sp-concreto);
     border-bottom: var(--border);
     transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
   }
 
-  /* The session is live: a block cursor, blinking at the end of the last line. */
+  .term__tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+  }
+
+  .term__tabs button {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sp-fg-muted);
+    font: inherit;
+    font-size: 0.74rem;
+    padding: 0.18rem 0.58rem;
+    border-radius: var(--r-s);
+    cursor: pointer;
+    transition: color 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .term__tabs button:hover {
+    color: var(--sp-fg);
+  }
+
+  .term__tabs button[aria-selected='true'] {
+    color: var(--sp-fg-vivo);
+    background: var(--sp-vao);
+    border-color: color-mix(in oklab, var(--sp-glow) 40%, var(--sp-fiacao));
+  }
+
   .term__cursor {
     display: inline-block;
     width: 0.6em;
     height: 1.1em;
     vertical-align: -0.2em;
     margin-left: 0.1em;
-    background: var(--sp-fg);
-    opacity: 0.85;
+    background: var(--sp-glow);
+    opacity: 0.88;
     animation: cursor-blink 1.1s steps(1, end) infinite;
   }
 
@@ -108,12 +242,6 @@ const classes = ['term', compact && 'term--compact', lines && 'term--thumb']
 
   .term--thumb .term__cursor {
     display: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .term__cursor {
-      animation: none;
-    }
   }
 
   .term__dots {
@@ -148,11 +276,31 @@ const classes = ['term', compact && 'term--compact', lines && 'term--thumb']
   .term__body {
     margin: 0;
     padding: 1rem 1.1rem 1.2rem;
+    min-height: 16.5rem;
     font-size: clamp(0.7rem, 0.62rem + 0.32vw, 0.85rem);
     line-height: 1.7;
     color: var(--sp-fg);
     overflow-x: auto;
     tab-size: 2;
+  }
+
+  .term__line {
+    white-space: pre;
+  }
+
+  .term__body.is-entering {
+    animation: term-in 0.28s var(--sp-ease) both;
+  }
+
+  @keyframes term-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .term__body .b {
@@ -162,9 +310,8 @@ const classes = ['term', compact && 'term--compact', lines && 'term--thumb']
   .term--compact .term__body {
     font-size: 0.72rem;
     line-height: 1.6;
+    min-height: 0;
   }
-
-  /* ------------------------------------------------------------ swatches */
 
   .term__strip {
     padding: 0 1.1rem 1rem;
@@ -183,25 +330,35 @@ const classes = ['term', compact && 'term--compact', lines && 'term--thumb']
     gap: 4px;
   }
 
-  .term__swatches span {
+  .term__swatch {
+    appearance: none;
+    border: 0;
+    padding: 0;
     flex: 1;
-    height: 12px;
+    height: 13px;
     border-radius: var(--r-xs);
-    transition: background-color var(--sp-retint) ease, transform 0.25s var(--sp-ease);
+    cursor: pointer;
+    transition: background-color var(--sp-retint) ease, transform 0.25s var(--sp-ease),
+      box-shadow 0.25s ease;
   }
 
-  .term__swatches span:hover {
-    transform: scaleY(1.5);
+  .term__swatch:hover {
+    transform: scaleY(1.65);
+    box-shadow: 0 4px 14px -2px currentColor;
   }
 
-  /* --------------------------------------------------------- thumbnail */
-
-  /* The strip is the most recognisable part of the mock, so it survives the
-     crop: only the session fades. */
   .term--thumb .term__body {
     overflow: hidden;
+    min-height: 0;
     padding-bottom: 0.4rem;
     -webkit-mask-image: linear-gradient(to bottom, black 68%, transparent);
     mask-image: linear-gradient(to bottom, black 68%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .term__cursor,
+    .term__body.is-entering {
+      animation: none;
+    }
   }
 </style>
