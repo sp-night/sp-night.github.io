@@ -1,46 +1,59 @@
 ---
 import Base from '../layouts/Base.astro';
 import ColorCard from '../components/ColorCard.astro';
-import { COLOUR_COUNT, GROUPS, GROUP_IDS, flavors } from '../data/palette';
+import { COLOUR_COUNT, GROUPS, GROUP_IDS, flavors, keyVar, roleVar } from '../data/palette';
 
 const groupOrder = GROUP_IDS;
 
 /* The surfaces are planes stacked on each other, so they are shown the way
    they are used: one continuous slab, darkest recess to the wiring. */
 const slab = GROUPS.surfaces?.keys ?? [];
-const sandboxSurfaces = ['vao', 'laje', 'concreto', 'vidro'] as const;
+const sandboxSurfaces = ['vao', 'laje', 'concreto', 'vidro', ...(GROUPS.diff?.keys ?? [])];
 const sandboxForegrounds = [
   ...(GROUPS.text?.keys ?? []),
   ...(GROUPS.accents?.keys ?? []),
   ...(GROUPS.vivo?.keys ?? []),
 ];
+
+const interactiveRoles = [
+  { id: 'keyword', role: 'syntax.keyword', key: 'marginal', label: 'keyword', desc: 'Control flow and declarations across every language.' },
+  { id: 'function', role: 'syntax.function', key: 'sereno', label: 'function', desc: 'Function names, methods, and operators.' },
+  { id: 'string', role: 'syntax.string', key: 'ibira', label: 'string', desc: 'Strings, characters, and added diff text.' },
+  { id: 'type', role: 'syntax.type', key: 'temporal', label: 'type', desc: 'Types, interfaces, and namespaces.' },
+  { id: 'number', role: 'syntax.number', key: 'sodio', label: 'number / accent', desc: 'Constants, numbers, and SP Night identity focus.' },
+  { id: 'param', role: 'syntax.parameter', key: 'estaiada', label: 'parameter', desc: 'Function parameters, macros, and escapes.' },
+  { id: 'comment', role: 'syntax.comment', key: 'fg_dim', label: 'comment', desc: 'Comments and punctuation — always full AA contrast.' },
+  { id: 'error', role: 'diagnostic.error', key: 'brasa', label: 'error / removed', desc: 'Diagnostics errors, tags, and removed diff lines.' },
+  { id: 'modified', role: 'git.modified', key: 'taxi', label: 'warning / modified', desc: 'Warnings, attributes, and modified git hunks.' },
+] as const;
 ---
 
 <Base
-  title="Palette"
-  description={`${COLOUR_COUNT} colours across three dark flavours, each named after something in São Paulo — surfaces, text, accents and the terminal bright pairs.`}
+  title="Colors"
+  description={`${COLOUR_COUNT} colors across three dark flavours, each named after something in São Paulo — interactive formats, live roles, and WCAG contrast.`}
 >
-  {/* Hidden SVG colour-vision deficiency matrices (only applied when toggled in the sandbox). */}
+  {/* Color-vision deficiency, only applied when toggled in the sandbox. The matrices are the
+      engine's own (Viénot, Brettel & Mollon 1999, in linear RGB: internal/color/color.go), so
+      what is shown here is what `spn check` measures. */}
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <filter id="cvd-protanopia">
-        <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"></feColorMatrix>
+      <filter id="cvd-protanopia" color-interpolation-filters="linearRGB">
+        <feColorMatrix type="matrix" values="0.11238 0.88762 0 0 0  0.11238 0.88762 0 0 0  0.00401 -0.00401 1 0 0  0 0 0 1 0"></feColorMatrix>
       </filter>
-      <filter id="cvd-deuteranopia">
-        <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.700 0.300 0 0 0  0 0.300 0.700 0 0  0 0 0 1 0"></feColorMatrix>
+      <filter id="cvd-deuteranopia" color-interpolation-filters="linearRGB">
+        <feColorMatrix type="matrix" values="0.29275 0.70725 0 0 0  0.29275 0.70725 0 0 0  -0.02234 0.02234 1 0 0  0 0 0 1 0"></feColorMatrix>
       </filter>
-      <filter id="cvd-tritanopia">
-        <feColorMatrix type="matrix" values="0.950 0.050 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0"></feColorMatrix>
+      <filter id="cvd-tritanopia" color-interpolation-filters="linearRGB">
+        <feColorMatrix type="matrix" values="1 0.14461 -0.14461 0 0  0 0.85653 0.14347 0 0  0 0.85653 0.14347 0 0  0 0 0 1 0"></feColorMatrix>
       </filter>
     </defs>
   </svg>
 
-  <p class="eyebrow">palette</p>
-  <h1>{COLOUR_COUNT} colours, three ways to look at the same city</h1>
+  <p class="eyebrow">colors</p>
+  <h1>{COLOUR_COUNT} colors, three ways to look at the same city</h1>
   <p class="lede">
-    Every flavour is dark by decision, not by omission. They differ in hue and chroma, never in
-    brightness — switch between them with the control in the header and the whole site follows.
-    Click any colour to copy the hex for the flavour you are looking at.
+    Every flavour is dark by decision, not by omission. Pick a flavour, test roles and contrast
+    live, choose your output format, and click any swatch to copy.
   </p>
 
   <section class="flavor-notes" aria-label="Flavours">
@@ -69,14 +82,14 @@ const sandboxForegrounds = [
     }
   </section>
 
-  <!-- Live WCAG contrast + colour-vision deficiency sandbox -->
+  <!-- Live WCAG contrast + color-vision deficiency sandbox -->
   <section class="card sandbox" aria-labelledby="sandbox-title" data-sandbox>
     <div class="sandbox__top">
       <div>
         <p class="eyebrow">live audit</p>
-        <h2 id="sandbox-title">Contrast &amp; colour-vision sandbox</h2>
+        <h2 id="sandbox-title">Contrast &amp; color-vision sandbox</h2>
       </div>
-      <div class="sandbox__cvd mono" role="group" aria-label="Colour-vision simulation">
+      <div class="sandbox__cvd mono" role="group" aria-label="Color-vision simulation">
         <button type="button" aria-pressed="true" data-cvd="none">Normal</button>
         <button type="button" aria-pressed="false" data-cvd="protanopia">Protanopia</button>
         <button type="button" aria-pressed="false" data-cvd="deuteranopia">Deuteranopia</button>
@@ -97,7 +110,7 @@ const sandboxForegrounds = [
                   data-sb-bg={s}
                   aria-pressed={s === 'laje' ? 'true' : 'false'}
                 >
-                  <i style={`background: var(--sp-${s})`} aria-hidden="true" />
+                  <i style={`background: var(--sp-${s.replace(/_/g, '-')})`} aria-hidden="true" />
                   {s}
                 </button>
               ))
@@ -135,26 +148,84 @@ const sandboxForegrounds = [
           </span>
         </div>
         <div class="sandbox__sample">
-          <p class="sandbox__headline">The sodium lamp turns the whole city this colour.</p>
+          <p class="sandbox__headline">The sodium lamp turns the whole city this color.</p>
           <p class="sandbox__code mono">const contrast = measure(fg, surface); // WCAG 2.1 live</p>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- Interactive Role Explorer: click any role to see its live token & color key -->
+  <section class="card roles-play" aria-labelledby="roles-play-title" data-roles-play>
+    <div class="roles-play__top">
+      <div>
+        <p class="eyebrow">where each color goes</p>
+        <h2 id="roles-play-title">Interactive role explorer</h2>
+      </div>
+      <div class="roles-play__chain mono" data-role-chain>
+        <span data-rc-role>syntax.keyword</span>
+        <span aria-hidden="true">→</span>
+        <span data-rc-key style={`color: ${keyVar('marginal')}`}>marginal</span>
+        <span aria-hidden="true">→</span>
+        <strong data-rc-hex>—</strong>
+        <button type="button" class="roles-play__jump mono" data-rc-jump>Find swatch ↓</button>
+      </div>
+    </div>
+
+    <div class="roles-play__grid">
+      <div class="roles-play__chips mono" role="group" aria-label="Pick semantic role">
+        {
+          interactiveRoles.map((r, i) => (
+            <button
+              type="button"
+              class="roles-play__chip"
+              data-role-btn={r.id}
+              data-role-name={r.role}
+              data-role-key={r.key}
+              data-role-desc={r.desc}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+            >
+              <i style={`background: ${keyVar(r.key)}`} aria-hidden="true" />
+              {r.label}
+            </button>
+          ))
+        }
+        <p class="roles-play__desc muted" data-rc-desc>{interactiveRoles[0]!.desc}</p>
+      </div>
+
+      <pre class="roles-play__code mono" data-role-code><span data-tok="comment" style={`color: ${roleVar('syntax', 'comment')}`}>// Click any role chip to inspect its mapping</span>
+<span data-tok="keyword" class="is-hit" style={`color: ${roleVar('syntax', 'keyword')}`}>export async function</span> <span data-tok="function" style={`color: ${roleVar('syntax', 'function')}`}>paintCity</span>(<span data-tok="param" style={`color: ${roleVar('syntax', 'parameter')}`}>flavour</span>: <span data-tok="type" style={`color: ${roleVar('syntax', 'type')}`}>FlavorId</span>) &#123;
+  <span data-tok="keyword" class="is-hit" style={`color: ${roleVar('syntax', 'keyword')}`}>const</span> ratio = <span data-tok="number" style={`color: ${roleVar('syntax', 'number')}`}>4.5</span>;
+  <span data-tok="keyword" class="is-hit" style={`color: ${roleVar('syntax', 'keyword')}`}>return</span> <span data-tok="string" style={`color: ${roleVar('syntax', 'string')}`}>"São Paulo at 3 a.m."</span>;
+<span data-tok="modified" style={`color: ${roleVar('git', 'modified')}`}>~ modified</span> · <span data-tok="error" style={`color: ${roleVar('diagnostic', 'error')}`}>- removed</span> · <span data-tok="string" style={`color: ${roleVar('git', 'added')}`}>+ added</span>
+&#125;</pre>
+    </div>
+  </section>
+
   <div class="palette-scope" data-palette-scope>
 
-  <nav class="palette-filter mono" aria-label="Filter colour groups" data-palette-filter>
-    <button type="button" aria-pressed="true" data-pf="all">All ({COLOUR_COUNT})</button>
-    {
-      groupOrder.map((g) => (
-        <button type="button" aria-pressed="false" data-pf={g}>
-          {GROUPS[g]!.label} ({GROUPS[g]!.keys.length})
-        </button>
-      ))
-    }
-    <button type="button" aria-pressed="false" data-pf="ansi">Terminal ANSI (16)</button>
-  </nav>
+  <div class="palette-bar">
+    <nav class="palette-filter mono" aria-label="Filter color groups" data-palette-filter>
+      <button type="button" aria-pressed="true" data-pf="all">All ({COLOUR_COUNT})</button>
+      {
+        groupOrder.map((g) => (
+          <button type="button" aria-pressed="false" data-pf={g}>
+            {GROUPS[g]!.label} ({GROUPS[g]!.keys.length})
+          </button>
+        ))
+      }
+      <button type="button" aria-pressed="false" data-pf="ansi">Terminal ANSI (16)</button>
+    </nav>
+
+    <div class="format-switch mono" role="group" aria-label="Copy color format" data-format-switch>
+      <span class="format-switch__label muted">copy as</span>
+      <button type="button" aria-pressed="true" data-fmt="hex">HEX</button>
+      <button type="button" aria-pressed="false" data-fmt="rgb">RGB</button>
+      <button type="button" aria-pressed="false" data-fmt="hsl">HSL</button>
+      <button type="button" aria-pressed="false" data-fmt="oklch">OKLCH</button>
+      <button type="button" aria-pressed="false" data-fmt="css">CSS</button>
+    </div>
+  </div>
 
   {
     groupOrder.map((g, gi) => (
@@ -178,7 +249,7 @@ const sandboxForegrounds = [
             ))}
           </div>
         )}
-        <div class="group__grid">
+        <div class="group__grid" style={`--cols: ${GROUPS[g]!.keys.length > 6 ? Math.ceil(GROUPS[g]!.keys.length / 2) : GROUPS[g]!.keys.length}`}>
           {GROUPS[g]!.keys.map((key, ki) => (
             <ColorCard
               colorKey={key}
@@ -196,7 +267,7 @@ const sandboxForegrounds = [
       <p class="muted">
         The sixteen ANSI slots, resolved through the semantic role layer. Note that
         <code>sodio</code> and <code>estaiada</code> deliberately have no ANSI slot — they are
-        identity colours, not terminal colours.
+        identity colors, not terminal colors.
       </p>
     </div>
     <div class="ansi-grid">
@@ -219,25 +290,107 @@ const sandboxForegrounds = [
   </div>
 
   <script>
+    import { formatHex } from '../scripts/copy';
+
     const bar = document.querySelector<HTMLElement>('[data-palette-filter]');
-    if (bar) {
-      const btns = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-pf]'));
-      const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-pg]'));
-      btns.forEach((btn) => {
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-pg]'));
+    const filterBtns = bar ? Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-pf]')) : [];
+
+    const setGroupFilter = (val: string) => {
+      filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pf === val)));
+      sections.forEach((sec) => {
+        const show = val === 'all' || sec.dataset.pg === val;
+        sec.hidden = !show;
+        if (show) {
+          sec.classList.remove('is-pop');
+          void sec.offsetWidth;
+          sec.classList.add('is-pop');
+        }
+      });
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setGroupFilter(btn.dataset.pf!));
+    });
+
+    // Global Copy Format Switcher (HEX / RGB / HSL / OKLCH / CSS)
+    const fmtBar = document.querySelector<HTMLElement>('[data-format-switch]');
+    const colorCards = Array.from(document.querySelectorAll<HTMLElement>('[data-color-key]'));
+    let activeFormat = 'hex';
+
+    const renderFormats = () => {
+      document.documentElement.dataset.colorFormat = activeFormat;
+      const cs = getComputedStyle(document.documentElement);
+      for (const card of colorCards) {
+        const readout = card.querySelector<HTMLElement>('[data-fmt-readout]');
+        const prop = card.dataset.copyVar;
+        if (!readout || !prop) continue;
+        if (activeFormat === 'hex') {
+          readout.hidden = true;
+        } else {
+          const hex = cs.getPropertyValue(prop).trim();
+          readout.textContent = hex ? formatHex(hex, prop, activeFormat) : '';
+          readout.hidden = false;
+        }
+      }
+    };
+
+    if (fmtBar) {
+      const fmtBtns = Array.from(fmtBar.querySelectorAll<HTMLButtonElement>('[data-fmt]'));
+      fmtBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const val = btn.dataset.pf!;
-          btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-          sections.forEach((sec) => {
-            const show = val === 'all' || sec.dataset.pg === val;
-            sec.hidden = !show;
-            if (show) {
-              sec.classList.remove('is-pop');
-              void sec.offsetWidth;
-              sec.classList.add('is-pop');
-            }
-          });
+          activeFormat = btn.dataset.fmt!;
+          fmtBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          renderFormats();
         });
       });
+      document.addEventListener('sp:flavor', () => requestAnimationFrame(renderFormats));
+    }
+
+    // Interactive Role Explorer
+    const rp = document.querySelector<HTMLElement>('[data-roles-play]');
+    if (rp) {
+      const roleBtns = Array.from(rp.querySelectorAll<HTMLButtonElement>('[data-role-btn]'));
+      const tokens = Array.from(rp.querySelectorAll<HTMLElement>('[data-tok]'));
+      const rcRole = rp.querySelector<HTMLElement>('[data-rc-role]')!;
+      const rcKey = rp.querySelector<HTMLElement>('[data-rc-key]')!;
+      const rcHex = rp.querySelector<HTMLElement>('[data-rc-hex]')!;
+      const rcDesc = rp.querySelector<HTMLElement>('[data-rc-desc]')!;
+      const rcJump = rp.querySelector<HTMLButtonElement>('[data-rc-jump]')!;
+      let currentKey = 'marginal';
+
+      const syncRoleHex = () => {
+        const prop = `--sp-${currentKey.replace(/_/g, '-')}`;
+        const hex = getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
+        rcKey.style.color = `var(${prop})`;
+        rcHex.textContent = hex ? formatHex(hex, prop, activeFormat) : '';
+      };
+
+      const selectRole = (btn: HTMLButtonElement) => {
+        const id = btn.dataset.roleBtn!;
+        currentKey = btn.dataset.roleKey!;
+        roleBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        tokens.forEach((t) => t.classList.toggle('is-hit', t.dataset.tok === id));
+        rcRole.textContent = btn.dataset.roleName ?? id;
+        rcKey.textContent = currentKey;
+        rcDesc.textContent = btn.dataset.roleDesc ?? '';
+        syncRoleHex();
+      };
+
+      roleBtns.forEach((b) => b.addEventListener('click', () => selectRole(b)));
+      rcJump.addEventListener('click', () => {
+        setGroupFilter('all');
+        const target = document.querySelector<HTMLElement>(`[data-color-key="${currentKey}"]`);
+        if (!target) return;
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        colorCards.forEach((c) => c.classList.remove('is-spotlight'));
+        target.classList.add('is-spotlight');
+        window.setTimeout(() => target.classList.remove('is-spotlight'), 2000);
+      });
+
+      syncRoleHex();
+      document.addEventListener('sp:flavor', () => requestAnimationFrame(syncRoleHex));
+      fmtBar?.addEventListener('click', () => requestAnimationFrame(syncRoleHex));
     }
 
     // Live contrast + CVD sandbox
@@ -615,11 +768,200 @@ const sandboxForegrounds = [
     transform: scaleX(1.25);
   }
 
+  /* --------------------------------------------------- interactive role explorer */
+
+  .roles-play {
+    margin-block: 0 2.25rem;
+    padding: clamp(1rem, 2.2vw, 1.45rem);
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .roles-play__top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  .roles-play__top .eyebrow {
+    margin-bottom: 0.25rem;
+  }
+
+  .roles-play__top h2 {
+    font-size: var(--step-1);
+    margin: 0;
+  }
+
+  .roles-play__chain {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.74rem;
+    padding: 0.35rem 0.65rem;
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+  }
+
+  .roles-play__jump {
+    appearance: none;
+    font: inherit;
+    font-size: 0.7rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-concreto);
+    border: var(--border);
+    border-radius: var(--r-pill);
+    padding: 0.14rem 0.55rem;
+    margin-left: 0.25rem;
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .roles-play__jump:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-glow);
+  }
+
+  .roles-play__grid {
+    display: grid;
+    gap: 1.1rem;
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  @media (min-width: 56rem) {
+    .roles-play__grid {
+      grid-template-columns: 1.05fr 1fr;
+    }
+  }
+
+  .roles-play__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+  }
+
+  .roles-play__chip {
+    appearance: none;
+    font: inherit;
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.26rem 0.6rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.18s ease, transform 0.18s var(--sp-ease);
+  }
+
+  .roles-play__chip i {
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 50%;
+  }
+
+  .roles-play__chip:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-fg-muted);
+    transform: translateY(-1px);
+  }
+
+  .roles-play__chip[aria-pressed='true'] {
+    color: var(--sp-fg-vivo);
+    border-color: color-mix(in oklab, var(--sp-glow) 65%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 13%, var(--sp-vao));
+  }
+
+  .roles-play__desc {
+    flex-basis: 100%;
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    margin: 0.35rem 0 0;
+  }
+
+  .roles-play__code {
+    margin: 0;
+    padding: 0.95rem 1.05rem;
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--radius);
+    font-size: 0.76rem;
+    line-height: 1.72;
+    overflow-x: auto;
+    color: var(--sp-fg);
+  }
+
+  .roles-play__code [data-tok] {
+    border-radius: 3px;
+    padding: 0.05em 0.15em;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .roles-play__code [data-tok].is-hit {
+    background: color-mix(in oklab, currentColor 18%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, currentColor 55%, transparent);
+  }
+
+  /* --------------------------------------------------- filter + format toolbar */
+
+  .palette-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+    flex-wrap: wrap;
+    margin-block: 0 1.25rem;
+  }
+
   .palette-filter {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
-    margin-block: 0 1.25rem;
+    margin: 0;
+  }
+
+  .format-switch {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+
+  .format-switch__label {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-right: 0.25rem;
+  }
+
+  .format-switch button {
+    appearance: none;
+    font: inherit;
+    font-size: 0.7rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    padding: 0.24rem 0.55rem;
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .format-switch button:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-fg-muted);
+  }
+
+  .format-switch button[aria-pressed='true'] {
+    color: var(--sp-fg-vivo);
+    border-color: color-mix(in oklab, var(--sp-glow) 60%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 15%, var(--sp-vao));
   }
 
   .palette-filter button {
@@ -679,6 +1021,14 @@ const sandboxForegrounds = [
     align-items: start;
   }
 
+  /* With the room for it, a band is one full row (two for the accents), so no
+     card is left alone on a line of its own. */
+  @media (min-width: 90rem) {
+    .group__grid {
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    }
+  }
+
   /* ---------------------------------------------------------------- slab */
 
   .slab {
@@ -732,6 +1082,12 @@ const sandboxForegrounds = [
     display: grid;
     gap: 0.5rem;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  }
+
+  @media (min-width: 90rem) {
+    .ansi-grid {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
   }
 
   .ansi {

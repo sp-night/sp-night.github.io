@@ -3,7 +3,7 @@
  * One page per group of the catalogue, one tab per port inside it.
  *
  * The page used to be per port, and the four terminal pages were the same page:
- * the same sixteen ANSI colours, cursor and selection, written in four file
+ * the same sixteen ANSI colors, cursor and selection, written in four file
  * formats. What differs between ports is where the file goes and how it is
  * switched on, so that is what a tab holds. Which key gets which role is in
  * each port's README, generated from the same catalogue entry — the site does
@@ -24,6 +24,7 @@ import { expand, portsByGroup } from '../../data/ports';
 import { inlineMd } from '../../data/guide';
 import { flavors } from '../../data/palette';
 import { groupLede, previewCaption } from '../../data/content';
+import { portMedia } from '../../data/screenshots';
 
 export const getStaticPaths = (() =>
   portsByGroup.map((g, i) => ({
@@ -109,16 +110,19 @@ const list =
               data-zoom-open={p.slug}
               aria-label={`Inspect ${p.name} preview fullscreen`}
             >
-              {flavors.map((f) => (
-                <img
-                  data-f={f.id}
-                  src={`/previews/${p.slug}-${f.id}.svg`}
-                  width="840"
-                  height="462"
-                  alt={`${p.name} themed with SP Night ${f.label}`}
-                  loading={p.slug === first && f.id === flavors[0]!.id ? 'eager' : 'lazy'}
-                />
-              ))}
+              {flavors.map((f) => {
+                const media = portMedia(p.slug, f.id);
+                return (
+                  <img
+                    data-f={f.id}
+                    src={media.src}
+                    width="840"
+                    height="462"
+                    alt={`${p.name} themed with SP Night ${f.displayName}`}
+                    loading={p.slug === first && f.id === flavors[0]!.id ? 'eager' : 'lazy'}
+                  />
+                );
+              })}
               <span class="port__zoom mono" aria-hidden="true">expand ⤢</span>
             </button>
             <figcaption class="port__cap">
@@ -134,16 +138,19 @@ const list =
               <button type="button" class="btn lightbox__close" data-zoom-close>Close (Esc)</button>
             </div>
             <div class="lightbox__body">
-              {flavors.map((f) => (
-                <img
-                  data-f={f.id}
-                  src={`/previews/${p.slug}-${f.id}.svg`}
-                  width="840"
-                  height="462"
-                  alt={`${p.name} themed with SP Night ${f.label}`}
-                  loading="lazy"
-                />
-              ))}
+              {flavors.map((f) => {
+                const media = portMedia(p.slug, f.id);
+                return (
+                  <img
+                    data-f={f.id}
+                    src={media.src}
+                    width="840"
+                    height="462"
+                    alt={`${p.name} themed with SP Night ${f.displayName}`}
+                    loading="lazy"
+                  />
+                );
+              })}
             </div>
           </dialog>
 
@@ -182,7 +189,10 @@ const list =
       const slug = btn.dataset.zoomOpen!;
       const dlg = document.querySelector<HTMLDialogElement>(`[data-zoom-dialog="${slug}"]`);
       if (!dlg) return;
-      btn.addEventListener('click', () => dlg.showModal());
+      btn.addEventListener('click', () => {
+        dlg.showModal();
+        document.dispatchEvent(new CustomEvent('sp:layout'));
+      });
       dlg.querySelector('[data-zoom-close]')?.addEventListener('click', () => dlg.close());
       dlg.addEventListener('click', (e) => {
         if (e.target === dlg) dlg.close();
@@ -290,7 +300,7 @@ const list =
   }
 
   .lightbox {
-    width: min(94vw, 1080px);
+    width: min(96vw, 1280px);
     max-height: 92svh;
     padding: 0;
     border: 1px solid color-mix(in oklab, var(--sp-glow) 45%, var(--sp-fiacao));

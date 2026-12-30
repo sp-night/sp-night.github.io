@@ -5,18 +5,18 @@ import data from '../data/contributors.json';
 import { ports } from '../data/ports';
 
 const { contributors } = data;
-import { flavors, keyVar, org } from '../data/palette';
+import { flavors, GROUPS, keyVar, org } from '../data/palette';
 
 const steps = [
   {
     n: '1',
-    title: 'Start from the spec, not from a colour picker',
-    body: `The colour decisions are already made. Open the spec and find what your app is asking for: a terminal wants the sixteen ansi roles, an editor wants the syntax group, a status bar mostly wants ui. Building a port is deciding which of your app's keys means which role — nothing more.`,
+    title: 'Start from the spec, not from a color picker',
+    body: `The color decisions are already made. Open the spec and find what your app is asking for: a terminal wants the sixteen ansi roles, an editor wants the syntax group, a status bar mostly wants ui. Building a port is deciding which of your app's keys means which role — nothing more.`,
   },
   {
     n: '2',
-    title: 'Map keys to roles, never to colours',
-    body: `This is the one rule that matters. Your app's "cursor colour" is ui.cursor, not sodio. A mapping that names a palette colour directly breaks the moment a flavour is added or a colour is retuned, and it silently disagrees with every other port.`,
+    title: 'Map keys to roles, never to colors',
+    body: `This is the one rule that matters. Your app's "cursor color" is ui.cursor, not sodio. A mapping that names a palette color directly breaks the moment a flavour is added or a color is retuned, and it silently disagrees with every other port.`,
   },
   {
     n: '3',
@@ -62,7 +62,7 @@ const example = [
       <ul class="doc__toc" role="list" data-toc>
         <li><a href="#how">Adding a port</a></li>
         <li><a href="#example">What a mapping looks like</a></li>
-        <li><a href="#reporting">Reporting a colour problem</a></li>
+        <li><a href="#reporting">Reporting a color problem</a></li>
         <li><a href="#contributors">Who has built it</a></li>
         <li><a href="#where">Where the pieces live</a></li>
       </ul>
@@ -71,7 +71,7 @@ const example = [
     <div class="doc__box doc__box--lit">
       <h2>the palette, as data</h2>
       <p>
-        The colours and the role layer are published as plain JSON, versioned with this site. They
+        The colors and the role layer are published as plain JSON, versioned with this site. They
         are the contract: anything that reads them produces a theme that agrees with every other
         port.
       </p>
@@ -104,7 +104,7 @@ const example = [
     </ol>
   </section>
 
-  <section aria-labelledby="example">
+  <section class="duo" aria-labelledby="example">
     <h2 id="example">What a mapping looks like</h2>
     <p>
       Here is the whole idea in four lines, taken from the Ghostty port. On the left, the decision
@@ -121,13 +121,7 @@ const example = [
         <span class="side__label mono muted">resolved · one file per flavour</span>
         {
           flavors.map((f) => (
-            <pre class="mono block" data-f={f.id}><code>{example.map((e, i) => (
-              <>
-                {i > 0 && '\n'}
-                {e.key.padEnd(14)}
-                <span style={`color: ${keyVar(e.palette)}`}>{f.colors[e.palette]!.hex}</span>
-              </>
-            ))}</code></pre>
+            <pre class="mono block" data-f={f.id}><code>{example.map((e, i) => (<>{i > 0 && '\n'}{e.key.padEnd(14)}<span style={`color: ${keyVar(GROUPS.surfaces?.keys.includes(e.palette) ? 'fg' : e.palette)}`}>{f.colors[e.palette]!.hex}</span></>))}</code></pre>
           ))
         }
       </div>
@@ -139,11 +133,11 @@ const example = [
     </p>
   </section>
 
-  <section aria-labelledby="reporting">
-    <h2 id="reporting">Reporting a colour problem</h2>
+  <section class="duo" aria-labelledby="reporting">
+    <h2 id="reporting">Reporting a color problem</h2>
     <p>
       A contrast bug is the most valuable issue you can file, and the easiest to act on. Include the
-      two colours, where they meet, and the ratio if you measured it — for example: “<code
+      two colors, where they meet, and the ratio if you measured it — for example: “<code
         class="mono">fg_muted</code> on <code class="mono">vidro</code> in the eza header row,
       3.02:1, unreadable on my monitor.”
     </p>
@@ -153,13 +147,13 @@ const example = [
     </p>
 
     <div class="actions">
-      <a class="btn btn--primary" href={org.colourProblem}>Report a colour problem ↗</a>
+      <a class="btn btn--primary" href={org.colorProblem}>Report a color problem ↗</a>
       <a class="btn" href={org.portProposal}>Propose a port ↗</a>
       <a class="btn btn--ghost" href={org.contributing}>CONTRIBUTING.md ↗</a>
     </div>
   </section>
 
-  <section aria-labelledby="contributors">
+  <section class="duo" aria-labelledby="contributors">
     <h2 id="contributors">Who has built it</h2>
     <p>
       {contributors.length === 1 ? 'One person has' : `${contributors.length} people have`} committed
@@ -289,6 +283,51 @@ const example = [
     overflow-x: auto;
     white-space: pre;
   }
+
+  /* Room enough: the steps become cards, three and then two, and a section that
+     pairs words with something to look at puts them side by side. */
+  @media (min-width: 80rem) {
+    .steps {
+      max-width: none;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .steps li {
+      grid-column: span 2;
+      padding: var(--pad-card);
+      background: var(--sp-laje);
+      border: var(--border);
+      border-radius: var(--radius);
+    }
+
+    .steps li:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+
+    .duo {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      column-gap: clamp(2rem, 4vw, 4.5rem);
+      align-items: start;
+    }
+
+    .duo > * {
+      grid-column: 1;
+    }
+
+    .duo > h2 {
+      grid-column: 1 / -1;
+    }
+
+    .duo > .side-by-side,
+    .duo > h2 + p + p,
+    .duo > :global(.contributors) {
+      grid-column: 2;
+      grid-row: 2 / span 2;
+      margin-block: 0;
+    }
+  }
+
   /* ------------------------------------------------------------ actions */
 
   .actions {
@@ -302,7 +341,8 @@ const example = [
 
   /* The only section that is a grid rather than prose — the measure would put
      it in one column. */
-  section:has(.repos) {
+  section:has(.repos),
+  .repos {
     max-width: none;
   }
 

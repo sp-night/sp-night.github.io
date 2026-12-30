@@ -1,5 +1,5 @@
 /*
- * Site chrome. Every colour comes from a --sp-* custom property emitted per
+ * Site chrome. Every color comes from a --sp-* custom property emitted per
  * flavour by src/data/palette.ts — there are no hex literals in this file.
  */
 
@@ -15,12 +15,14 @@
   --step-2: clamp(1.7rem, 1.4rem + 1.2vw, 2.3rem);
   --step-3: clamp(2.4rem, 1.8rem + 2.6vw, 4rem);
 
-  --gutter: clamp(1rem, 0.6rem + 2vw, 2.5rem);
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 5rem);
   /* 52ch, not 68: Bricolage's zero — the glyph `ch` measures — is wide for the
      face, so 68ch let the home lede run to 84 characters a line. 52ch lands
      around 70, which is where reading stops being work. */
   --measure: 52ch;
-  --wide: 1180px;
+  /* One width for the header, the hero, every section and the footer. Running
+     text keeps --measure; the room goes to grids, which gain columns. */
+  --wide: 1760px;
   /* Four radii, not nine: a hairline for chips and bars, small for controls,
      medium for anything that holds content, and the pill. */
   --r-xs: 3px;
@@ -42,7 +44,7 @@
 
   --border: 1px solid var(--sp-fiacao);
 
-  /* Motion tokens. `--sp-retint` is how long a colour takes to follow the
+  /* Motion tokens. `--sp-retint` is how long a color takes to follow the
      flavour switcher; it collapses to 0 while a view-transition wipe is
      running, so the wipe reveals the finished page instead of one still
      fading. `--sp-scene` does the same for the skyline scene crossfade. */
@@ -50,16 +52,16 @@
   --sp-retint: 0.5s;
   --sp-scene: 0.55s;
 
-  /* Two jobs, two colours, on every page:
+  /* Two jobs, two colors, on every page:
      - sodio is ACTION — the primary button, the focus ring. Nothing else.
      - --sp-glow is STATE — "you are here": the current nav item, the checked
        filter, the section being read, the flavour on screen. It is the
-       scene's own colour: sodium in noite, the drizzle's blue-grey in garoa,
+       scene's own color: sodium in noite, the drizzle's blue-grey in garoa,
        the forest green on the peak. The hero's lit line is the same idea.
-     Labels, numbers and ornaments are text colours. When everything was
+     Labels, numbers and ornaments are text colors. When everything was
      orange, nothing was. */
   /* The default only: each flavour's value comes from sceneAccent in
-     content.ts, emitted with its colours by flavorStylesheet(). */
+     content.ts, emitted with its colors by flavorStylesheet(). */
   --sp-glow: var(--sp-sodio);
 }
 
@@ -286,15 +288,26 @@ hr {
   z-index: 1;
 }
 
-/* Smooth staggered opening entrance on every inner page */
+/* Snappy opening entrance on every inner page — stays readable immediately (no blank flash) */
 .page-body > .eyebrow {
-  animation: rise 0.55s 0ms var(--sp-ease) both;
+  animation: rise-soft 0.28s 0ms var(--sp-ease) both;
 }
 .page-body > h1 {
-  animation: rise 0.65s 60ms var(--sp-ease) both;
+  animation: rise-soft 0.32s 0ms var(--sp-ease) both;
 }
 .page-body > .lede {
-  animation: rise 0.65s 120ms var(--sp-ease) both;
+  animation: rise-soft 0.35s 40ms var(--sp-ease) both;
+}
+
+@keyframes rise-soft {
+  from {
+    opacity: 0.55;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Cursor spotlight sheen shared by interactive cards */
@@ -584,13 +597,18 @@ html[data-flavor='jaragua'] .page-atmo::after {
   transform: scale(0.96);
 }
 
-.flavors button[aria-checked='true'] {
+/* Before JS measures the sliding pill, match the active button against
+   html[data-flavor] directly so saved/URL flavours never flash noite first. */
+html[data-flavor='noite'] .flavors:not(.is-ready) button[data-flavor-btn='noite'],
+html[data-flavor='garoa'] .flavors:not(.is-ready) button[data-flavor-btn='garoa'],
+html[data-flavor='jaragua'] .flavors:not(.is-ready) button[data-flavor-btn='jaragua'] {
   background: var(--sp-vidro);
   color: var(--sp-fg);
 }
 
 .flavors.is-ready button[aria-checked='true'] {
   background: transparent;
+  color: var(--sp-fg);
 }
 
 .flavors .flavor-id {
@@ -897,7 +915,7 @@ html[data-flavor='jaragua'] .page-atmo::after {
    `:target` marks the chosen one. The container carries data-tabs; until a tab
    is chosen the first reads as current. The page that uses it generates the
    rules that show one panel per tab. Pills like the filter on /ports, and the
-   "you are here" colour is glow, never sodium. */
+   "you are here" color is glow, never sodium. */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1046,8 +1064,8 @@ html.is-swapping::view-transition-new(root) {
   }
 }
 
-/* Colour chips that should follow the switcher in a wave rather than all at
-   once: stagger with `style="--i: n"`. Only the colour is delayed — hovers
+/* Color chips that should follow the switcher in a wave rather than all at
+   once: stagger with `style="--i: n"`. Only the color is delayed — hovers
    stay immediate. */
 .retint-wave {
   transition: background-color var(--sp-retint) ease calc(var(--i, 0) * 20ms);
@@ -1106,11 +1124,10 @@ html.is-swapping::view-transition-new(root) {
 }
 
 @media (min-width: 62rem) {
-  /* The text column stops at 40rem — paragraphs keep the measure inside it,
-     tables and card grids get the rest — and the index sits at the far edge. */
+  /* Paragraphs keep the measure inside the text column; tables, card grids and
+     paired blocks use all of it. The index sits at the far edge. */
   .doc {
-    grid-template-columns: minmax(0, 40rem) 15.5rem;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) clamp(15.5rem, 18vw, 20rem);
   }
 
   .doc__aside {

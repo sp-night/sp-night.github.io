@@ -24,7 +24,7 @@ const inkFor = (flavor: string, hex: string) => {
 };
 
 /* Surfaces measured against surfaces say nothing, so the contrast bars are
-   for the colours that are read: text, accents and their bright pairs. */
+   for the colors that are read: text, accents and their bright pairs. */
 const SURFACES = ['vao', 'laje', 'concreto'] as const;
 const showBars = sample.group !== 'surfaces' && sample.group !== 'diff';
 /* A ratio of 16:1 fills the bar — fg_vivo on vao sits just above it. */
@@ -35,8 +35,9 @@ const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;
 <button
   class="color"
   type="button"
+  data-color-key={colorKey}
   data-copy-var={cssVar}
-  aria-label={`Copy ${colorKey} hex value`}
+  aria-label={`Copy ${colorKey} color value`}
   style={`--i: ${index}; --card-color: var(${cssVar})`}
 >
   <span class="color__swatch" style={`background: var(${cssVar})`}>
@@ -52,6 +53,9 @@ const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;
 
   <span class="color__body">
     <span class="color__meaning">{sample.meaning.en}</span>
+
+    {/* Active copy format readout when RGB / HSL / OKLCH / CSS var is selected. */}
+    <span class="color__fmt mono" data-fmt-readout hidden></span>
 
     {/* All three flavours' values, side by side; the one on screen is lit. */}
     <span class="color__hexes mono">
@@ -139,7 +143,7 @@ const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;
     height: 5.5rem;
     padding: 0.6rem 0.8rem;
     box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--sp-vao) 35%, transparent);
-    /* The colour follows the switcher in a wave down the page, one card after
+    /* The color follows the switcher in a wave down the page, one card after
        the next; the hover stays immediate. */
     transition: background-color var(--sp-retint) ease calc(var(--i, 0) * 22ms),
       height 0.3s var(--sp-ease);
@@ -177,6 +181,24 @@ const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;
 
   .color.is-copied {
     border-color: color-mix(in oklab, var(--sp-ibira) 60%, var(--sp-fiacao));
+  }
+
+  .color.is-spotlight {
+    border-color: color-mix(in oklab, var(--card-color, var(--sp-glow)) 85%, var(--sp-fiacao));
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--card-color, var(--sp-glow)) 45%, transparent),
+      0 20px 44px -18px color-mix(in oklab, var(--card-color, var(--sp-glow)) 75%, transparent);
+    transform: translateY(-4px);
+  }
+
+  .color__fmt {
+    font-size: 0.72rem;
+    color: var(--sp-fg-vivo);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    padding: 0.2rem 0.48rem;
+    overflow-wrap: anywhere;
   }
 
   .color.is-copied .color__swatch {
