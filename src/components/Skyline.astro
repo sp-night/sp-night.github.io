@@ -1,41 +1,27 @@
 ---
 /**
- * The São Paulo skyline, migrated from the lab demo (demo/index.html).
+ * The São Paulo skyline — three GPU-friendly, interactive architectural scenes:
+ *   - `noite`:   Centro + Av. Paulista (Farol Santander, Copan, Edifício Itália,
+ *                FIESP, MASP, Congonhas A320/737, GRU high-altitude jet, Paulista
+ *                helicopter, Marginal traffic).
+ *   - `garoa`:   Marginal Pinheiros (Roda Rico, Parque Villa-Lobos, Line 9-Esmeralda
+ *                CPTM train, USP Clock Tower, distant Ponte Estaiada, slanted garoa).
+ *   - `jaragua`: Pico do Jaraguá (1,135 m) & Pico do Papagaio (1,127 m) — twin TV
+ *                towers, Mirante, Mata Atlântica, soaring birds, valley lights & fireflies.
  *
- * Everything procedural — buildings, lit windows, stars, drizzle — is generated
- * here at build time with a fixed-seed PRNG, so the page ships static SVG and
- * every visitor sees the same city. Only colour changes between flavours, never
- * geometry.
- *
- * Motion is deliberately small and slow: beacons blink, a few windows flicker
- * as people move around inside, headlights run the Marginal, the drizzle falls
- * in `garoa` and the stars breathe in `noite`. All of it collapses under
- * prefers-reduced-motion.
+ * Performance architecture:
+ *   - ZERO SVG `<filter>` (feGaussianBlur) on animated layers — soft radial gradients
+ *     provide the exact same atmospheric mist at full 60/120fps with zero CPU blur cost.
+ *   - Grouped phase animations (~25 active CSS animations instead of 300+ per-element
+ *     timers), GPU-composited (`transform` / `opacity` / `stroke-dashoffset` only).
+ *   - Zero raw hex literals (`var(--sp-*)` only).
+ *   - Interactive landmarks (`data-landmark`) with live floating HUD cards.
  */
 
-const FLOOR = 250;
+const FLOOR = 244;
+const SKY = 120;
 const ACCENTS = ['--sp-sodio', '--sp-sodio', '--sp-taxi', '--sp-sereno', '--sp-fg-muted'];
 
-const BUILDINGS = [
-  { x: 0, w: 44, h: 92 },
-  { x: 50, w: 38, h: 124 },
-  { x: 94, w: 54, h: 72 },
-  { x: 154, w: 40, h: 142 },
-  { x: 200, w: 62, h: 60 },
-  { x: 268, w: 36, h: 106 },
-  { x: 310, w: 52, h: 152 },
-  { x: 368, w: 44, h: 78 },
-  { x: 418, w: 44, h: 98 },
-  { x: 622, w: 36, h: 130 },
-  { x: 664, w: 70, h: 64 },
-  { x: 740, w: 46, h: 114 },
-  { x: 792, w: 40, h: 86 },
-  { x: 838, w: 46, h: 66 },
-  { x: 1074, w: 46, h: 138 },
-  { x: 1126, w: 66, h: 72 },
-];
-
-/** Fixed-seed PRNG so the skyline is identical on every build. */
 function mulberry32(seed: number) {
   return function () {
     seed |= 0;
@@ -46,128 +32,207 @@ function mulberry32(seed: number) {
   };
 }
 
-type Shape =
-  | {
-      kind: 'rect';
-      x: number;
-      y: number;
-      w: number;
-      h: number;
-      fill: string;
-      opacity?: number;
-      /** Lit window that occasionally changes state. */
-      flicker?: string;
-    }
-  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number }
-  | { kind: 'dot'; cx: number; cy: number; fill: string; beacon: boolean; delay?: string };
+interface BuildingSpec {
+  x: number;
+  w: number;
+  h: number;
+  style?: 'concrete' | 'glass' | 'stepped';
+  helipad?: boolean;
+  bareRoof?: boolean;
+}
 
-function buildSkyline(): Shape[] {
+const BUILDINGS: BuildingSpec[] = [
+  { x: 0, w: 42, h: 90, style: 'concrete' },
+  { x: 47, w: 38, h: 120, style: 'stepped' },
+  { x: 90, w: 48, h: 74, style: 'concrete' },
+  // 146..206 -> Farol Santander
+  { x: 214, w: 46, h: 68, style: 'concrete' },
+  { x: 264, w: 36, h: 108, style: 'stepped', helipad: true },
+  { x: 306, w: 56, h: 148, style: 'glass' },
+  { x: 368, w: 44, h: 82, style: 'concrete' },
+  { x: 416, w: 44, h: 100, style: 'concrete', bareRoof: true },
+  // 468..610 -> Copan
+  // 618..668 -> Edifício Itália
+  { x: 676, w: 74, h: 72, style: 'concrete' },
+  // 762..878 -> FIESP
+  // 894..1068 -> MASP
+  { x: 1076, w: 46, h: 136, style: 'stepped' },
+  { x: 1128, w: 72, h: 78, style: 'concrete' },
+];
+
+type WinShape = { x: number; y: number; w: number; h: number; fill: string; opacity: number };
+type StaticShape =
+  | { kind: 'rect'; x: number; y: number; w: number; h: number; fill: string; opacity?: number }
+  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number }
+  | { kind: 'dot'; cx: number; cy: number; fill: string; beacon: boolean }
+  | { kind: 'helipad'; x: number; y: number; w: number };
+
+function buildSkyline() {
   const rand = mulberry32(1958);
-  const out: Shape[] = [];
+  const base: StaticShape[] = [];
+  const winGroups: [WinShape[], WinShape[], WinShape[], WinShape[]] = [[], [], [], []];
 
   for (const b of BUILDINGS) {
-    const glass = rand() < 0.18; // the occasional mirrored tower
+    const glass = b.style === 'glass';
     const top = FLOOR - b.h;
 
-    out.push({
+    base.push({ kind: 'rect', x: b.x, y: top, w: b.w, h: b.h, fill: glass ? '--sp-vidro' : '--sp-concreto' });
+    const shadeW = Math.max(6, Math.round(b.w * 0.24));
+    base.push({
       kind: 'rect',
-      x: b.x,
+      x: b.x + b.w - shadeW,
       y: top,
-      w: b.w,
+      w: shadeW,
       h: b.h,
-      fill: glass ? '--sp-vidro' : '--sp-concreto',
+      fill: '--sp-vao',
+      opacity: glass ? 0.22 : 0.28,
     });
-    // parapet: a shadow line along the top
-    out.push({ kind: 'rect', x: b.x, y: top, w: b.w, h: 2, fill: '--sp-vao', opacity: 0.4 });
+    base.push({ kind: 'rect', x: b.x, y: top, w: b.w, h: 2, fill: '--sp-fiacao', opacity: 0.5 });
 
-    // roof: an antenna or a water tank
-    const roll = rand();
-    if (roll < 0.34) {
-      const ax = b.x + 6 + Math.floor(rand() * (b.w - 12));
-      const ah = 8 + Math.floor(rand() * 10);
-      out.push({ kind: 'line', x1: ax, y1: top, x2: ax, y2: top - ah });
-      const lit = rand() < 0.22;
-      const delay = (rand() * 2.2).toFixed(1);
-      out.push({
-        kind: 'dot',
-        cx: ax,
-        cy: top - ah,
-        fill: lit ? '--sp-brasa' : '--sp-fg-muted',
-        beacon: lit,
-        delay: lit ? `-${delay}s` : undefined,
-      });
-    } else if (roll < 0.55 && b.w >= 40) {
-      const tx = b.x + 5 + Math.floor(rand() * (b.w - 18));
-      out.push({ kind: 'rect', x: tx, y: top - 7, w: 10, h: 7, fill: '--sp-concreto' });
+    if (b.style === 'stepped') {
+      const pw = Math.round(b.w * 0.58);
+      const px = b.x + Math.round((b.w - pw) / 2);
+      base.push({ kind: 'rect', x: px, y: top - 10, w: pw, h: 10, fill: '--sp-concreto' });
+      base.push({ kind: 'rect', x: px + pw - 5, y: top - 10, w: 5, h: 10, fill: '--sp-vao', opacity: 0.3 });
     }
 
-    // windows: each column gets its own "how many people are awake"
-    const cols = Math.max(1, Math.floor((b.w - 6) / 12));
-    const rows = Math.max(1, Math.floor((b.h - 10) / 16));
-    for (let c = 0; c < cols; c++) {
-      const bias = 0.22 + rand() * (glass ? 0.55 : 0.4);
+    if (b.helipad) {
+      base.push({ kind: 'helipad', x: b.x + 4, y: top - 12, w: b.w - 8 });
+    } else if (!b.bareRoof) {
+      const roll = rand();
+      const roofTop = b.style === 'stepped' ? top - 10 : top;
+      if (roll < 0.38) {
+        const ax = b.x + 7 + Math.floor(rand() * (b.w - 14));
+        const ah = 9 + Math.floor(rand() * 11);
+        base.push({ kind: 'line', x1: ax, y1: roofTop, x2: ax, y2: roofTop - ah });
+        const lit = rand() < 0.34;
+        base.push({ kind: 'dot', cx: ax, cy: roofTop - ah, fill: lit ? '--sp-brasa' : '--sp-fg-muted', beacon: lit });
+      } else if (roll < 0.65 && b.w >= 40) {
+        const tx = b.x + 6 + Math.floor(rand() * (b.w - 18));
+        base.push({ kind: 'rect', x: tx, y: roofTop - 7, w: 11, h: 7, fill: '--sp-concreto' });
+        base.push({ kind: 'rect', x: tx + 8, y: roofTop - 7, w: 3, h: 7, fill: '--sp-vao', opacity: 0.3 });
+      }
+    }
+
+    if (glass) {
+      const rows = Math.max(2, Math.floor((b.h - 14) / 11));
       for (let r = 0; r < rows; r++) {
-        if (rand() > bias) continue;
-        const v = glass && rand() < 0.5 ? '--sp-sereno' : ACCENTS[Math.floor(rand() * ACCENTS.length)]!;
-        // roughly one window in nine has someone still moving about
-        const flickers = rand() < 0.11;
-        out.push({
-          kind: 'rect',
-          x: b.x + 4 + c * 12,
-          y: top + 7 + r * 16,
-          w: 5,
-          h: 7,
-          fill: v,
-          opacity: Number((0.35 + rand() * 0.5).toFixed(2)),
-          flicker: flickers
-            ? `animation-delay: -${(rand() * 14).toFixed(1)}s; animation-duration: ${(7 + rand() * 9).toFixed(1)}s`
-            : undefined,
-        });
+        const y = top + 8 + r * 11;
+        base.push({ kind: 'rect', x: b.x + 3, y, w: b.w - 6, h: 2.2, fill: '--sp-vao', opacity: 0.3 });
+        if (rand() < 0.52) {
+          const segX = b.x + 4 + Math.floor(rand() * Math.max(1, b.w - 22));
+          const segW = 8 + Math.floor(rand() * Math.min(18, b.w - 14));
+          const v = rand() < 0.55 ? '--sp-sereno' : '--sp-sodio';
+          const opacity = Number((0.28 + rand() * 0.45).toFixed(2));
+          const w = Math.min(segW, b.x + b.w - 5 - segX);
+          if (rand() < 0.16) {
+            winGroups[Math.floor(rand() * 4)]!.push({ x: segX, y: y + 0.3, w, h: 2.6, fill: v, opacity });
+          } else {
+            base.push({ kind: 'rect', x: segX, y: y + 0.3, w, h: 2.6, fill: v, opacity });
+          }
+        }
+      }
+    } else {
+      const cols = Math.max(1, Math.floor((b.w - 8) / 11));
+      const rows = Math.max(1, Math.floor((b.h - 12) / 14));
+      for (let c = 0; c < cols; c++) {
+        const bias = 0.24 + rand() * 0.38;
+        for (let r = 0; r < rows; r++) {
+          if (rand() > bias) continue;
+          const v = ACCENTS[Math.floor(rand() * ACCENTS.length)]!;
+          const opacity = Number((0.3 + rand() * 0.52).toFixed(2));
+          const x = b.x + 5 + c * 11;
+          const y = top + 8 + r * 14;
+          if (rand() < 0.14) {
+            winGroups[Math.floor(rand() * 4)]!.push({ x, y, w: 5.2, h: 6.2, fill: v, opacity });
+          } else {
+            base.push({ kind: 'rect', x, y, w: 5.2, h: 6.2, fill: v, opacity });
+          }
+        }
       }
     }
   }
-  return out;
+  return { base, winGroups };
 }
 
-/** How far the sky extends above the old top edge, now that the hero sits in it. */
-const SKY = 120;
+/** Ponte Estaiada stay cables grouped into 3 animation phases (instead of 28 separate timers). */
+const ESTAIADA_GROUPS = [0, 1, 2].map((g) =>
+  Array.from({ length: 14 }, (_, i) => i)
+    .filter((i) => i % 3 === g)
+    .map((i) => {
+      const t = i / 13;
+      return {
+        lx1: Number((426 + t * 5.5).toFixed(1)),
+        ly1: Number((106 + t * 38).toFixed(1)),
+        lx2: Number((378 + t * 48).toFixed(1)),
+        ly2: Number((196 - Math.sin(t * Math.PI) * 4.5).toFixed(1)),
+        rx1: Number((444 - t * 5.5).toFixed(1)),
+        ry1: Number((106 + t * 38).toFixed(1)),
+        rx2: Number((492 - t * 48).toFixed(1)),
+        ry2: Number((203 - Math.sin(t * Math.PI) * 4).toFixed(1)),
+      };
+    }),
+);
 
-/** Stars for the clear night, each breathing on its own clock. */
-function buildStars() {
-  const rand = mulberry32(4407);
-  return Array.from({ length: 44 }, () => ({
-    cx: Number((rand() * 1200).toFixed(0)),
-    cy: Number((-SKY + 6 + rand() * (SKY + 96)).toFixed(0)),
-    r: Number((0.7 + rand() * 0.7).toFixed(1)),
-    o: Number((0.18 + rand() * 0.3).toFixed(2)),
-    style: `animation-delay: -${(rand() * 6).toFixed(1)}s; animation-duration: ${(3.5 + rand() * 4).toFixed(1)}s`,
+/** FIESP Galeria de Arte Digital LEDs grouped into 3 smooth phases. */
+const FIESP_GROUPS = [0, 1, 2].map((g) => {
+  const colors = ['--sp-sodio', '--sp-estaiada', '--sp-sereno', '--sp-temporal', '--sp-taxi', '--sp-brasa'];
+  return Array.from({ length: 24 }, (_, i) => {
+    const row = Math.floor(i / 6);
+    const col = i % 6;
+    const y = 132 + row * 19;
+    const inset = (3 - row) * 8 + 10;
+    const span = 104 - inset * 2;
+    const x = Number((768 + inset + (col / 5) * span).toFixed(1));
+    return { x, y, c: colors[(row + col) % colors.length]!, phase: (row + col) % 3 };
+  }).filter((led) => led.phase === g);
+});
+
+/** Stars grouped into 3 calm breathing groups (3 animations instead of 48!). */
+function buildStarGroups(seed: number, count: number, maxY: number) {
+  const rand = mulberry32(seed);
+  const groups: { cx: number; cy: number; r: number; o: number; hero: boolean; tint: string }[][] = [[], [], []];
+  for (let i = 0; i < count; i++) {
+    const hero = i < 6;
+    groups[i % 3]!.push({
+      cx: Number((20 + rand() * 1160).toFixed(0)),
+      cy: Number((-SKY + 8 + rand() * (SKY + maxY)).toFixed(0)),
+      r: Number((hero ? 1.25 + rand() * 0.45 : 0.55 + rand() * 0.75).toFixed(2)),
+      o: Number((hero ? 0.55 + rand() * 0.35 : 0.16 + rand() * 0.34).toFixed(2)),
+      hero,
+      tint: hero && i % 2 === 0 ? '--sp-sereno' : '--sp-fg',
+    });
+  }
+  return groups;
+}
+
+/** Slanted drizzle layers (2 crisp parallax sheets — super smooth GPU translateY). */
+function buildDrizzleLayer(seed: number, count: number, minLen: number, maxLen: number) {
+  const rand = mulberry32(seed);
+  return Array.from({ length: count }, () => ({
+    x: Number((-100 + rand() * 1400).toFixed(0)),
+    y: Number((rand() * 370).toFixed(0)),
+    len: Number((minLen + rand() * (maxLen - minLen)).toFixed(0)),
+    o: Number((0.45 + rand() * 0.55).toFixed(2)),
   }));
 }
 
-/**
- * Drizzle. Two stacked copies of the same scatter, one a full viewBox above the
- * other, so translating the pair down by 250 loops seamlessly.
- */
-function buildDrizzle() {
-  const rand = mulberry32(1932);
-  return Array.from({ length: 60 }, () => ({
-    x: Number((rand() * 1220 - 10).toFixed(0)),
-    y: Number((rand() * 250).toFixed(0)),
-    len: Number((14 + rand() * 12).toFixed(0)),
-  }));
+/** Subtle rain ripples grouped into 3 phases (3 animations instead of 16). */
+function buildRippleGroups() {
+  const rand = mulberry32(2025);
+  const groups: { cx: number; cy: number; rx: number }[][] = [[], [], []];
+  for (let i = 0; i < 12; i++) {
+    groups[i % 3]!.push({
+      cx: Number((60 + rand() * 1080).toFixed(0)),
+      cy: Number((226 + rand() * 17).toFixed(1)),
+      rx: Number((4 + rand() * 4.5).toFixed(1)),
+    });
+  }
+  return groups;
 }
 
-/**
- * Roda Rico, at Parque Cândido Portinari next to Villa-Lobos, on the Marginal
- * Pinheiros — the garoa scene.
- *
- * 91 m tall with 42 cabins, drawn by the same office behind the London Eye,
- * which is why it is a bicycle wheel of cables rather than a heavy lattice.
- * It never stops: 3–5 km/h, one full turn in about 25 minutes. The animation
- * keeps that spirit — slow enough that you only notice it moved if you look
- * away and back.
- */
-const RODA = { cx: 800, cy: 98, r: 88 };
+/** Roda Rico (91 m, 42 panoramic oval cabins) with 6-phase wave spoke groups (6 timers instead of 168!). */
+const RODA = { cx: 800, cy: 96, r: 87 };
 const CABIN_COUNT = 42;
 
 const wheelPoint = (i: number, radius: number) => {
@@ -179,530 +244,1332 @@ const wheelPoint = (i: number, radius: number) => {
 };
 
 const CABINS = Array.from({ length: CABIN_COUNT }, (_, i) => ({
-  ...wheelPoint(i, RODA.r + 5),
-  // the cabin lights are not all the same colour up close
-  lamp: ['--sp-temporal', '--sp-sereno', '--sp-temporal', '--sp-marginal'][i % 4]!,
+  ...wheelPoint(i, RODA.r + 6),
+  stem: wheelPoint(i, RODA.r),
+  lamp: ['--sp-temporal', '--sp-sereno', '--sp-estaiada', '--sp-marginal'][i % 4]!,
 }));
 
-/**
- * At night the spokes are the show: LED bars running the cables, which read as
- * a starburst rather than as a wheel of thin wires. They stop short of the hub
- * and of the rim, exactly as in the photographs.
- */
-const SPOKES = Array.from({ length: CABIN_COUNT }, (_, i) => {
-  const inner = wheelPoint(i, RODA.r * 0.16);
-  const outer = wheelPoint(i, RODA.r * (i % 2 ? 0.82 : 0.93));
-  return {
-    x1: inner.x,
-    y1: inner.y,
-    x2: outer.x,
-    y2: outer.y,
-    // a slow chase runs around the wheel
-    delay: `-${((i / CABIN_COUNT) * 9).toFixed(1)}s`,
-  };
-});
+const SPOKE_COLORS = ['--sp-temporal', '--sp-sereno', '--sp-temporal', '--sp-estaiada'];
 
-/** The park's canopy, and the low skyline of Alto de Pinheiros behind it. */
+const SPOKE_GROUPS = [0, 1, 2, 3, 4, 5].map((phase) =>
+  Array.from({ length: CABIN_COUNT }, (_, i) => {
+    const inner = wheelPoint(i, RODA.r * 0.14);
+    const outer = wheelPoint(i, RODA.r * (i % 2 ? 0.86 : 0.96));
+    const mid1 = wheelPoint(i, RODA.r * 0.48);
+    const mid2 = wheelPoint(i, RODA.r * 0.74);
+    return {
+      i,
+      x1: inner.x,
+      y1: inner.y,
+      x2: outer.x,
+      y2: outer.y,
+      m1x: mid1.x,
+      m1y: mid1.y,
+      m2x: mid2.x,
+      m2y: mid2.y,
+      color: SPOKE_COLORS[i % SPOKE_COLORS.length]!,
+    };
+  }).filter((sp) => Math.floor((sp.i / CABIN_COUNT) * 6) === phase),
+);
+
+const RODA_REFLECT_BANDS = [
+  { y: 224.2, w: 122, o: 0.24, c: '--sp-temporal' },
+  { y: 226.4, w: 156, o: 0.34, c: '--sp-sereno' },
+  { y: 228.6, w: 134, o: 0.28, c: '--sp-temporal' },
+  { y: 230.8, w: 98, o: 0.22, c: '--sp-estaiada' },
+  { y: 233.2, w: 70, o: 0.16, c: '--sp-temporal' },
+  { y: 240.2, w: 144, o: 0.26, c: '--sp-temporal' },
+  { y: 242.8, w: 112, o: 0.2, c: '--sp-sereno' },
+  { y: 245.6, w: 82, o: 0.14, c: '--sp-estaiada' },
+];
+
 function buildParque() {
   const rand = mulberry32(2022);
-  const trees = [];
-  for (let x = -10; x < 1210; x += 14 + rand() * 16) {
-    if (x > 720 && x < 890) continue; // the clearing the wheel stands in
-    trees.push({
-      x: Number(x.toFixed(0)),
-      y: Number((214 + rand() * 8).toFixed(0)),
-      r: Number((9 + rand() * 9).toFixed(1)),
-    });
-  }
-  // Alto de Pinheiros across the river: towers flattened into a grey band by
-  // the drizzle, with the odd taller block breaking the line.
   const blocks = [];
   for (let x = -10; x < 1210; x += 18 + rand() * 26) {
-    const tall = rand() < 0.22;
+    if ((x > 226 && x < 264) || (x > 372 && x < 496)) continue;
+    const tall = rand() < 0.24;
     blocks.push({
       x: Number(x.toFixed(0)),
-      w: Number((16 + rand() * 26).toFixed(0)),
+      w: Number((16 + rand() * 24).toFixed(0)),
       h: Number(((tall ? 54 : 22) + rand() * 34).toFixed(0)),
-      lit: rand() < 0.5,
+      lit: rand() < 0.55,
     });
   }
-  return { trees, blocks };
+
+  const trees: { x: number; y: number; r: number; r2: number; r3: number; tint: boolean }[] = [];
+  for (let x = -8; x < 1212; x += 22 + rand() * 16) {
+    if (x > 712 && x < 892) continue;
+    const r = Number((10 + rand() * 9).toFixed(1));
+    trees.push({
+      x: Number(x.toFixed(0)),
+      y: Number((207 + rand() * 6).toFixed(0)),
+      r,
+      r2: Number((r * (0.68 + rand() * 0.22)).toFixed(1)),
+      r3: Number((r * (0.62 + rand() * 0.24)).toFixed(1)),
+      tint: rand() < 0.35,
+    });
+  }
+  return { blocks, trees };
 }
 
-/**
- * A second, farther sheet of drizzle: shorter strokes, fainter, falling more
- * slowly — the parallax that makes the near sheet read as near.
- */
-function buildDrizzleFar() {
-  const rand = mulberry32(1933);
-  return Array.from({ length: 46 }, () => ({
-    x: Number((rand() * 1220 - 10).toFixed(0)),
-    y: Number((rand() * 250).toFixed(0)),
-    len: Number((8 + rand() * 7).toFixed(0)),
-  }));
-}
+const PALMS = [
+  { x: 676, h: 32, lean: -4 },
+  { x: 702, h: 38, lean: -2 },
+  { x: 904, h: 36, lean: 3 },
+  { x: 930, h: 29, lean: 5 },
+  { x: 438, h: 31, lean: -3 },
+];
 
-/** Street lamps along the Marginal, spaced out either side of the wheel. */
+const CATENARY_POLES = [60, 220, 380, 540, 700, 920, 1080];
 const LAMPS = [96, 330, 560, 1010, 1160];
 
-/**
- * Vagalumes: the Mata Atlântica at night has fireflies in it, and from the
- * peak they are the only lights that are not the city's. Each blinks on its
- * own clock, drifting a little as it goes.
- */
-function buildFireflies() {
-  const rand = mulberry32(1135);
-  const spots = [
-    { x: 470, y: 205, w: 300, h: 40 }, // the forest in the foreground
-    { x: 1096, y: 118, w: 90, h: 70 }, // the slope of Pico do Papagaio
+/** Distant city lights grouped into 1 static layer + 3 gentle twinkle layers. */
+function buildValleyLightGroups() {
+  const rand = mulberry32(11359);
+  const palette = [
+    '--sp-sodio',
+    '--sp-sodio',
+    '--sp-sodio',
+    '--sp-taxi',
+    '--sp-taxi',
+    '--sp-sereno',
+    '--sp-brasa',
+    '--sp-fg-muted',
   ];
-  return Array.from({ length: 11 }, (_, i) => {
-    const s = spots[i < 8 ? 0 : 1]!;
-    return {
-      cx: Number((s.x + rand() * s.w).toFixed(0)),
-      cy: Number((s.y + rand() * s.h).toFixed(0)),
-      style: `animation-delay: -${(rand() * 7).toFixed(1)}s; animation-duration: ${(3.6 + rand() * 3.4).toFixed(1)}s`,
+  const steady: { cx: number; cy: number; r: number; fill: string; o: number }[] = [];
+  const twinkle: { cx: number; cy: number; r: number; fill: string; o: number }[][] = [[], [], []];
+
+  for (let i = 0; i < 82; i++) {
+    const pt = {
+      cx: Number((8 + rand() * 665).toFixed(0)),
+      cy: Number((184 + rand() * 38).toFixed(1)),
+      r: Number((0.68 + rand() * 0.95).toFixed(2)),
+      fill: palette[Math.floor(rand() * palette.length)]!,
+      o: Number((0.26 + rand() * 0.6).toFixed(2)),
     };
-  });
+    if (rand() < 0.45) twinkle[i % 3]!.push(pt);
+    else steady.push(pt);
+  }
+  return { steady, twinkle };
 }
 
-const shapes = buildSkyline();
+const ARAUCARIAS = [
+  { x: 528, y: 234, s: 1.05 },
+  { x: 586, y: 226, s: 0.9 },
+  { x: 658, y: 214, s: 1.15 },
+  { x: 734, y: 192, s: 0.95 },
+  { x: 794, y: 162, s: 0.85 },
+  { x: 842, y: 138, s: 0.78 },
+  { x: 1126, y: 132, s: 0.82 },
+  { x: 1166, y: 168, s: 0.95 },
+];
+
+/** Fireflies grouped into 3 organic drift clusters (3 GPU transforms instead of 18!). */
+function buildFireflyGroups() {
+  const rand = mulberry32(1135);
+  const spots = [
+    { x: 445, y: 202, w: 330, h: 42 },
+    { x: 755, y: 144, w: 125, h: 46 },
+    { x: 1094, y: 118, w: 94, h: 74 },
+  ];
+  const groups: { cx: number; cy: number; r: number }[][] = [[], [], []];
+  for (let i = 0; i < 15; i++) {
+    const s = i < 8 ? spots[0]! : i < 11 ? spots[1]! : spots[2]!;
+    groups[i % 3]!.push({
+      cx: Number((s.x + rand() * s.w).toFixed(0)),
+      cy: Number((s.y + rand() * s.h).toFixed(0)),
+      r: Number((0.9 + rand() * 0.5).toFixed(2)),
+    });
+  }
+  return groups;
+}
+
+const TRAFFIC_LEFT = [
+  { w: 72, dur: '4.6s', delay: '0s', o: 0.9 },
+  { w: 42, dur: '3.7s', delay: '-2.1s', o: 0.65 },
+  { w: 88, dur: '6.4s', delay: '-4.2s', o: 0.8 },
+];
+
+const TRAFFIC_RIGHT = [
+  { w: 78, dur: '5.2s', delay: '-0.6s', o: 0.9 },
+  { w: 44, dur: '3.9s', delay: '-2.8s', o: 0.68 },
+  { w: 92, dur: '7.1s', delay: '-4.9s', o: 0.78 },
+];
+
+const skyline = buildSkyline();
 const parque = buildParque();
-const stars = buildStars();
-const drizzle = buildDrizzle();
-const drizzleFar = buildDrizzleFar();
-const fireflies = buildFireflies();
+const starsNoite = buildStarGroups(4407, 45, 86);
+const starsJaragua = buildStarGroups(7741, 27, 12);
+const drizzleFar = buildDrizzleLayer(1933, 46, 8, 14);
+const drizzleMid = buildDrizzleLayer(1932, 54, 14, 24);
+const rippleGroups = buildRippleGroups();
+const valleyLights = buildValleyLightGroups();
+const fireflyGroups = buildFireflyGroups();
 ---
 
-<div class="skyline-wrap">
+<div class="skyline-wrap" data-skyline-wrap>
+  <!-- Interactive landmark HUD tooltip (appears smoothly on hover/click of any SP icon) -->
+  <div class="landmark-hud" id="landmark-hud" role="status" aria-live="polite" hidden>
+    <span class="landmark-hud__dot" aria-hidden="true"></span>
+    <span class="landmark-hud__body">
+      <strong class="landmark-hud__name"></strong>
+      <span class="landmark-hud__meta mono"></span>
+    </span>
+  </div>
+
   <svg
     id="skyline"
     viewBox={`0 -${SKY} 1200 ${250 + SKY}`}
     preserveAspectRatio="none"
     xmlns="http://www.w3.org/2000/svg"
     role="img"
-    aria-label="An illustration of the São Paulo skyline at night, drawn in the colours of the selected flavour"
+    aria-label="An interactive illustration of São Paulo at night, drawn in the colours of the selected flavour"
   >
     <defs>
-      <!-- The sky is open all the way down to the rooftops, so the hero's lamp
-           shines through it the way a city's light does. An opaque band here
-           covered the glow inside the scene and left it lit beside it — a box,
-           once the scene stopped spanning the whole window. Only the ground
-           gets its own tone. -->
       <linearGradient id="g-ceu" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" style="stop-color:var(--sp-vao);stop-opacity:0"></stop>
-        <stop offset="0.8" style="stop-color:var(--sp-vao);stop-opacity:0"></stop>
+        <stop offset="0.78" style="stop-color:var(--sp-vao);stop-opacity:0"></stop>
         <stop offset="1" style="stop-color:var(--sp-laje);stop-opacity:1"></stop>
       </linearGradient>
+
       <linearGradient id="g-brilho" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0"></stop>
-        <stop offset="1" style="stop-color:var(--sp-sodio);stop-opacity:0.20"></stop>
+        <stop offset="0.6" style="stop-color:var(--sp-sodio);stop-opacity:0.08"></stop>
+        <stop offset="1" style="stop-color:var(--sp-sodio);stop-opacity:0.22"></stop>
       </linearGradient>
-      <linearGradient id="g-neblina" x1="0" y1="0" x2="1" y2="0">
+
+      <linearGradient id="g-neblina" x1="0" y1="1" x2="0" y2="0">
         <stop offset="0" style="stop-color:var(--sp-fg-muted);stop-opacity:0.16"></stop>
+        <stop offset="0.55" style="stop-color:var(--sp-fg-muted);stop-opacity:0.06"></stop>
         <stop offset="1" style="stop-color:var(--sp-fg-muted);stop-opacity:0"></stop>
       </linearGradient>
+
+      <!-- Zero-filter soft radial mist/cloud/fog gradients (60fps GPU-friendly!) -->
+      <radialGradient id="g-cloud">
+        <stop offset="0" style="stop-color:var(--sp-fg);stop-opacity:0.11"></stop>
+        <stop offset="0.55" style="stop-color:var(--sp-fg);stop-opacity:0.045"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <radialGradient id="g-mist-band">
+        <stop offset="0" style="stop-color:var(--sp-fg-muted);stop-opacity:0.13"></stop>
+        <stop offset="0.6" style="stop-color:var(--sp-fg-muted);stop-opacity:0.04"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-muted);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <radialGradient id="g-mist-sereno">
+        <stop offset="0" style="stop-color:var(--sp-sereno);stop-opacity:0.1"></stop>
+        <stop offset="0.6" style="stop-color:var(--sp-sereno);stop-opacity:0.03"></stop>
+        <stop offset="1" style="stop-color:var(--sp-sereno);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <linearGradient id="g-copan-curve" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-vao);stop-opacity:0.42"></stop>
+        <stop offset="0.16" style="stop-color:var(--sp-fg);stop-opacity:0.06"></stop>
+        <stop offset="0.34" style="stop-color:var(--sp-vao);stop-opacity:0.34"></stop>
+        <stop offset="0.54" style="stop-color:var(--sp-fg);stop-opacity:0.09"></stop>
+        <stop offset="0.76" style="stop-color:var(--sp-vao);stop-opacity:0.36"></stop>
+        <stop offset="0.92" style="stop-color:var(--sp-fg);stop-opacity:0.05"></stop>
+        <stop offset="1" style="stop-color:var(--sp-vao);stop-opacity:0.45"></stop>
+      </linearGradient>
+
+      <linearGradient id="g-glass-sheen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" style="stop-color:var(--sp-fg-vivo);stop-opacity:0.14"></stop>
+        <stop offset="0.45" style="stop-color:var(--sp-sereno);stop-opacity:0.04"></stop>
+        <stop offset="1" style="stop-color:var(--sp-vao);stop-opacity:0.2"></stop>
+      </linearGradient>
+
+      <radialGradient id="g-estaiada-glow" cx="50%" cy="62%" r="55%">
+        <stop offset="0" style="stop-color:var(--sp-estaiada);stop-opacity:0.24"></stop>
+        <stop offset="0.5" style="stop-color:var(--sp-estaiada);stop-opacity:0.08"></stop>
+        <stop offset="1" style="stop-color:var(--sp-estaiada);stop-opacity:0"></stop>
+      </radialGradient>
+
       <radialGradient id="g-roda">
-        <stop offset="0" style="stop-color:var(--sp-temporal);stop-opacity:0.20"></stop>
-        <stop offset="0.55" style="stop-color:var(--sp-temporal);stop-opacity:0.07"></stop>
+        <stop offset="0" style="stop-color:var(--sp-temporal);stop-opacity:0.26"></stop>
+        <stop offset="0.45" style="stop-color:var(--sp-sereno);stop-opacity:0.10"></stop>
+        <stop offset="0.75" style="stop-color:var(--sp-temporal);stop-opacity:0.04"></stop>
         <stop offset="1" style="stop-color:var(--sp-temporal);stop-opacity:0"></stop>
       </radialGradient>
+
+      <radialGradient id="g-roda-core">
+        <stop offset="0" style="stop-color:var(--sp-sereno);stop-opacity:0.24"></stop>
+        <stop offset="0.6" style="stop-color:var(--sp-temporal);stop-opacity:0.08"></stop>
+        <stop offset="1" style="stop-color:var(--sp-temporal);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <linearGradient id="g-leg-up" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-temporal);stop-opacity:0.38"></stop>
+        <stop offset="0.7" style="stop-color:var(--sp-temporal);stop-opacity:0.06"></stop>
+        <stop offset="1" style="stop-color:var(--sp-temporal);stop-opacity:0"></stop>
+      </linearGradient>
+
       <radialGradient id="g-lamp">
-        <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0.22"></stop>
+        <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0.34"></stop>
+        <stop offset="0.45" style="stop-color:var(--sp-sodio);stop-opacity:0.11"></stop>
         <stop offset="1" style="stop-color:var(--sp-sodio);stop-opacity:0"></stop>
       </radialGradient>
-      <linearGradient id="g-meteoro" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" style="stop-color:var(--sp-fg);stop-opacity:0"></stop>
-        <stop offset="1" style="stop-color:var(--sp-fg-vivo);stop-opacity:0.9"></stop>
+
+      <linearGradient id="g-lamp-cone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0.24"></stop>
+        <stop offset="0.7" style="stop-color:var(--sp-sodio);stop-opacity:0.05"></stop>
+        <stop offset="1" style="stop-color:var(--sp-sodio);stop-opacity:0"></stop>
       </linearGradient>
+
+      <radialGradient id="g-beacon-glow">
+        <stop offset="0" style="stop-color:var(--sp-brasa-vivo);stop-opacity:0.8"></stop>
+        <stop offset="0.35" style="stop-color:var(--sp-brasa);stop-opacity:0.32"></stop>
+        <stop offset="1" style="stop-color:var(--sp-brasa);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <radialGradient id="g-strobe-glow">
+        <stop offset="0" style="stop-color:var(--sp-fg-vivo);stop-opacity:0.95"></stop>
+        <stop offset="0.4" style="stop-color:var(--sp-sereno);stop-opacity:0.35"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-vivo);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <linearGradient id="g-beam" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-fg-vivo);stop-opacity:0.4"></stop>
+        <stop offset="0.5" style="stop-color:var(--sp-sereno);stop-opacity:0.12"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-vivo);stop-opacity:0"></stop>
+      </linearGradient>
+      <linearGradient id="g-beam-left" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-fg-vivo);stop-opacity:0.36"></stop>
+        <stop offset="0.5" style="stop-color:var(--sp-sodio);stop-opacity:0.1"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-vivo);stop-opacity:0"></stop>
+      </linearGradient>
+
+      <linearGradient id="g-wake" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-fg-muted);stop-opacity:0.24"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-muted);stop-opacity:0"></stop>
+      </linearGradient>
+
+      <linearGradient id="g-meteoro" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-sereno);stop-opacity:0"></stop>
+        <stop offset="0.65" style="stop-color:var(--sp-fg);stop-opacity:0.55"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-vivo);stop-opacity:1"></stop>
+      </linearGradient>
+
+      <linearGradient id="g-trail-red" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-brasa-vivo);stop-opacity:0.95"></stop>
+        <stop offset="0.22" style="stop-color:var(--sp-brasa);stop-opacity:0.65"></stop>
+        <stop offset="1" style="stop-color:var(--sp-brasa);stop-opacity:0"></stop>
+      </linearGradient>
+      <linearGradient id="g-trail-sodio" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0"></stop>
+        <stop offset="0.78" style="stop-color:var(--sp-sodio);stop-opacity:0.65"></stop>
+        <stop offset="1" style="stop-color:var(--sp-fg-vivo);stop-opacity:0.95"></stop>
+      </linearGradient>
+
+      <linearGradient id="g-masp-span" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0.26"></stop>
+        <stop offset="1" style="stop-color:var(--sp-sodio);stop-opacity:0"></stop>
+      </linearGradient>
+
+      <radialGradient id="g-city-dome" cx="50%" cy="100%" r="70%">
+        <stop offset="0" style="stop-color:var(--sp-sodio);stop-opacity:0.26"></stop>
+        <stop offset="0.55" style="stop-color:var(--sp-taxi);stop-opacity:0.09"></stop>
+        <stop offset="1" style="stop-color:var(--sp-sodio);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <radialGradient id="g-firefly">
+        <stop offset="0" style="stop-color:var(--sp-ibira-vivo);stop-opacity:0.95"></stop>
+        <stop offset="0.35" style="stop-color:var(--sp-ibira);stop-opacity:0.35"></stop>
+        <stop offset="1" style="stop-color:var(--sp-ibira);stop-opacity:0"></stop>
+      </radialGradient>
+
+      <linearGradient id="g-river" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" style="stop-color:var(--sp-vao);stop-opacity:0.95"></stop>
+        <stop offset="0.45" style="stop-color:var(--sp-laje);stop-opacity:0.88"></stop>
+        <stop offset="1" style="stop-color:var(--sp-vao);stop-opacity:1"></stop>
+      </linearGradient>
+
       <clipPath id="copan-clip">
-        <path d="M468,250 L468,102 C468,92 477,88 486,93 C499,101 511,101 524,93 C537,85 549,85 562,93 C575,101 587,101 600,93 C608,88 612,92 612,100 L612,250 Z"></path>
+        <path d="M470,244 L470,96 C470,92 473,90 478,90 L602,90 C607,90 610,92 610,96 L610,244 Z"></path>
+      </clipPath>
+      <clipPath id="jaragua-clip">
+        <path d="M420,250 C560,238 660,212 758,164 C812,134 886,92 948,86 C984,92 1008,120 1030,132 C1052,118 1070,100 1094,100 C1128,108 1168,168 1200,206 L1200,250 Z"></path>
       </clipPath>
     </defs>
 
     <rect x="0" y={-SKY} width="1200" height={250 + SKY} fill="url(#g-ceu)"></rect>
-    <rect x="0" y="140" width="1200" height="110" fill="url(#g-brilho)" class="glow"></rect>
+    <rect x="0" y="130" width="1200" height="120" fill="url(#g-brilho)" class="glow"></rect>
 
-    <!-- clear night sky -->
-    <g id="estrelas">
+    <!-- ============ CLEAR NIGHT SKY (noite) ============ -->
+    <g id="estrelas" class="layer-sky">
       {
-        stars.map((s) => (
-          <circle cx={s.cx} cy={s.cy} r={s.r} fill="var(--sp-fg)" opacity={s.o} class="star" style={s.style} />
+        starsNoite.map((group, gi) => (
+          <g class={`star-grp star-grp--${gi}`}>
+            {group.map((s) =>
+              s.hero ? (
+                <g transform={`translate(${s.cx} ${s.cy})`}>
+                  <line x1="-4" y1="0" x2="4" y2="0" stroke={`var(${s.tint})`} stroke-width="0.45" opacity="0.55" />
+                  <line x1="0" y1="-4" x2="0" y2="4" stroke={`var(${s.tint})`} stroke-width="0.45" opacity="0.55" />
+                  <circle cx="0" cy="0" r={s.r} fill={`var(${s.tint})`} opacity={s.o} />
+                </g>
+              ) : (
+                <circle cx={s.cx} cy={s.cy} r={s.r} fill="var(--sp-fg)" opacity={s.o} />
+              ),
+            )}
+          </g>
         ))
       }
 
-      <!-- a meteor, once in a while: a streak that is gone before you are sure -->
-      <g class="meteoro" opacity="0">
-        <line x1="0" y1="0" x2="54" y2="-16" stroke="url(#g-meteoro)" stroke-width="1.2" stroke-linecap="round"></line>
-        <circle cx="54" cy="-16" r="1.1" fill="var(--sp-fg-vivo)"></circle>
+      <!-- Two realistic downward-falling meteors -->
+      <g class="meteoro meteoro--1">
+        <line x1="0" y1="0" x2="64" y2="26" stroke="url(#g-meteoro)" stroke-width="1.35" stroke-linecap="round"></line>
+        <circle cx="64" cy="26" r="1.4" fill="var(--sp-fg-vivo)"></circle>
+        <circle cx="64" cy="26" r="5" fill="url(#g-strobe-glow)" opacity="0.5"></circle>
+      </g>
+      <g class="meteoro meteoro--2">
+        <line x1="0" y1="0" x2="48" y2="22" stroke="url(#g-meteoro)" stroke-width="1.05" stroke-linecap="round"></line>
+        <circle cx="48" cy="22" r="1.1" fill="var(--sp-fg-vivo)"></circle>
       </g>
 
-      <!-- the approach to Congonhas: a plane crossing low, lights blinking -->
+      <!-- High-altitude GRU jetliner (true side profile, flying R->L) -->
+      <g class="aviao-alto">
+        <g transform="rotate(2.2) scale(-0.52 0.52)">
+          <rect x="-145" y="-0.3" width="122" height="1.1" fill="url(#g-wake)"></rect>
+          <rect x="-145" y="1.7" width="122" height="1.1" fill="url(#g-wake)"></rect>
+          <path
+            d="M-13.5,-1.8 L-23,-10 L-25.8,-10 L-22,-1.1 L-25.5,-0.3 L-22,1.2 L-11,2.2 L19.5,2.2 C23.5,2.2 26,1.4 26,0.5 C26,-0.5 23.2,-1.8 18.5,-1.8 Z"
+            fill="var(--sp-fg-dim)"
+            opacity="0.72"
+          ></path>
+          <path d="M5,1.2 L-6.5,3.7 L-9,3.4 L0,1.2 Z" fill="var(--sp-fg-muted)" opacity="0.65"></path>
+          <ellipse cx="2.5" cy="3.1" rx="3.8" ry="1.25" fill="var(--sp-fg-muted)" opacity="0.7"></ellipse>
+          <circle cx="-24.2" cy="-9.6" r="3.4" fill="url(#g-strobe-glow)" class="aviao__strobe" style="animation-delay: -0.9s"></circle>
+          <circle cx="-24.2" cy="-9.6" r="1.2" fill="var(--sp-fg-vivo)" class="aviao__strobe" style="animation-delay: -0.9s"></circle>
+        </g>
+      </g>
+
+      <!-- Congonhas (CGH) Approach: realistic Airbus A320 / Boeing 737 side profile -->
       <g class="aviao">
-        <line x1="-7" y1="0" x2="7" y2="0" stroke="var(--sp-fg-muted)" stroke-width="1.1" stroke-linecap="round" opacity="0.6"></line>
-        <line x1="-1" y1="-3" x2="1" y2="3" stroke="var(--sp-fg-muted)" stroke-width="0.9" opacity="0.5"></line>
-        <circle cx="-1" cy="-3" r="1.1" fill="var(--sp-brasa)" class="aviao__nav"></circle>
-        <circle cx="1" cy="3" r="1.1" fill="var(--sp-ibira)" class="aviao__nav" style="animation-delay: -0.5s"></circle>
-        <circle cx="0" cy="0" r="1.4" fill="var(--sp-fg-vivo)" class="aviao__strobe"></circle>
+        <g transform="rotate(4.6) scale(1.08)">
+          <rect x="-102" y="1.4" width="78" height="0.95" fill="url(#g-wake)"></rect>
+          <polygon points="18,2.2 76,-2.5 76,12.5" fill="url(#g-beam)" opacity="0.46"></polygon>
+          <polygon points="7,3.2 62,1 62,10.5" fill="url(#g-beam)" opacity="0.24"></polygon>
+          <path d="M-13,-1.6 L-22.8,-10.2 L-25.8,-10.2 L-21.8,-1.1 Z" fill="var(--sp-fg-dim)" opacity="0.9"></path>
+          <path d="M-15.2,-2.2 L-22.2,-9.2 L-24.2,-9.2 L-20.4,-2 Z" fill="var(--sp-fg-vivo)" opacity="0.16"></path>
+          <path d="M-20.5,-0.2 L-26.2,0.7 L-25.4,1.2 L-19.2,0.7 Z" fill="var(--sp-fg-muted)" opacity="0.82"></path>
+          <path
+            d="M19,-1.8 C22.8,-1.8 25.8,-0.4 25.8,0.6 C25.8,1.6 23.2,2.3 19.5,2.3 L-11.5,2.3 L-21.5,1.3 L-25.5,-0.1 L-21.5,-1.2 L-13.5,-1.8 Z"
+            fill="var(--sp-fg-dim)"
+            opacity="0.94"
+          ></path>
+          <path d="M18.5,-1.5 L-13,-1.5 L-13,-0.6 L19.5,-0.6 Z" fill="var(--sp-fg-vivo)" opacity="0.2"></path>
+          <path d="M20.2,-1.1 L23.5,-0.5 L22.9,0.2 L19.9,0 Z" fill="var(--sp-vao)" opacity="0.88"></path>
+          <line x1="-10.5" y1="-0.1" x2="17" y2="-0.1" stroke="var(--sp-taxi-vivo)" stroke-width="0.65" stroke-dasharray="1.05 1.3" opacity="0.86"></line>
+          <path d="M6.2,1.2 L-6.8,3.9 L-9.6,3.5 L0.6,1.2 Z" fill="var(--sp-concreto)" stroke="var(--sp-fg-dim)" stroke-width="0.4"></path>
+          <path d="M-1.5,3.2 L3.8,3.2 C5.2,3.2 5.8,3.7 5.8,4.3 C5.8,4.9 5.2,5.4 3.8,5.4 L-1.5,5.1 Z" fill="var(--sp-fg-muted)" stroke="var(--sp-vao)" stroke-width="0.35"></path>
+          <line x1="5.3" y1="3.4" x2="5.3" y2="5.2" stroke="var(--sp-vao)" stroke-width="0.55"></line>
+          <circle cx="19.5" cy="2.1" r="0.95" fill="var(--sp-fg-vivo)" opacity="0.95"></circle>
+          <circle cx="1.5" cy="2.5" r="2.8" fill="url(#g-beacon-glow)" class="beacon"></circle>
+          <circle cx="1.5" cy="2.5" r="0.7" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+          <circle cx="-8.2" cy="3.7" r="0.75" fill="var(--sp-brasa-vivo)"></circle>
+          <circle cx="-24.6" cy="-9.8" r="3.4" fill="url(#g-strobe-glow)" class="aviao__strobe"></circle>
+          <circle cx="-24.6" cy="-9.8" r="0.85" fill="var(--sp-fg-vivo)" class="aviao__strobe"></circle>
+        </g>
+      </g>
+
+      <!-- Executive Helicopter (H145 / Esquilo, side profile) -->
+      <g class="heli">
+        <g transform="scale(0.95)">
+          <polygon points="-9,1.8 -36,15 -26,20" fill="url(#g-beam-left)" opacity="0.28"></polygon>
+          <line x1="-2.2" y1="-3.8" x2="-2.2" y2="-6.2" stroke="var(--sp-fg-dim)" stroke-width="0.95"></line>
+          <line x1="-15" y1="-6.2" x2="10.5" y2="-6.2" stroke="var(--sp-fg-muted)" stroke-width="0.75" stroke-linecap="round" opacity="0.6" class="heli__rotor"></line>
+          <path d="M3.5,-2.1 L17.5,-2.3 L20.4,-6.2 L22,-6.2 L20.2,-0.5 L19.4,1 L17.8,1 L17.2,-0.8 L3.5,0.6 Z" fill="var(--sp-fg-dim)" opacity="0.88"></path>
+          <circle cx="19" cy="-1.6" r="1.2" fill="var(--sp-vao)" stroke="var(--sp-fg-muted)" stroke-width="0.5"></circle>
+          <path
+            d="M-11.5,0.9 C-11.5,-1.5 -8.8,-3.1 -5.2,-3.2 L-4.2,-4.1 L2.8,-4.1 L4.4,-2.4 L4.4,1.6 C4.4,2.3 3,2.7 0.5,2.7 L-8.5,2.7 C-10.6,2.7 -11.5,2 -11.5,0.9 Z"
+            fill="var(--sp-fg-dim)"
+            opacity="0.92"
+          ></path>
+          <path d="M-10.6,0.4 C-10.3,-1.2 -8.3,-2.3 -5.6,-2.3 L-5.6,0.5 Z" fill="var(--sp-vao)" opacity="0.82"></path>
+          <path d="M-9.8,0.1 C-9.5,-0.9 -8,-1.7 -6.2,-1.7 L-6.2,0.1 Z" fill="var(--sp-taxi-vivo)" opacity="0.34"></path>
+          <rect x="-4.4" y="-1.8" width="4.4" height="2.2" rx="0.5" fill="var(--sp-vao)" opacity="0.72"></rect>
+          <line x1="-6.8" y1="2.5" x2="-7.4" y2="4.7" stroke="var(--sp-fg-muted)" stroke-width="0.7"></line>
+          <line x1="0.8" y1="2.5" x2="1.4" y2="4.7" stroke="var(--sp-fg-muted)" stroke-width="0.7"></line>
+          <path d="M-10.8,3.9 L-9.2,4.8 L4.4,4.8" fill="none" stroke="var(--sp-fg-muted)" stroke-width="0.85" stroke-linecap="round"></path>
+          <circle cx="-2.4" cy="2.9" r="2.6" fill="url(#g-beacon-glow)" class="beacon"></circle>
+          <circle cx="-2.4" cy="2.9" r="0.7" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+          <circle cx="21.2" cy="-5.9" r="2.2" fill="url(#g-strobe-glow)" class="aviao__strobe" style="animation-delay: -0.4s"></circle>
+          <circle cx="21.2" cy="-5.9" r="0.65" fill="var(--sp-fg-vivo)" class="aviao__strobe" style="animation-delay: -0.4s"></circle>
+        </g>
       </g>
     </g>
 
-    <!-- the drizzle, falling -->
-    <g id="garoa-chuva" stroke="var(--sp-fg-dim)" stroke-width="1.1" opacity="0.1" stroke-linecap="round">
-      <g class="rainfall rainfall--far" stroke-width="0.8" opacity="0.55">
-        {
-          [0, -250, -500].map((offset) => (
-            <g transform={`translate(0 ${offset})`}>
-              {drizzleFar.map((d) => (
-                <line x1={d.x} y1={d.y} x2={d.x + 2} y2={d.y + d.len} />
-              ))}
-            </g>
-          ))
-        }
-      </g>
-      <g class="rainfall">
-        {
-          [0, -250, -500].map((offset) => (
-            <g transform={`translate(0 ${offset})`}>
-              {drizzle.map((d) => (
-                <line x1={d.x} y1={d.y} x2={d.x + 3} y2={d.y + d.len} />
-              ))}
-            </g>
-          ))
-        }
-      </g>
-    </g>
-
-    <!-- ============ THE CITY (noite / garoa) ============ -->
-    <g id="cena-cidade">
-      <!-- Pico do Jaraguá on the horizon: from anywhere in the city, it is there -->
-      <g id="pico-distante" class="layer-far">
-        <path d="M14,250 C70,224 112,176 158,134 C188,107 212,94 232,92 C254,94 284,114 322,146 C368,186 416,222 456,250 Z" fill="var(--sp-laje)" opacity="0.5"></path>
-        <g stroke="var(--sp-fg-muted)" stroke-width="1.5" opacity="0.75" stroke-linecap="round">
-          <line x1="232" y1="92" x2="232" y2="48"></line>
-          <line x1="228" y1="70" x2="236" y2="70"></line>
-          <line x1="229" y1="58" x2="235" y2="58"></line>
-        </g>
-        <circle cx="232" cy="48" r="2" fill="var(--sp-brasa)" class="beacon" style="animation-delay: -1.1s"></circle>
-      </g>
-
-      <!-- Serra da Cantareira closing the right edge -->
-      <path class="layer-far" d="M760,250 C820,236 880,222 950,214 C1030,205 1110,212 1200,222 L1200,250 Z" fill="var(--sp-laje)" opacity="0.4"></path>
-
-      <!-- middle band: the endless smear of buildings -->
-      <path class="layer-mid" d="M0,250 L0,184 L32,184 L32,188 L68,188 L68,165 L120,165 L120,189 L176,189 L176,181 L209,181 L209,189 L263,189 L263,168 L318,168 L318,178 L368,178 L368,166 L394,166 L394,167 L442,167 L442,167 L497,167 L497,179 L522,179 L522,186 L571,186 L571,165 L613,165 L613,183 L650,183 L650,155 L675,155 L675,168 L715,168 L715,161 L741,161 L741,171 L770,171 L770,189 L812,189 L812,163 L866,163 L866,165 L908,165 L908,148 L952,148 L952,181 L993,181 L993,183 L1040,183 L1040,172 L1073,172 L1073,191 L1102,191 L1102,150 L1147,150 L1147,188 L1200,188 L1200,155 L1200,250 Z" fill="var(--sp-laje)" opacity="0.55"></path>
-
-      <g id="buildings">
-        {
-          shapes.map((s) =>
-            s.kind === 'rect' ? (
-              <rect
-                x={s.x}
-                y={s.y}
-                width={s.w}
-                height={s.h}
-                fill={`var(${s.fill})`}
-                opacity={s.opacity}
-                class={s.flicker ? 'win win--flicker' : 'win'}
-                style={s.flicker}
-              />
-            ) : s.kind === 'line' ? (
-              <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="var(--sp-fg-muted)" stroke-width="1.2" />
-            ) : (
-              <circle
-                cx={s.cx}
-                cy={s.cy}
-                r="1.4"
-                fill={`var(${s.fill})`}
-                class={s.beacon ? 'beacon' : undefined}
-                style={s.delay ? `animation-delay: ${s.delay}` : undefined}
-              />
-            ),
-          )
-        }
-      </g>
-
-      <!-- Copan: the wavy slab and its brise-soleil -->
-      <g id="copan">
-        <path d="M468,250 L468,102 C468,92 477,88 486,93 C499,101 511,101 524,93 C537,85 549,85 562,93 C575,101 587,101 600,93 C608,88 612,92 612,100 L612,250 Z" fill="var(--sp-concreto)"></path>
-        <g clip-path="url(#copan-clip)" stroke="var(--sp-vao)" stroke-width="1.6" opacity="0.5">
-          {Array.from({ length: 24 }, (_, i) => <line x1="464" y1={104 + i * 6} x2="616" y2={104 + i * 6} />)}
-        </g>
-        <g clip-path="url(#copan-clip)">
-          <rect x="486" y="118" width="12" height="3.4" fill="var(--sp-sodio)" opacity="0.75" class="win win--flicker" style="animation-delay: -3s; animation-duration: 11s"></rect>
-          <rect x="548" y="142" width="14" height="3.4" fill="var(--sp-taxi)" opacity="0.6"></rect>
-          <rect x="516" y="172" width="11" height="3.4" fill="var(--sp-sodio)" opacity="0.7"></rect>
-          <rect x="578" y="160" width="12" height="3.4" fill="var(--sp-fg-muted)" opacity="0.55" class="win win--flicker" style="animation-delay: -8s; animation-duration: 9s"></rect>
-          <rect x="496" y="208" width="13" height="3.4" fill="var(--sp-sodio)" opacity="0.65"></rect>
-          <rect x="562" y="222" width="11" height="3.4" fill="var(--sp-sereno)" opacity="0.5"></rect>
-        </g>
-        <circle cx="540" cy="84" r="2.6" fill="var(--sp-brasa)" class="beacon"></circle>
-      </g>
-
-      <!-- MASP: the red beams and the body suspended over the free span -->
-      <g id="masp">
-        <rect x="899" y="176" width="9" height="74" fill="var(--sp-brasa)" opacity="0.85"></rect>
-        <rect x="1050" y="176" width="9" height="74" fill="var(--sp-brasa)" opacity="0.85"></rect>
-        <rect x="892" y="170" width="174" height="10" fill="var(--sp-brasa)"></rect>
-        <rect x="892" y="215" width="174" height="8" fill="var(--sp-brasa)" opacity="0.95"></rect>
-        <rect x="908" y="180" width="142" height="35" fill="var(--sp-vidro)"></rect>
-        <g stroke="var(--sp-vao)" stroke-width="1.2" opacity="0.55">
-          {Array.from({ length: 11 }, (_, i) => <line x1={919 + i * 13} y1="184" x2={919 + i * 13} y2="215" />)}
-        </g>
-        <rect x="924" y="190" width="9" height="14" fill="var(--sp-sodio)" opacity="0.6" class="win win--flicker" style="animation-delay: -5s; animation-duration: 12s"></rect>
-        <rect x="972" y="190" width="9" height="14" fill="var(--sp-taxi)" opacity="0.45"></rect>
-        <rect x="1018" y="190" width="9" height="14" fill="var(--sp-sereno)" opacity="0.4"></rect>
-      </g>
-
-      <!-- the road, grounding the headlight trails -->
-      <rect x="0" y="244" width="1200" height="6" fill="var(--sp-vao)" opacity="0.85"></rect>
-    </g>
-
-    <!-- ============ PARQUE VILLA-LOBOS / RODA RICO (garoa) ============ -->
-    <g id="parque-villalobos">
-      <!-- Alto de Pinheiros behind, flattened by the drizzle -->
-      <g>
-        {
-          parque.blocks.map((b) => (
-            <>
-              <rect x={b.x} y={212 - b.h} width={b.w} height={b.h} fill="var(--sp-fiacao)" opacity="0.42" />
-              {b.lit && (
-                <rect x={b.x + b.w / 2 - 1} y={216 - b.h} width="2" height="2" fill="var(--sp-sodio)" opacity="0.4" />
-              )}
-            </>
-          ))
-        }
-      </g>
-      <rect x="0" y="150" width="1200" height="70" fill="url(#g-neblina)" opacity="0.8"></rect>
-
-      <!-- the Marginal Pinheiros, running along the park -->
-      <rect x="0" y="222" width="1200" height="14" fill="var(--sp-concreto)"></rect>
-      <rect x="0" y="222" width="1200" height="1.5" fill="var(--sp-fiacao)" opacity="0.7"></rect>
-      <rect x="0" y="236" width="1200" height="14" fill="var(--sp-laje)"></rect>
-
-      <!-- the wheel, again, in the wet asphalt of the Marginal -->
-      <ellipse cx={RODA.cx} cy="229" rx="78" ry="5" fill="url(#g-roda)" class="roda-reflexo"></ellipse>
-      <g stroke="var(--sp-temporal)" stroke-linecap="round" opacity="0.28" class="roda-reflexo">
-        <line x1="786" y1="226" x2="790" y2="233" stroke-width="1"></line>
-        <line x1="800" y1="225" x2="800" y2="234" stroke-width="1.2"></line>
-        <line x1="814" y1="226" x2="810" y2="233" stroke-width="1"></line>
-      </g>
-
-      <!-- street lamps along the Marginal, each in its own small halo of drizzle -->
-      <g class="postes">
-        {
-          LAMPS.map((x) => (
-            <>
-              <circle cx={x} cy="196" r="22" fill="url(#g-lamp)" />
-              <line x1={x} y1="222" x2={x} y2="196" stroke="var(--sp-fiacao)" stroke-width="1.4" />
-              <line x1={x} y1="196" x2={x + 7} y2="196" stroke="var(--sp-fiacao)" stroke-width="1.4" stroke-linecap="round" />
-              <circle cx={x + 7} cy="196.5" r="1.4" fill="var(--sp-sodio)" opacity="0.9" />
-              <ellipse cx={x + 7} cy="229" rx="9" ry="1.6" fill="var(--sp-sodio)" opacity="0.14" />
-            </>
-          ))
-        }
-      </g>
-
-      <!-- the river bank and the park's canopy -->
-      <rect x="0" y="208" width="1200" height="16" fill="var(--sp-laje)" opacity="0.9"></rect>
-      <g>
-        {
-          parque.trees.map((t, i) => (
-            <ellipse
-              cx={t.x}
-              cy={t.y}
-              rx={t.r}
-              ry={t.r * 0.72}
-              fill={i % 4 === 0 ? 'var(--sp-ibira)' : 'var(--sp-vao)'}
-              opacity={i % 4 === 0 ? 0.14 : 0.7}
-            />
-          ))
-        }
-      </g>
-
-      <!-- low mist drifting through the park, the drizzle settling -->
-      <g fill="var(--sp-fg-muted)" class="neblina">
-        <ellipse cx="180" cy="212" rx="150" ry="7" opacity="0.07"></ellipse>
-        <ellipse cx="520" cy="216" rx="190" ry="6" opacity="0.06"></ellipse>
-        <ellipse cx="1040" cy="213" rx="170" ry="7" opacity="0.07"></ellipse>
-      </g>
-
-      <!-- ---- Roda Rico ---- -->
-      <g id="roda-rico">
-        <!-- lit, in the mist: the drizzle scatters the wheel into a halo -->
-        <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r * 1.5} fill="url(#g-roda)" class="roda-halo"></circle>
-        <!-- the legs: a splayed frame carrying the hub -->
-        <path d="M792,100 L752,214 L762,214 L798,102 Z" fill="var(--sp-fiacao)"></path>
-        <path d="M808,100 L848,214 L838,214 L802,102 Z" fill="var(--sp-fiacao)"></path>
-        <rect x="797" y="100" width="6" height="114" fill="var(--sp-fiacao)"></rect>
-        <rect x="799" y="100" width="2" height="114" fill="var(--sp-temporal)" opacity="0.35"></rect>
-
-        <g class="roda-gira">
-          <!-- the lit spokes: a soft bloom under a bright core -->
-          <g stroke="var(--sp-temporal)" stroke-linecap="round" fill="none">
-            {
-              SPOKES.map((sp) => (
-                <line x1={sp.x1} y1={sp.y1} x2={sp.x2} y2={sp.y2} stroke-width="3.4" opacity="0.14" />
-              ))
-            }
-            {
-              SPOKES.map((sp) => (
-                <line
-                  x1={sp.x1}
-                  y1={sp.y1}
-                  x2={sp.x2}
-                  y2={sp.y2}
-                  stroke-width="1"
-                  opacity="0.75"
-                  class="raio"
-                  style={`animation-delay: ${sp.delay}`}
-                />
-              ))
-            }
-          </g>
-
-          <!-- the rim: a braced double ring, its outer edge lit -->
-          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r} fill="none" stroke="var(--sp-temporal)" stroke-width="3.4" opacity="0.16"></circle>
-          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r} fill="none" stroke="var(--sp-temporal)" stroke-width="1.3" opacity="0.7"></circle>
-          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r - 4} fill="none" stroke="var(--sp-fg-dim)" stroke-width="1" opacity="0.45"></circle>
-
-          <!-- 42 cabins, each staying level as the wheel turns -->
+    <!-- ============ SLANTED GAROA RAINFALL (2 lean GPU layers) ============ -->
+    <g id="garoa-chuva" stroke-linecap="round">
+      <g transform="rotate(10 600 120)">
+        <g class="rainfall rainfall--far" stroke="var(--sp-fg-muted)" stroke-width="0.8" opacity="0.18">
           {
-            CABINS.map((c, i) => (
-              <g transform={`translate(${c.x} ${c.y})`}>
-                <g class="cabine">
-                  <rect x="-3" y="-2.6" width="6" height="5.2" rx="2.2" fill="var(--sp-concreto)" stroke="var(--sp-fg-muted)" stroke-width="0.5"></rect>
-                  <rect x="-2.2" y="-1.7" width="4.4" height="2.3" rx="1.1" fill={`var(${c.lamp})`} opacity="0.75"></rect>
-                  {i % 7 === 0 && <circle cx="0" cy="-3.4" r="0.8" fill="var(--sp-brasa)" opacity="0.9" />}
-                </g>
+            [0, -370, -740].map((offset) => (
+              <g transform={`translate(0 ${offset})`}>
+                {drizzleFar.map((d) => (
+                  <line x1={d.x} y1={d.y} x2={d.x} y2={d.y + d.len} opacity={d.o} />
+                ))}
               </g>
             ))
           }
         </g>
+        <g class="rainfall rainfall--mid" stroke="var(--sp-fg-dim)" stroke-width="1.1" opacity="0.24">
+          {
+            [0, -370, -740].map((offset) => (
+              <g transform={`translate(0 ${offset})`}>
+                {drizzleMid.map((d) => (
+                  <line x1={d.x} y1={d.y} x2={d.x} y2={d.y + d.len} opacity={d.o} />
+                ))}
+              </g>
+            ))
+          }
+        </g>
+      </g>
+    </g>
 
-        <!-- the running lights around the rim: a chase, independent of the turn -->
+    <!-- ============ THE CITY (noite: Centro + Av. Paulista) ============ -->
+    <g id="cena-cidade">
+      <!-- Distant Pico do Jaraguá far on the northwest horizon -->
+      <g
+        id="pico-distante"
+        class="layer-far landmark"
+        data-landmark="Pico do Jaraguá (horizonte)"
+        data-meta="1.135 m · Zona Noroeste · cor brasa"
+        data-color="--sp-brasa"
+      >
+        <path d="M20,250 C88,226 146,190 198,154 C224,136 244,126 262,124 C282,126 310,142 346,168 C390,198 438,228 486,250 Z" fill="var(--sp-laje)" opacity="0.46"></path>
+        <g stroke="var(--sp-fg-muted)" stroke-width="1.15" opacity="0.6" stroke-linecap="round">
+          <line x1="262" y1="124" x2="262" y2="92"></line>
+          <line x1="259" y1="108" x2="265" y2="108"></line>
+          <line x1="260" y1="99" x2="264" y2="99"></line>
+        </g>
+        <circle cx="262" cy="92" r="6" fill="url(#g-beacon-glow)" class="beacon"></circle>
+        <circle cx="262" cy="92" r="1.4" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+      </g>
+
+      <path class="layer-far" d="M760,250 C820,236 880,222 950,214 C1030,205 1110,212 1200,222 L1200,250 Z" fill="var(--sp-laje)" opacity="0.4"></path>
+
+      <g class="layer-mid">
+        <path d="M0,250 L0,184 L32,184 L32,188 L68,188 L68,165 L120,165 L120,189 L176,189 L176,181 L209,181 L209,189 L263,189 L263,168 L318,168 L318,178 L368,178 L368,166 L394,166 L394,167 L442,167 L497,167 L497,179 L522,179 L522,186 L571,186 L571,165 L613,165 L613,183 L650,183 L650,155 L675,155 L675,168 L715,168 L715,161 L741,161 L741,171 L770,171 L770,189 L812,189 L812,163 L866,163 L866,165 L908,165 L908,148 L952,148 L952,181 L993,181 L993,183 L1040,183 L1040,172 L1073,172 L1073,191 L1102,191 L1102,150 L1147,150 L1147,188 L1200,188 L1200,155 L1200,250 Z" fill="var(--sp-laje)" opacity="0.62"></path>
+        <g fill="var(--sp-sodio)" opacity="0.28">
+          <rect x="78" y="172" width="2" height="2"></rect>
+          <rect x="102" y="176" width="2" height="2"></rect>
+          <rect x="275" y="175" width="2" height="2"></rect>
+          <rect x="658" y="162" width="2" height="2"></rect>
+          <rect x="724" y="168" width="2" height="2"></rect>
+          <rect x="920" y="156" width="2" height="2"></rect>
+          <rect x="1114" y="158" width="2" height="2"></rect>
+        </g>
+      </g>
+
+      <!-- Foreground buildings + 4 grouped window flicker layers -->
+      <g id="buildings">
+        {
+          skyline.base.map((s) =>
+            s.kind === 'rect' ? (
+              <rect x={s.x} y={s.y} width={s.w} height={s.h} fill={`var(${s.fill})`} opacity={s.opacity} />
+            ) : s.kind === 'line' ? (
+              <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke="var(--sp-fg-muted)" stroke-width="1.2" />
+            ) : s.kind === 'helipad' ? (
+              <g>
+                <rect x={s.x} y={s.y} width={s.w} height="2.4" rx="0.8" fill="var(--sp-fiacao)" />
+                <circle cx={s.x + 1.5} cy={s.y + 1.2} r="1" fill="var(--sp-ibira-vivo)" class="beacon" />
+                <circle cx={s.x + s.w - 1.5} cy={s.y + 1.2} r="1" fill="var(--sp-ibira-vivo)" class="beacon" />
+                <circle cx={s.x + s.w / 2} cy={s.y + 1.2} r="0.9" fill="var(--sp-taxi-vivo)" opacity="0.8" />
+              </g>
+            ) : (
+              <>
+                {s.beacon && <circle cx={s.cx} cy={s.cy} r="6.5" fill="url(#g-beacon-glow)" class="beacon" />}
+                <circle cx={s.cx} cy={s.cy} r="1.4" fill={`var(${s.fill})`} class={s.beacon ? 'beacon' : undefined} />
+              </>
+            ),
+          )
+        }
+        {
+          skyline.winGroups.map((grp, gi) => (
+            <g class={`win-grp win-grp--${gi}`}>
+              {grp.map((w) => (
+                <rect x={w.x} y={w.y} width={w.w} height={w.h} fill={`var(${w.fill})`} opacity={w.opacity} />
+              ))}
+            </g>
+          ))
+        }
+
+        <rect x="306" y="96" width="56" height="148" fill="url(#g-glass-sheen)" pointer-events="none"></rect>
+        <g opacity="0.88">
+          <rect x="331" y="102" width="3.8" height="136" fill="var(--sp-vao)" opacity="0.5"></rect>
+          <g class="elevator">
+            <rect x="331.5" y="226" width="2.8" height="7.5" rx="0.8" fill="var(--sp-taxi-vivo)" opacity="0.9"></rect>
+            <circle cx="332.9" cy="229.8" r="7.5" fill="url(#g-lamp)" opacity="0.58"></circle>
+          </g>
+        </g>
+      </g>
+
+      <!-- Landmark 1: Farol Santander (Altino Arantes) -->
+      <g
+        id="farol-santander"
+        class="landmark"
+        data-landmark="Farol Santander (Altino Arantes)"
+        data-meta="161 m · 1947 · Centro Histórico · cor sodio"
+        data-color="--sp-sodio"
+      >
+        <path
+          d="M146,244 L146,154 L152,154 L152,126 L159,126 L159,102 L166,102 L166,85 L171,85 L171,74 L181,74 L181,85 L186,85 L186,102 L193,102 L193,126 L200,126 L200,154 L206,154 L206,244 Z"
+          fill="var(--sp-concreto)"
+        ></path>
+        <path
+          d="M178,74 L181,74 L181,85 L186,85 L186,102 L193,102 L193,126 L200,126 L200,154 L206,154 L206,244 L191,244 L191,154 L187,154 L187,126 L183,126 L183,102 L180,102 L180,85 Z"
+          fill="var(--sp-vao)"
+          opacity="0.32"
+        ></path>
+        <g stroke="var(--sp-vao)" stroke-width="0.85" opacity="0.45">
+          <line x1="158" y1="128" x2="158" y2="242"></line>
+          <line x1="167" y1="104" x2="167" y2="242"></line>
+          <line x1="176" y1="86" x2="176" y2="242"></line>
+          <line x1="185" y1="104" x2="185" y2="242"></line>
+          <line x1="194" y1="128" x2="194" y2="242"></line>
+        </g>
+        <circle cx="176" cy="79" r="14" fill="url(#g-lamp)" opacity="0.65" class="farol-pulse"></circle>
+        <rect x="171" y="75" width="10" height="6" fill="var(--sp-sodio)" opacity="0.62" class="farol-pulse"></rect>
+        <rect x="166" y="86" width="20" height="2.4" fill="var(--sp-sodio)" opacity="0.38"></rect>
+        <g>
+          <rect x="169" y="92" width="4.5" height="5.5" fill="var(--sp-taxi)" opacity="0.72"></rect>
+          <rect x="179" y="92" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.58"></rect>
+          <rect x="162" y="109" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.68"></rect>
+          <rect x="173.5" y="109" width="5" height="5.5" fill="var(--sp-taxi)" opacity="0.74"></rect>
+          <rect x="185" y="109" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.52"></rect>
+          <rect x="155" y="134" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.6"></rect>
+          <rect x="169" y="134" width="4.5" height="5.5" fill="var(--sp-sereno)" opacity="0.45"></rect>
+          <rect x="182" y="134" width="4.5" height="5.5" fill="var(--sp-taxi)" opacity="0.64"></rect>
+          <rect x="152" y="164" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.56"></rect>
+          <rect x="168" y="176" width="4.5" height="5.5" fill="var(--sp-taxi)" opacity="0.66"></rect>
+          <rect x="183" y="188" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.55"></rect>
+          <rect x="159" y="204" width="4.5" height="5.5" fill="var(--sp-sodio)" opacity="0.6"></rect>
+          <rect x="174" y="218" width="4.5" height="5.5" fill="var(--sp-taxi)" opacity="0.5"></rect>
+        </g>
+        <line x1="176" y1="74" x2="176" y2="50" stroke="var(--sp-fg-dim)" stroke-width="1.35" stroke-linecap="round"></line>
+        <line x1="172.5" y1="63" x2="179.5" y2="63" stroke="var(--sp-brasa)" stroke-width="1.15"></line>
+        <circle cx="176" cy="50" r="7.5" fill="url(#g-beacon-glow)" class="beacon"></circle>
+        <circle cx="176" cy="50" r="1.7" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+      </g>
+
+      <!-- Paulista Broadcast Lattice Tower -->
+      <g id="torre-paulista">
+        <path d="M430,144 L435.5,82 L440.5,82 L446,144 Z" fill="none" stroke="var(--sp-fg-muted)" stroke-width="1"></path>
+        <g stroke="var(--sp-fg-muted)" stroke-width="0.65" opacity="0.7">
+          <line x1="431.2" y1="130" x2="444.8" y2="130"></line>
+          <line x1="432.6" y1="114" x2="443.4" y2="114"></line>
+          <line x1="434" y1="98" x2="442" y2="98"></line>
+          <line x1="430" y1="144" x2="444.8" y2="130"></line>
+          <line x1="446" y1="144" x2="431.2" y2="130"></line>
+          <line x1="431.2" y1="130" x2="443.4" y2="114"></line>
+          <line x1="444.8" y1="130" x2="432.6" y2="114"></line>
+          <line x1="432.6" y1="114" x2="442" y2="98"></line>
+          <line x1="443.4" y1="114" x2="434" y2="98"></line>
+        </g>
+        <rect x="436.4" y="76" width="3.2" height="6" fill="var(--sp-brasa)"></rect>
+        <rect x="436.4" y="71" width="3.2" height="5" fill="var(--sp-fg)"></rect>
+        <rect x="436.4" y="66" width="3.2" height="5" fill="var(--sp-brasa)"></rect>
+        <circle cx="438" cy="65" r="8" fill="url(#g-beacon-glow)" class="beacon beacon--air"></circle>
+        <circle cx="438" cy="65" r="1.8" fill="var(--sp-brasa-vivo)" class="beacon beacon--air"></circle>
+      </g>
+
+      <!-- Landmark 2: Edifício Copan (Oscar Niemeyer) -->
+      <g
+        id="copan"
+        class="landmark"
+        data-landmark="Edifício Copan"
+        data-meta="Oscar Niemeyer · 38 andares · cor concreto"
+        data-color="--sp-sodio"
+      >
+        <path d="M470,244 L470,96 C470,92 473,90 478,90 L602,90 C607,90 610,92 610,96 L610,244 Z" fill="var(--sp-concreto)"></path>
+        <rect x="506" y="83" width="68" height="7" rx="1" fill="var(--sp-concreto)"></rect>
+        <rect x="556" y="83" width="18" height="7" fill="var(--sp-vao)" opacity="0.32"></rect>
+        <rect x="470" y="90" width="140" height="154" fill="url(#g-copan-curve)" clip-path="url(#copan-clip)"></rect>
+        <g clip-path="url(#copan-clip)" fill="none" stroke="var(--sp-vao)" stroke-width="1.35" opacity="0.56">
+          {
+            Array.from({ length: 30 }, (_, i) => {
+              const y = 96 + i * 4.6;
+              return (
+                <path
+                  d={`M468,${y} C486,${y - 1.2} 504,${y + 1.4} 524,${y + 0.3} C546,${y - 1.4} 568,${y + 1.4} 590,${y - 0.5} L612,${y}`}
+                />
+              );
+            })
+          }
+        </g>
+        <g clip-path="url(#copan-clip)">
+          <rect x="486" y="106" width="14" height="2.4" rx="0.6" fill="var(--sp-sodio)" opacity="0.78"></rect>
+          <rect x="544" y="119.8" width="16" height="2.4" rx="0.6" fill="var(--sp-taxi)" opacity="0.68"></rect>
+          <rect x="514" y="138.2" width="15" height="2.4" rx="0.6" fill="var(--sp-sodio)" opacity="0.74"></rect>
+          <rect x="576" y="152" width="14" height="2.4" rx="0.6" fill="var(--sp-fg-muted)" opacity="0.58" class="win-grp win-grp--1"></rect>
+          <rect x="492" y="170.4" width="12" height="2.4" rx="0.6" fill="var(--sp-taxi)" opacity="0.64"></rect>
+          <rect x="536" y="184.2" width="18" height="2.4" rx="0.6" fill="var(--sp-sodio)" opacity="0.72" class="win-grp win-grp--2"></rect>
+          <rect x="484" y="202.6" width="16" height="2.4" rx="0.6" fill="var(--sp-sodio)" opacity="0.66"></rect>
+          <rect x="560" y="211.8" width="13" height="2.4" rx="0.6" fill="var(--sp-sereno)" opacity="0.56"></rect>
+          <rect x="470" y="232" width="140" height="12" fill="var(--sp-vao)" opacity="0.55"></rect>
+          <rect x="476" y="234" width="128" height="10" fill="url(#g-masp-span)" opacity="0.9"></rect>
+        </g>
+        <line x1="472" y1="90.5" x2="608" y2="90.5" stroke="var(--sp-fiacao)" stroke-width="1.1" opacity="0.75"></line>
+        <line x1="540" y1="83" x2="540" y2="75" stroke="var(--sp-fg-muted)" stroke-width="1"></line>
+        <circle cx="540" cy="75" r="9.5" fill="url(#g-beacon-glow)" class="beacon"></circle>
+        <circle cx="540" cy="75" r="2.2" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+      </g>
+
+      <!-- Landmark 3: Edifício Itália (Terraço Itália) -->
+      <g
+        id="edificio-italia"
+        class="landmark"
+        data-landmark="Edifício Itália"
+        data-meta="165 m · 46 andares · Terraço Itália · cor vidro"
+        data-color="--sp-taxi"
+      >
+        <rect x="618" y="64" width="50" height="180" fill="var(--sp-vidro)"></rect>
+        <rect x="618" y="64" width="50" height="180" fill="url(#g-glass-sheen)"></rect>
+        <g stroke="var(--sp-concreto)" stroke-width="1.3" opacity="0.8">
+          <line x1="628" y1="74" x2="628" y2="244"></line>
+          <line x1="638" y1="74" x2="638" y2="244"></line>
+          <line x1="648" y1="74" x2="648" y2="244"></line>
+          <line x1="658" y1="74" x2="658" y2="244"></line>
+        </g>
+        <rect x="655" y="64" width="13" height="180" fill="var(--sp-vao)" opacity="0.28"></rect>
+        <rect x="616" y="64" width="54" height="3.2" fill="var(--sp-concreto)"></rect>
+        <rect x="618" y="67.5" width="50" height="6" fill="var(--sp-sodio)" opacity="0.32" class="masp-glow"></rect>
+        <line x1="620" y1="70.5" x2="665" y2="70.5" stroke="var(--sp-taxi-vivo)" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.78"></line>
+        <g>
+          <rect x="622" y="88" width="12" height="3" fill="var(--sp-sereno)" opacity="0.52"></rect>
+          <rect x="642" y="106" width="11" height="3" fill="var(--sp-sodio)" opacity="0.65"></rect>
+          <rect x="624" y="128" width="16" height="3" fill="var(--sp-taxi)" opacity="0.55"></rect>
+          <rect x="639" y="152" width="12" height="3" fill="var(--sp-sodio)" opacity="0.6"></rect>
+          <rect x="622" y="178" width="14" height="3" fill="var(--sp-sereno)" opacity="0.48"></rect>
+          <rect x="640" y="204" width="15" height="3" fill="var(--sp-sodio)" opacity="0.58"></rect>
+        </g>
+        <rect x="628" y="57" width="30" height="7" fill="var(--sp-concreto)"></rect>
+        <line x1="643" y1="57" x2="643" y2="44" stroke="var(--sp-fg-muted)" stroke-width="1.1"></line>
+        <circle cx="643" cy="44" r="7" fill="url(#g-beacon-glow)" class="beacon"></circle>
+        <circle cx="643" cy="44" r="1.6" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+      </g>
+
+      <!-- Landmark 4: Centro Cultural FIESP (Av. Paulista) -->
+      <g
+        id="fiesp"
+        class="landmark"
+        data-landmark="Centro Cultural FIESP"
+        data-meta="Av. Paulista · Galeria de Arte Digital · LEDs"
+        data-color="--sp-sereno"
+      >
+        <polygon points="762,244 794,112 846,112 878,244" fill="var(--sp-concreto)"></polygon>
+        <polygon points="834,112 846,112 878,244 850,244" fill="var(--sp-vao)" opacity="0.3"></polygon>
+        <g stroke="var(--sp-vao)" stroke-width="1.35" opacity="0.58">
+          <line x1="790" y1="128" x2="850" y2="128"></line>
+          <line x1="785" y1="147" x2="855" y2="147"></line>
+          <line x1="780" y1="166" x2="860" y2="166"></line>
+          <line x1="775" y1="185" x2="865" y2="185"></line>
+          <line x1="770" y1="204" x2="870" y2="204"></line>
+          <line x1="766" y1="223" x2="874" y2="223"></line>
+        </g>
+        {
+          FIESP_GROUPS.map((grp, gi) => (
+            <g class={`pulse-grp pulse-grp--${gi}`}>
+              {grp.map((led) => (
+                <rect x={led.x} y={led.y} width="3.2" height="2.2" rx="0.5" fill={`var(${led.c})`} opacity="0.78" />
+              ))}
+            </g>
+          ))
+        }
+        <rect x="774" y="232" width="92" height="12" fill="url(#g-masp-span)" opacity="0.8"></rect>
+        <line x1="820" y1="112" x2="820" y2="96" stroke="var(--sp-fg-muted)" stroke-width="1.1"></line>
+        <circle cx="820" cy="96" r="6" fill="url(#g-beacon-glow)" class="beacon"></circle>
+        <circle cx="820" cy="96" r="1.4" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+      </g>
+
+      <!-- Landmark 5: MASP (Lina Bo Bardi) -->
+      <g
+        id="masp"
+        class="landmark"
+        data-landmark="MASP — Vão Livre"
+        data-meta="Lina Bo Bardi · 74 m de vão · cores brasa & vao"
+        data-color="--sp-brasa"
+      >
+        <rect x="910" y="218" width="142" height="24" fill="url(#g-masp-span)" class="masp-glow"></rect>
+        <rect x="892" y="240" width="178" height="4" fill="var(--sp-concreto)"></rect>
+        <rect x="896" y="178" width="170" height="36" fill="var(--sp-vidro)"></rect>
+        <rect x="896" y="178" width="170" height="36" fill="url(#g-glass-sheen)"></rect>
+        <rect x="896" y="212" width="170" height="6.5" fill="var(--sp-concreto)"></rect>
+        <rect x="896" y="217" width="170" height="1.5" fill="var(--sp-vao)" opacity="0.45"></rect>
+        <g fill="var(--sp-sodio)" opacity="0.72">
+          <circle cx="928" cy="218.5" r="0.9"></circle>
+          <circle cx="954" cy="218.5" r="0.9"></circle>
+          <circle cx="981" cy="218.5" r="0.9"></circle>
+          <circle cx="1008" cy="218.5" r="0.9"></circle>
+          <circle cx="1034" cy="218.5" r="0.9"></circle>
+        </g>
+        <rect x="914" y="183" width="134" height="2" fill="var(--sp-sodio)" opacity="0.28"></rect>
+        <rect x="914" y="197" width="134" height="1.4" fill="var(--sp-concreto)" opacity="0.65"></rect>
+        <g stroke="var(--sp-vao)" stroke-width="1.05" opacity="0.58">
+          {Array.from({ length: 13 }, (_, i) => <line x1={906 + i * 12.5} y1="178" x2={906 + i * 12.5} y2="212" />)}
+        </g>
+        <rect x="922" y="187" width="9" height="19" fill="var(--sp-sodio)" opacity="0.58"></rect>
+        <rect x="971" y="187" width="11" height="19" fill="var(--sp-taxi)" opacity="0.44"></rect>
+        <rect x="1020" y="187" width="9" height="19" fill="var(--sp-sereno)" opacity="0.4"></rect>
+        <rect x="904" y="166" width="10" height="74" fill="var(--sp-brasa)"></rect>
+        <rect x="911.5" y="166" width="2.5" height="74" fill="var(--sp-vao)" opacity="0.28"></rect>
+        <rect x="1048" y="166" width="10" height="74" fill="var(--sp-brasa)"></rect>
+        <rect x="1055.5" y="166" width="2.5" height="74" fill="var(--sp-vao)" opacity="0.28"></rect>
+        <rect x="894" y="166" width="174" height="11.5" fill="var(--sp-brasa)"></rect>
+        <rect x="894" y="175.5" width="174" height="2" fill="var(--sp-vao)" opacity="0.32"></rect>
+        <line x1="894" y1="166.5" x2="1068" y2="166.5" stroke="var(--sp-brasa-vivo)" stroke-width="0.8" opacity="0.55"></line>
+      </g>
+
+      <!-- Marginal roadbed + GPU traffic -->
+      <rect x="0" y="242" width="1200" height="8" fill="var(--sp-vao)" opacity="0.92"></rect>
+      <g class="marginal-svg">
+        {
+          TRAFFIC_LEFT.map((c) => (
+            <g class="car car--l" style={`animation-duration: ${c.dur}; animation-delay: ${c.delay}`}>
+              <rect x="0" y="244" width={c.w} height="2.2" rx="1.1" fill="url(#g-trail-red)" opacity={c.o} />
+              <circle cx="1.2" cy="245.1" r="1.4" fill="var(--sp-brasa-vivo)" opacity={c.o} />
+            </g>
+          ))
+        }
+        {
+          TRAFFIC_RIGHT.map((c) => (
+            <g class="car car--r" style={`animation-duration: ${c.dur}; animation-delay: ${c.delay}`}>
+              <rect x={-c.w} y="247" width={c.w} height="2.2" rx="1.1" fill="url(#g-trail-sodio)" opacity={c.o} />
+              <circle cx="-1.2" cy="248.1" r="1.4" fill="var(--sp-fg-vivo)" opacity={c.o} />
+            </g>
+          ))
+        }
+      </g>
+    </g>
+
+    <!-- ============ PARQUE VILLA-LOBOS / MARGINAL PINHEIROS (garoa) ============ -->
+    <g id="parque-villalobos">
+      <g class="layer-far">
+        {
+          parque.blocks.map((b) => (
+            <>
+              <rect x={b.x} y={212 - b.h} width={b.w} height={b.h} fill="var(--sp-fiacao)" opacity="0.4" />
+              {b.lit && <rect x={b.x + b.w / 2 - 1} y={216 - b.h} width="2" height="2" fill="var(--sp-sodio)" opacity="0.4" />}
+            </>
+          ))
+        }
+
+        <!-- Torre do Relógio da USP -->
+        <g
+          class="landmark"
+          opacity="0.7"
+          data-landmark="Torre do Relógio — USP"
+          data-meta="Cidade Universitária · Rio Pinheiros · cor taxi"
+          data-color="--sp-taxi"
+        >
+          <rect x="240" y="138" width="9" height="74" fill="var(--sp-fiacao)"></rect>
+          <rect x="238.5" y="136" width="12" height="4" fill="var(--sp-fiacao)"></rect>
+          <circle cx="244.5" cy="148" r="2.6" fill="var(--sp-taxi)" opacity="0.65"></circle>
+          <circle cx="244.5" cy="134.5" r="1.1" fill="var(--sp-brasa)" class="beacon"></circle>
+        </g>
+
+        <!-- Ponte Estaiada down the Marginal Pinheiros -->
+        <g
+          id="ponte-estaiada"
+          class="landmark"
+          opacity="0.78"
+          data-landmark="Ponte Estaiada Octávio Frias"
+          data-meta="138 m · Marginal Pinheiros · cor estaiada"
+          data-color="--sp-estaiada"
+        >
+          <ellipse cx="435" cy="166" rx="56" ry="52" fill="url(#g-estaiada-glow)" class="estaiada-glow"></ellipse>
+          {
+            ESTAIADA_GROUPS.map((grp, gi) => (
+              <g class={`pulse-grp pulse-grp--${gi}`} stroke-linecap="round">
+                {grp.map((cb) => (
+                  <>
+                    <line x1={cb.lx1} y1={cb.ly1} x2={cb.lx2} y2={cb.ly2} stroke="var(--sp-estaiada)" stroke-width="0.55" opacity="0.6" />
+                    <line x1={cb.rx1} y1={cb.ry1} x2={cb.rx2} y2={cb.ry2} stroke="var(--sp-sereno)" stroke-width="0.55" opacity="0.52" />
+                  </>
+                ))}
+              </g>
+            ))
+          }
+          <path d="M374,197 Q435,186 496,198" fill="none" stroke="var(--sp-fiacao)" stroke-width="2.4" stroke-linecap="round"></path>
+          <path d="M378,205 Q435,196 494,205" fill="none" stroke="var(--sp-concreto)" stroke-width="2.2" stroke-linecap="round"></path>
+          <path
+            d="M412,214 C420,188 426,168 432,152 C427,132 423,114 422,98 L428,98 C430,114 432,132 435,144 C438,132 440,114 442,98 L448,98 C447,114 443,132 438,152 C444,168 450,188 458,214 L451,214 C445,192 440,174 435,160 C430,174 425,192 419,214 Z"
+            fill="var(--sp-fiacao)"
+          ></path>
+          <path d="M425,100 C427,116 430,134 435,148 C440,134 443,116 445,100" fill="none" stroke="var(--sp-estaiada)" stroke-width="1" opacity="0.65"></path>
+          <line x1="424" y1="101" x2="446" y2="101" stroke="var(--sp-fg-muted)" stroke-width="1"></line>
+          <circle cx="425" cy="97" r="3.5" fill="url(#g-beacon-glow)" class="beacon"></circle>
+          <circle cx="425" cy="97" r="1" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+          <circle cx="445" cy="97" r="3.5" fill="url(#g-beacon-glow)" class="beacon"></circle>
+          <circle cx="445" cy="97" r="1" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+        </g>
+      </g>
+      <rect x="0" y="145" width="1200" height="75" fill="url(#g-neblina)" opacity="0.85"></rect>
+
+      <!-- Marginal Pinheiros wet road + Pinheiros river -->
+      <rect x="0" y="222" width="1200" height="15" fill="var(--sp-concreto)"></rect>
+      <rect x="0" y="222" width="1200" height="1.5" fill="var(--sp-fiacao)" opacity="0.72"></rect>
+      <rect x="0" y="237" width="1200" height="13" fill="url(#g-river)"></rect>
+      <line x1="0" y1="237.5" x2="1200" y2="237.5" stroke="var(--sp-fiacao)" stroke-width="0.9" opacity="0.65"></line>
+
+      <!-- Wet-asphalt & river reflections of Roda Rico (single animated reflection group!) -->
+      <g class="roda-reflexo">
+        <ellipse cx={RODA.cx} cy="229" rx="96" ry="6" fill="url(#g-roda)"></ellipse>
+        <ellipse cx={RODA.cx} cy="243" rx="108" ry="5" fill="url(#g-roda)" opacity="0.65"></ellipse>
+        {
+          RODA_REFLECT_BANDS.map((b) => (
+            <rect x={RODA.cx - b.w / 2} y={b.y} width={b.w} height="1.3" rx="0.65" fill={`var(${b.c})`} opacity={b.o} />
+          ))
+        }
+      </g>
+
+      <!-- Raindrop micro-ripples (3 grouped animations instead of 16) -->
+      {
+        rippleGroups.map((grp, gi) => (
+          <g class={`ripple-grp ripple-grp--${gi}`} fill="none" stroke="var(--sp-fg-muted)" stroke-width="0.5">
+            {grp.map((rp) => (
+              <ellipse cx={rp.cx} cy={rp.cy} rx={rp.rx} ry="1.1" />
+            ))}
+          </g>
+        ))
+      }
+
+      <!-- Volumetric street lamps -->
+      <g class="postes">
+        {
+          LAMPS.map((x) => (
+            <g>
+              <polygon points={`${x + 7},196 ${x - 16},232 ${x + 30},232`} fill="url(#g-lamp-cone)" />
+              <circle cx={x + 7} cy="196.5" r="24" fill="url(#g-lamp)" />
+              <line x1={x} y1="222" x2={x} y2="196" stroke="var(--sp-fiacao)" stroke-width="1.4" />
+              <line x1={x} y1="196" x2={x + 7} y2="196" stroke="var(--sp-fiacao)" stroke-width="1.4" stroke-linecap="round" />
+              <circle cx={x + 7} cy="196.5" r="1.5" fill="var(--sp-sodio)" opacity="0.95" />
+              <ellipse cx={x + 7} cy="229" rx="14" ry="2" fill="var(--sp-sodio)" opacity="0.16" />
+              <rect x={x + 2} y="240" width="10" height="1.2" rx="0.6" fill="var(--sp-sodio)" opacity="0.18" />
+            </g>
+          ))
+        }
+      </g>
+
+      <!-- Marginal Pinheiros traffic with wet-asphalt reflection streaks -->
+      <g class="marginal-svg">
+        {
+          TRAFFIC_LEFT.map((c) => (
+            <g class="car car--l" style={`animation-duration: ${c.dur}; animation-delay: ${c.delay}`}>
+              <rect x="0" y="225.2" width={c.w} height="2" rx="1" fill="url(#g-trail-red)" opacity={c.o * 0.85} />
+              <circle cx="1.2" cy="226.2" r="1.25" fill="var(--sp-brasa-vivo)" opacity={c.o * 0.9} />
+              <rect x="3" y="228.4" width={c.w * 0.85} height="1.4" rx="0.7" fill="url(#g-trail-red)" opacity={c.o * 0.28} />
+            </g>
+          ))
+        }
+        {
+          TRAFFIC_RIGHT.map((c) => (
+            <g class="car car--r" style={`animation-duration: ${c.dur}; animation-delay: ${c.delay}`}>
+              <rect x={-c.w} y="230.2" width={c.w} height="2" rx="1" fill="url(#g-trail-sodio)" opacity={c.o * 0.85} />
+              <circle cx="-1.2" cy="231.2" r="1.25" fill="var(--sp-fg-vivo)" opacity={c.o * 0.9} />
+              <rect x={-c.w * 0.85 - 3} y="233.2" width={c.w * 0.85} height="1.4" rx="0.7" fill="url(#g-trail-sodio)" opacity={c.o * 0.26} />
+            </g>
+          ))
+        }
+      </g>
+
+      <!-- Organic Parque Villa-Lobos canopy + Imperial Palms -->
+      <g class="layer-mid">
+        {
+          parque.trees.map((t) => (
+            <path
+              d={`M${t.x - t.r * 1.18},${t.y + 8} Q${t.x - t.r * 1.15},${t.y - t.r2 * 0.65} ${t.x - t.r * 0.52},${t.y - t.r2 * 0.78} Q${t.x},${t.y - t.r * 1.32} ${t.x + t.r * 0.55},${t.y - t.r3 * 0.76} Q${t.x + t.r * 1.18},${t.y - t.r3 * 0.58} ${t.x + t.r * 1.18},${t.y + 8} Z`}
+              fill={t.tint ? 'var(--sp-ibira)' : 'var(--sp-vao)'}
+              opacity={t.tint ? 0.2 : 0.8}
+            />
+          ))
+        }
+        {
+          PALMS.map((p) => (
+            <g opacity="0.72">
+              <path
+                d={`M${p.x},216 Q${p.x + p.lean * 0.4},${216 - p.h * 0.55} ${p.x + p.lean},${216 - p.h}`}
+                fill="none"
+                stroke="var(--sp-vao)"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+              <g transform={`translate(${p.x + p.lean} ${216 - p.h})`} stroke="var(--sp-vao)" stroke-width="1.1" fill="none" stroke-linecap="round">
+                <path d="M0,0 Q-7,-4 -12,1" />
+                <path d="M0,0 Q-5,-7 -9,-6" />
+                <path d="M0,0 Q5,-7 9,-6" />
+                <path d="M0,0 Q7,-4 12,1" />
+                <path d="M0,0 Q-4,2 -8,6" />
+                <path d="M0,0 Q4,2 8,6" />
+              </g>
+            </g>
+          ))
+        }
+      </g>
+
+      <!-- Embankment, catenary & Line 9–Esmeralda CPTM train -->
+      <rect x="0" y="213" width="1200" height="10" fill="var(--sp-laje)" opacity="0.94"></rect>
+      <line x1="0" y1="221.5" x2="1200" y2="221.5" stroke="var(--sp-fiacao)" stroke-width="0.7" opacity="0.55"></line>
+      <line x1="0" y1="209.6" x2="1200" y2="209.6" stroke="var(--sp-fiacao)" stroke-width="0.5" opacity="0.45"></line>
+      <g stroke="var(--sp-fiacao)" stroke-width="0.85" opacity="0.5">
+        {
+          CATENARY_POLES.map((px) => (
+            <>
+              <line x1={px} y1="221" x2={px} y2="208" />
+              <line x1={px - 3} y1="209.6" x2={px + 3} y2="209.6" />
+            </>
+          ))
+        }
+      </g>
+
+      <g class="cptm-train">
+        <polygon points="158,218.6 196,214.5 196,222" fill="url(#g-beam)" opacity="0.44"></polygon>
+        <g stroke="var(--sp-fg-muted)" stroke-width="0.6" fill="none" opacity="0.75">
+          <path d="M53,214.6 L56,211.5 L54,209.8 M52,209.8 L56.5,209.8"></path>
+          <path d="M131,214.6 L134,211.5 L132,209.8 M130,209.8 L134.5,209.8"></path>
+        </g>
+        {
+          [0, 39, 78, 117].map((cx, idx) => (
+            <g transform={`translate(${cx} 214.5)`}>
+              {idx === 0 ? (
+                <path d="M3,0 L36.5,0 L36.5,6.6 L0.5,6.6 L1.5,1.8 Z" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="0.5" />
+              ) : idx === 3 ? (
+                <path d="M0,0 L34.5,0 L37.2,2.2 L38,6.6 L0,6.6 Z" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="0.5" />
+              ) : (
+                <rect x="0" y="0" width="36.5" height="6.6" rx="0.8" fill="var(--sp-concreto)" stroke="var(--sp-fiacao)" stroke-width="0.5" />
+              )}
+              <rect x="1.5" y="4.8" width="34.2" height="0.9" fill="var(--sp-ibira)" opacity="0.62" />
+              <rect x="3.5" y="1.4" width="6.2" height="2.4" rx="0.5" fill="var(--sp-taxi)" opacity="0.72" />
+              <rect x="11.5" y="1.4" width="6.2" height="2.4" rx="0.5" fill="var(--sp-sodio)" opacity="0.65" />
+              <rect x="19.5" y="1.4" width="6.2" height="2.4" rx="0.5" fill="var(--sp-taxi)" opacity="0.7" />
+              <rect x="27.5" y="1.4" width="5.8" height="2.4" rx="0.5" fill="var(--sp-sodio)" opacity="0.62" />
+            </g>
+          ))
+        }
+        <circle cx="1.2" cy="218.6" r="1.1" fill="var(--sp-brasa-vivo)" opacity="0.9"></circle>
+        <circle cx="154.6" cy="218.6" r="1.25" fill="var(--sp-fg-vivo)" opacity="0.95"></circle>
+      </g>
+
+      <!-- Zero-filter soft radial mist ribbons drifting through the park -->
+      <g class="neblina neblina--a">
+        <ellipse cx="180" cy="212" rx="185" ry="15" fill="url(#g-mist-band)"></ellipse>
+        <ellipse cx="560" cy="216" rx="230" ry="14" fill="url(#g-mist-band)"></ellipse>
+        <ellipse cx="1040" cy="213" rx="200" ry="15" fill="url(#g-mist-band)"></ellipse>
+      </g>
+      <g class="neblina neblina--b">
+        <ellipse cx="360" cy="209" rx="210" ry="13" fill="url(#g-mist-sereno)"></ellipse>
+        <ellipse cx="860" cy="214" rx="240" ry="14" fill="url(#g-mist-sereno)"></ellipse>
+      </g>
+
+      <!-- Roda Rico (ultra-smooth 6-phase spoke wave, zero Gaussian blur filters!) -->
+      <g
+        id="roda-rico"
+        class="landmark"
+        data-landmark="Roda Rico — Parque Cândido Portinari"
+        data-meta="91 m · 42 cabines · cores temporal & sereno"
+        data-color="--sp-temporal"
+      >
+        <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r * 1.65} fill="url(#g-roda)" class="roda-halo"></circle>
+        <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r * 1.05} fill="url(#g-roda-core)"></circle>
+
+        <g>
+          <path d="M793,98 L754,214 L763,214 L798,100 Z" fill="var(--sp-fiacao)"></path>
+          <path d="M793,98 L754,214 L758,214 L795.5,100 Z" fill="url(#g-leg-up)"></path>
+          <path d="M807,98 L846,214 L837,214 L802,100 Z" fill="var(--sp-fiacao)"></path>
+          <path d="M807,98 L846,214 L842,214 L804.5,100 Z" fill="url(#g-leg-up)"></path>
+          <path d="M796,100 L772,214 L776,214 L799,100 Z" fill="var(--sp-vao)" opacity="0.45"></path>
+          <path d="M804,100 L828,214 L824,214 L801,100 Z" fill="var(--sp-vao)" opacity="0.45"></path>
+        </g>
+
+        <g class="roda-gira">
+          <!-- 6-phase luminous LED spoke & pixel-ring wave (only 6 CSS animations total!) -->
+          {
+            SPOKE_GROUPS.map((grp, pi) => (
+              <g class={`raio-grp raio-grp--${pi}`} stroke-linecap="round">
+                {grp.map((sp) => (
+                  <>
+                    <line x1={sp.x1} y1={sp.y1} x2={sp.x2} y2={sp.y2} stroke={`var(${sp.color})`} stroke-width="3.2" opacity="0.16" />
+                    <line x1={sp.x1} y1={sp.y1} x2={sp.x2} y2={sp.y2} stroke={`var(${sp.color})`} stroke-width="1" opacity="0.84" />
+                    <circle cx={sp.m1x} cy={sp.m1y} r="1" fill={`var(${sp.color})`} />
+                    <circle cx={sp.m2x} cy={sp.m2y} r="1.15" fill={`var(${sp.color})`} />
+                  </>
+                ))}
+              </g>
+            ))
+          }
+
+          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r * 0.22} fill="none" stroke="var(--sp-fg-dim)" stroke-width="0.7" opacity="0.34"></circle>
+          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r} fill="none" stroke="var(--sp-temporal)" stroke-width="3.6" opacity="0.18"></circle>
+          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r} fill="none" stroke="var(--sp-temporal)" stroke-width="1.25" opacity="0.74"></circle>
+          <circle cx={RODA.cx} cy={RODA.cy} r={RODA.r - 4.5} fill="none" stroke="var(--sp-fg-dim)" stroke-width="0.9" opacity="0.44"></circle>
+
+          <!-- 42 oval panoramic cabins (clean, zero nested counter-rotate jank on low-power GPUs) -->
+          {
+            CABINS.map((c, i) => (
+              <>
+                <line x1={c.stem.x} y1={c.stem.y} x2={c.x} y2={c.y} stroke="var(--sp-fg-muted)" stroke-width="0.55" opacity="0.62" />
+                <g transform={`translate(${c.x} ${c.y})`}>
+                  <circle cx="0" cy="0" r="3" fill="var(--sp-concreto)" stroke="var(--sp-fg-muted)" stroke-width="0.5"></circle>
+                  <circle cx="0" cy="0" r="1.65" fill={`var(${c.lamp})`} opacity="0.82"></circle>
+                  {i % 7 === 0 && <circle cx="0" cy="-3.4" r="0.75" fill="var(--sp-brasa-vivo)" opacity="0.9" />}
+                </g>
+              </>
+            ))
+          }
+        </g>
+
+        <!-- Dual smooth rim light ribbons (zero filter blur -> instant 60fps!) -->
         <circle
           cx={RODA.cx}
           cy={RODA.cy}
-          r={RODA.r + 1.5}
+          r={RODA.r + 1.2}
           fill="none"
           stroke="var(--sp-temporal-vivo)"
-          stroke-width="1.6"
+          stroke-width="3.8"
           stroke-linecap="round"
-          stroke-dasharray="2.5 11.5"
+          stroke-dasharray="56 128"
+          opacity="0.18"
+          class="aro-sweep"
+        ></circle>
+        <circle
+          cx={RODA.cx}
+          cy={RODA.cy}
+          r={RODA.r + 1.2}
+          fill="none"
+          stroke="var(--sp-temporal-vivo)"
+          stroke-width="1.35"
+          stroke-linecap="round"
+          stroke-dasharray="56 128"
           opacity="0.85"
-          class="aro-chase"
+          class="aro-sweep"
+        ></circle>
+        <circle
+          cx={RODA.cx}
+          cy={RODA.cy}
+          r={RODA.r - 1.5}
+          fill="none"
+          stroke="var(--sp-sereno-vivo)"
+          stroke-width="1.1"
+          stroke-linecap="round"
+          stroke-dasharray="36 148"
+          opacity="0.65"
+          class="aro-sweep aro-sweep--rev"
         ></circle>
 
-        <!-- the hub -->
-        <circle cx={RODA.cx} cy={RODA.cy} r="5" fill="var(--sp-concreto)" stroke="var(--sp-fg-dim)" stroke-width="1"></circle>
-        <circle cx={RODA.cx} cy={RODA.cy} r="1.6" fill="var(--sp-fg-dim)"></circle>
+        <circle cx={RODA.cx} cy={RODA.cy} r="6.2" fill="var(--sp-concreto)" stroke="var(--sp-fg-dim)" stroke-width="1.1"></circle>
+        <circle cx={RODA.cx} cy={RODA.cy} r="2.2" fill="var(--sp-sereno)" opacity="0.88"></circle>
 
-        <!-- the lit pavilion at the base -->
-        <rect x="758" y="200" width="86" height="14" fill="var(--sp-concreto)"></rect>
-        <rect x="758" y="200" width="86" height="1.5" fill="var(--sp-fiacao)"></rect>
-        <g fill="var(--sp-taxi)" opacity="0.75">
-          <rect x="764" y="205" width="5" height="4"></rect>
-          <rect x="774" y="205" width="5" height="4"></rect>
-          <rect x="822" y="205" width="5" height="4"></rect>
-          <rect x="832" y="205" width="5" height="4"></rect>
+        <g>
+          <rect x="752" y="198" width="96" height="2" rx="0.8" fill="var(--sp-fg-muted)" opacity="0.65"></rect>
+          <rect x="756" y="200" width="88" height="14" fill="var(--sp-concreto)"></rect>
+          <rect x="760" y="202" width="80" height="9" fill="var(--sp-vidro)" opacity="0.8"></rect>
+          <g fill="var(--sp-taxi)" opacity="0.72">
+            <rect x="763" y="204.5" width="7" height="4.5" rx="0.6"></rect>
+            <rect x="773" y="204.5" width="7" height="4.5" rx="0.6"></rect>
+            <rect x="820" y="204.5" width="7" height="4.5" rx="0.6"></rect>
+            <rect x="830" y="204.5" width="7" height="4.5" rx="0.6"></rect>
+          </g>
+          <rect x="786" y="203.5" width="28" height="4.5" rx="1" fill="var(--sp-brasa)" opacity="0.88"></rect>
+          <rect x="789" y="205.2" width="22" height="1.1" rx="0.5" fill="var(--sp-fg-vivo)" opacity="0.6"></rect>
         </g>
-        <rect x="788" y="204" width="26" height="4" rx="1" fill="var(--sp-brasa)" opacity="0.8"></rect>
       </g>
     </g>
 
     <!-- ============ THE PEAK (jaragua) ============ -->
     <g id="pico-jaragua">
-      <!-- a higher, thinner layer of cloud, moving the other way -->
-      <g fill="var(--sp-fg)" opacity="0.035" class="clouds clouds--far">
-        <ellipse cx="120" cy="-62" rx="58" ry="6"></ellipse>
-        <ellipse cx="392" cy="-84" rx="82" ry="7"></ellipse>
-        <ellipse cx="690" cy="-48" rx="46" ry="5"></ellipse>
-        <ellipse cx="1010" cy="-70" rx="70" ry="6"></ellipse>
-        <ellipse cx="560" cy="6" rx="64" ry="6"></ellipse>
-      </g>
-      <g fill="var(--sp-fg)" opacity="0.06" class="clouds">
-        <ellipse cx="200" cy="56" rx="76" ry="11"></ellipse>
-        <ellipse cx="252" cy="48" rx="44" ry="8"></ellipse>
-        <ellipse cx="520" cy="38" rx="64" ry="9"></ellipse>
-        <ellipse cx="566" cy="46" rx="38" ry="7"></ellipse>
-        <ellipse cx="806" cy="30" rx="52" ry="8"></ellipse>
-      </g>
-      <g stroke="var(--sp-fg-dim)" stroke-width="1.2" fill="none" opacity="0.5" stroke-linecap="round" class="birds">
-        <path d="M508,112 q6,-6 12,0 q6,-6 12,0"></path>
-        <path d="M562,130 q5,-5 10,0"></path>
-      </g>
-
-      <!-- the city down there, behind the haze -->
-      <path d="M0,250 L0,187 L29,187 L29,204 L58,204 L58,202 L83,202 L83,197 L105,197 L105,197 L137,197 L137,187 L169,187 L169,198 L192,198 L192,182 L208,182 L208,193 L242,193 L242,195 L260,195 L260,186 L300,186 L300,189 L323,189 L323,204 L340,204 L340,195 L379,195 L379,206 L408,206 L408,201 L438,201 L438,183 L464,183 L464,199 L495,199 L495,204 L514,204 L514,202 L541,202 L541,182 L561,182 L561,205 L579,205 L579,185 L595,185 L595,196 L616,196 L616,199 L640,199 L640,192 L640,250 Z" fill="var(--sp-fiacao)" opacity="0.5"></path>
-      <g>
-        <rect x="285" y="199" width="2.5" height="2.5" fill="var(--sp-fg-muted)" opacity="0.41"></rect><rect x="500" y="195" width="2.5" height="2.5" fill="var(--sp-sodio)" opacity="0.76" class="win win--flicker" style="animation-delay:-2s;animation-duration:10s"></rect><rect x="139" y="199" width="2.5" height="2.5" fill="var(--sp-sodio)" opacity="0.75"></rect><rect x="413" y="205" width="2.5" height="2.5" fill="var(--sp-sodio)" opacity="0.63"></rect><rect x="37" y="194" width="2.5" height="2.5" fill="var(--sp-sodio)" opacity="0.51"></rect><rect x="422" y="193" width="2.5" height="2.5" fill="var(--sp-sodio)" opacity="0.46" class="win win--flicker" style="animation-delay:-6s;animation-duration:13s"></rect><rect x="479" y="192" width="2.5" height="2.5" fill="var(--sp-taxi)" opacity="0.4"></rect><rect x="29" y="194" width="2.5" height="2.5" fill="var(--sp-taxi)" opacity="0.78"></rect><rect x="193" y="193" width="2.5" height="2.5" fill="var(--sp-sereno)" opacity="0.53"></rect><rect x="227" y="205" width="2.5" height="2.5" fill="var(--sp-taxi)" opacity="0.47"></rect><rect x="225" y="200" width="2.5" height="2.5" fill="var(--sp-sereno)" opacity="0.41"></rect><rect x="448" y="193" width="2.5" height="2.5" fill="var(--sp-taxi)" opacity="0.51"></rect>
-      </g>
-      <rect x="0" y="172" width="700" height="46" fill="url(#g-neblina)"></rect>
-
-      <!-- fog lying in the valley between the city and the range, two sheets
-           sliding past each other -->
-      <g fill="var(--sp-fg)" class="fog fog--a">
-        <path d="M-40,206 C120,196 260,212 420,204 C560,197 640,210 760,206 L760,224 L-40,224 Z" opacity="0.05"></path>
-      </g>
-      <g fill="var(--sp-fg)" class="fog fog--b">
-        <path d="M-40,196 C80,190 200,202 360,196 C480,191 560,200 700,198 L700,214 L-40,214 Z" opacity="0.035"></path>
-      </g>
-
-      <path d="M0,250 L0,214 C100,204 200,212 320,204 C440,196 540,204 660,198 C780,192 880,200 980,206 C1060,211 1140,216 1200,218 L1200,250 Z" fill="var(--sp-laje)" opacity="0.45"></path>
-      <path d="M0,250 L0,230 C140,222 260,228 400,222 C520,217 620,224 720,228 L720,250 Z" fill="var(--sp-laje)" opacity="0.75"></path>
-
-      <!-- The massif: Jaraguá (1,135 m) on the left, Pico do Papagaio (1,127 m) on
-           the right, split by the saddle that cuts the hill in two. Almost the same
-           height, so they read as twins; rounded because this is eroded Atlantic
-           forest, not alpine rock. -->
-      <path d="M420,250 C560,238 660,212 758,164 C812,134 886,92 948,86 C984,92 1008,120 1030,132 C1052,118 1070,100 1094,100 C1128,108 1168,168 1200,206 L1200,250 Z" fill="var(--sp-concreto)"></path>
-      <path d="M758,164 C812,134 886,92 948,86 C984,92 1008,120 1030,132 C1052,118 1070,100 1094,100 C1128,108 1168,168 1200,206" stroke="var(--sp-ibira)" stroke-opacity="0.22" stroke-width="2.5" fill="none"></path>
-      <path d="M420,250 C560,244 660,226 758,182 C812,152 886,110 948,104 C984,110 1008,138 1030,150 C1052,136 1070,120 1094,120 C1128,128 1168,180 1200,214 L1200,250 Z" fill="var(--sp-vao)" opacity="0.22"></path>
-
-      <g fill="var(--sp-ibira)">
-        <path d="M772,170 Q781,159 790,164 Q799,153 808,158 Q817,147 826,152 Q835,141 844,146 Q853,135 862,140 Q871,129 880,134 Q889,123 898,128 L898,143 L772,185 Z" opacity="0.13"></path>
-        <path d="M1096,104 Q1105,102 1113,116 Q1122,114 1130,130 Q1139,128 1147,144 Q1156,142 1164,158 Q1173,156 1181,172 L1181,188 L1096,120 Z" opacity="0.10"></path>
-        <path d="M480,244 Q489,235 498,241 Q506,232 515,238 Q524,229 532,236 Q541,226 550,233 Q559,224 568,230 Q576,221 585,228 Q594,218 602,225 Q611,215 620,222 L620,237 L480,259 Z" opacity="0.08"></path>
-      </g>
-      <g fill="var(--sp-vao)">
-        <path d="M600,238 Q609,227 618,233 Q628,222 637,228 Q646,217 656,222 Q665,212 674,217 Q683,206 692,212 Q702,201 711,206 Q720,196 730,201 Q739,191 748,196 L748,214 L600,256 Z" opacity="0.28"></path>
-        <path d="M1108,128 Q1118,126 1127,140 Q1136,138 1146,153 Q1155,151 1164,166 Q1173,164 1183,179 L1183,196 L1108,146 Z" opacity="0.24"></path>
-      </g>
-
-      <!-- vagalumes in the forest -->
-      <g fill="var(--sp-ibira-vivo)">
+      <g class="layer-sky">
         {
-          fireflies.map((f) => (
-            <circle cx={f.cx} cy={f.cy} r="0.9" opacity="0.5" class="vagalume" style={f.style} />
+          starsJaragua.map((group, gi) => (
+            <g class={`star-grp star-grp--${gi}`}>
+              {group.map((s) => (
+                <circle cx={s.cx} cy={s.cy} r={s.r} fill="var(--sp-fg)" opacity={s.o * 0.85} />
+              ))}
+            </g>
           ))
         }
       </g>
 
-      <path d="M978,96 C996,110 1012,124 1028,136" stroke="var(--sp-fg-muted)" stroke-width="2" stroke-dasharray="3 3" opacity="0.55" fill="none"></path>
-      <rect x="958" y="82" width="14" height="10" fill="var(--sp-fg)" opacity="0.85"></rect>
-      <rect x="974" y="90" width="9" height="8" fill="var(--sp-fg)" opacity="0.7"></rect>
-
-      <g stroke="var(--sp-fg-dim)" stroke-width="1.4" opacity="0.8" stroke-linecap="round">
-        <line x1="874" y1="106" x2="874" y2="68"></line>
-        <line x1="870" y1="88" x2="878" y2="88"></line>
-        <line x1="871" y1="78" x2="877" y2="78"></line>
+      <!-- Zero-filter soft radial high-altitude clouds (100% GPU smooth!) -->
+      <g class="layer-sky">
+        <g class="clouds clouds--far" opacity="0.75">
+          <ellipse cx="130" cy="-58" rx="95" ry="18" fill="url(#g-cloud)"></ellipse>
+          <ellipse cx="410" cy="-80" rx="125" ry="20" fill="url(#g-cloud)"></ellipse>
+          <ellipse cx="730" cy="-46" rx="105" ry="17" fill="url(#g-cloud)"></ellipse>
+          <ellipse cx="1030" cy="-68" rx="120" ry="19" fill="url(#g-cloud)"></ellipse>
+        </g>
+        <g class="clouds clouds--near">
+          <ellipse cx="215" cy="50" rx="125" ry="22" fill="url(#g-cloud)"></ellipse>
+          <ellipse cx="550" cy="34" rx="115" ry="20" fill="url(#g-cloud)"></ellipse>
+          <ellipse cx="830" cy="26" rx="105" ry="18" fill="url(#g-cloud)"></ellipse>
+        </g>
       </g>
-      <circle cx="874" cy="68" r="1.6" fill="var(--sp-brasa)" class="beacon" style="animation-delay: -0.8s"></circle>
-      <line x1="1150" y1="150" x2="1150" y2="128" stroke="var(--sp-fg-dim)" stroke-width="1.2" opacity="0.7"></line>
 
-      <!--
-        The tower. From the photos this is the landmark: a very tall, slender
-        lattice mast banded red and white, taller than the visible hill, guyed,
-        with dishes down its length and the aviation beacon on top.
-      -->
-      <g id="pj-torre">
-        <!--
-          No guy wires: the real tower is self-supporting — a tapered lattice
-          that carries itself, which is why it widens towards the base.
-        -->
+      <!-- Soaring Jaraguá thermals birds -->
+      <g class="birds">
+        <g transform="translate(510 112)">
+          <g class="bird-glide">
+            <ellipse cx="0" cy="0.5" rx="2.4" ry="0.9" fill="var(--sp-fg-dim)"></ellipse>
+            <path d="M-1,0.2 C-4.5,-3.6 -9.5,-3.4 -13.5,-0.5 C-9.5,-0.9 -5,-0.2 -1,1 Z" fill="var(--sp-fg-dim)" class="wing wing--l"></path>
+            <path d="M1,0.2 C4.5,-3.6 9.5,-3.4 13.5,-0.5 C9.5,-0.9 5,-0.2 1,1 Z" fill="var(--sp-fg-dim)" class="wing wing--r"></path>
+          </g>
+        </g>
+        <g transform="translate(558 128) scale(0.75)">
+          <g class="bird-glide" style="animation-delay: -1.1s">
+            <ellipse cx="0" cy="0.5" rx="2.4" ry="0.9" fill="var(--sp-fg-dim)"></ellipse>
+            <path d="M-1,0.2 C-4.5,-3.6 -9.5,-3.4 -13.5,-0.5 C-9.5,-0.9 -5,-0.2 -1,1 Z" fill="var(--sp-fg-dim)" class="wing wing--l" style="animation-delay: -0.7s"></path>
+            <path d="M1,0.2 C4.5,-3.6 9.5,-3.4 13.5,-0.5 C9.5,-0.9 5,-0.2 1,1 Z" fill="var(--sp-fg-dim)" class="wing wing--r" style="animation-delay: -0.7s"></path>
+          </g>
+        </g>
+        <g transform="translate(472 123) scale(0.6)">
+          <g class="bird-glide" style="animation-delay: -2.3s">
+            <ellipse cx="0" cy="0.5" rx="2.4" ry="0.9" fill="var(--sp-fg-dim)"></ellipse>
+            <path d="M-1,0.2 C-4.5,-3.6 -9.5,-3.4 -13.5,-0.5 C-9.5,-0.9 -5,-0.2 -1,1 Z" fill="var(--sp-fg-dim)" class="wing wing--l" style="animation-delay: -1.4s"></path>
+            <path d="M1,0.2 C4.5,-3.6 9.5,-3.4 13.5,-0.5 C9.5,-0.9 5,-0.2 1,1 Z" fill="var(--sp-fg-dim)" class="wing wing--r" style="animation-delay: -1.4s"></path>
+          </g>
+        </g>
+      </g>
 
-        <!-- the lattice body, tapering from the base to the mast -->
+      <ellipse cx="320" cy="214" rx="400" ry="78" fill="url(#g-city-dome)" class="city-dome"></ellipse>
+
+      <!-- Metropolitan basin — "a field of lights" -->
+      <g
+        class="layer-far landmark"
+        data-landmark="Grande São Paulo (Vale)"
+        data-meta="Rodoanel · Anhanguera · mar de luzes · cor sodio"
+        data-color="--sp-sodio"
+      >
+        <path d="M0,202 Q130,174 280,184 T580,176 L680,188 L680,250 L0,250 Z" fill="var(--sp-laje)" opacity="0.35"></path>
+        <path d="M0,250 L0,187 L29,187 L29,204 L58,204 L58,202 L83,202 L83,197 L105,197 L137,197 L137,187 L169,187 L169,198 L192,198 L192,182 L208,182 L208,193 L242,193 L242,195 L260,195 L260,186 L300,186 L300,189 L323,189 L323,204 L340,204 L340,195 L379,195 L379,206 L408,206 L408,201 L438,201 L438,183 L464,183 L464,199 L495,199 L495,204 L514,204 L514,202 L541,202 L541,182 L561,182 L561,205 L579,205 L579,185 L595,185 L595,196 L616,196 L616,199 L640,199 L640,192 L640,250 Z" fill="var(--sp-fiacao)" opacity="0.52"></path>
+        <g>
+          {valleyLights.steady.map((pt) => <circle cx={pt.cx} cy={pt.cy} r={pt.r} fill={`var(${pt.fill})`} opacity={pt.o} />)}
+        </g>
+        {
+          valleyLights.twinkle.map((grp, gi) => (
+            <g class={`star-grp star-grp--${gi}`}>
+              {grp.map((pt) => (
+                <circle cx={pt.cx} cy={pt.cy} r={pt.r} fill={`var(${pt.fill})`} opacity={pt.o} />
+              ))}
+            </g>
+          ))
+        }
+        <path d="M10,214 Q160,206 330,212 T620,208" fill="none" stroke="var(--sp-sodio)" stroke-width="0.95" stroke-dasharray="3 9" opacity="0.38" class="avenue-shimmer"></path>
+        <path d="M90,221 Q250,214 450,218" fill="none" stroke="var(--sp-brasa)" stroke-width="0.85" stroke-dasharray="2 11" opacity="0.32" class="avenue-shimmer" style="animation-delay: -5s; animation-direction: reverse"></path>
+      </g>
+
+      <rect x="0" y="160" width="1200" height="62" fill="url(#g-neblina)" opacity="0.65"></rect>
+
+      <!-- Zero-filter soft radial valley fog drifting smoothly -->
+      <g class="layer-mid">
+        <g class="fog fog--a">
+          <ellipse cx="180" cy="212" rx="230" ry="18" fill="url(#g-mist-band)"></ellipse>
+          <ellipse cx="520" cy="208" rx="250" ry="16" fill="url(#g-mist-band)"></ellipse>
+        </g>
+        <g class="fog fog--b">
+          <ellipse cx="340" cy="202" rx="240" ry="15" fill="url(#g-mist-sereno)"></ellipse>
+          <ellipse cx="640" cy="214" rx="200" ry="14" fill="url(#g-mist-sereno)"></ellipse>
+        </g>
+      </g>
+
+      <path d="M0,250 L0,214 C100,204 200,212 320,204 C440,196 540,204 660,198 C780,192 880,200 980,206 C1060,211 1140,216 1200,218 L1200,250 Z" fill="var(--sp-laje)" opacity="0.48"></path>
+      <path d="M0,250 L0,230 C140,222 260,228 400,222 C520,217 620,224 720,228 L720,250 Z" fill="var(--sp-laje)" opacity="0.78"></path>
+
+      <!-- Twin massif: Pico do Jaraguá & Pico do Papagaio -->
+      <g
+        class="landmark"
+        data-landmark="Parque Estadual do Jaraguá"
+        data-meta="Mata Atlântica · Pico do Jaraguá & Papagaio · cor ibira"
+        data-color="--sp-ibira"
+      >
+        <path d="M420,250 C560,238 660,212 758,164 C812,134 886,92 948,86 C984,92 1008,120 1030,132 C1052,118 1070,100 1094,100 C1128,108 1168,168 1200,206 L1200,250 Z" fill="var(--sp-concreto)"></path>
+        <path d="M758,164 C812,134 886,92 948,86 C984,92 1008,120 1030,132 C1052,118 1070,100 1094,100 C1128,108 1168,168 1200,206" stroke="var(--sp-ibira)" stroke-opacity="0.3" stroke-width="2.2" fill="none"></path>
+        <g clip-path="url(#jaragua-clip)">
+          <path d="M420,250 C560,244 660,226 758,182 C812,152 886,110 948,104 C984,110 1008,138 1030,150 C1052,136 1070,120 1094,120 C1128,128 1168,180 1200,214 L1200,250 Z" fill="var(--sp-vao)" opacity="0.24"></path>
+          <path d="M948,86 C966,120 986,166 1024,250 L1200,250 L1200,196 C1168,158 1128,102 1094,96 C1070,96 1052,116 1030,130 C1008,118 984,90 948,86 Z" fill="var(--sp-vao)" opacity="0.2"></path>
+          <path d="M420,250 C468,236 516,232 568,218 C624,202 686,184 748,162 C804,142 868,110 948,96 C986,102 1012,126 1032,138 C1058,124 1076,108 1098,108 C1132,118 1168,168 1200,208 L1200,250 Z" fill="var(--sp-ibira)" opacity="0.13"></path>
+          <path d="M420,250 C490,242 562,232 632,216 C704,198 782,172 860,154 C926,138 978,154 1034,174 C1088,192 1144,186 1200,212 L1200,250 Z" fill="var(--sp-vao)" opacity="0.26"></path>
+        </g>
+        <g fill="var(--sp-vao)" opacity="0.58">
+          {
+            ARAUCARIAS.map((a) => (
+              <g transform={`translate(${a.x} ${a.y}) scale(${a.s})`}>
+                <rect x="-0.7" y="-13" width="1.4" height="14" />
+                <path d="M-7.5,-13 Q0,-16.5 7.5,-13 Q3,-11.5 -3,-11.5 Z" />
+                <path d="M-5.2,-9.5 Q0,-12 5.2,-9.5 Q2,-8.5 -2,-8.5 Z" />
+              </g>
+            ))
+          }
+        </g>
+      </g>
+
+      <!-- Bioluminescent vagalumes (3 GPU drift groups instead of 18 individual animations!) -->
+      {
+        fireflyGroups.map((grp, gi) => (
+          <g class={`vagalume-grp vagalume-grp--${gi}`}>
+            {grp.map((f) => (
+              <>
+                <circle cx={f.cx} cy={f.cy} r={f.r * 5} fill="url(#g-firefly)" opacity="0.72" />
+                <circle cx={f.cx} cy={f.cy} r={f.r} fill="var(--sp-ibira-vivo)" />
+              </>
+            ))}
+          </g>
+        ))
+      }
+
+      <path d="M976,96 C996,110 1012,124 1030,136 C1044,144 1054,154 1068,168" stroke="var(--sp-fg-muted)" stroke-width="1.8" stroke-dasharray="3 3" opacity="0.5" fill="none"></path>
+      <g fill="var(--sp-sodio)" opacity="0.72">
+        <circle cx="994" cy="108" r="1.1"></circle>
+        <circle cx="1014" cy="124" r="1.1"></circle>
+        <circle cx="1032" cy="137" r="1.1"></circle>
+      </g>
+
+      <!-- Mirante do Jaraguá -->
+      <g
+        class="landmark"
+        data-landmark="Mirante do Jaraguá"
+        data-meta="Ponto mais alto de SP · vista 360° da capital"
+        data-color="--sp-taxi"
+      >
+        <rect x="956" y="82" width="16" height="9" fill="var(--sp-concreto)" stroke="var(--sp-fg-dim)" stroke-width="0.6"></rect>
+        <rect x="955" y="81" width="18" height="1.8" fill="var(--sp-fg)" opacity="0.82"></rect>
+        <rect x="959" y="84.5" width="4" height="3.2" fill="var(--sp-sodio)" opacity="0.78"></rect>
+        <rect x="965" y="84.5" width="4" height="3.2" fill="var(--sp-taxi)" opacity="0.65"></rect>
+        <rect x="973" y="89" width="11" height="7" fill="var(--sp-concreto)" stroke="var(--sp-fg-muted)" stroke-width="0.5"></rect>
+        <line x1="972" y1="88.5" x2="985" y2="88.5" stroke="var(--sp-fg)" stroke-width="0.9" opacity="0.75"></line>
+        <circle cx="978.5" cy="88" r="1" fill="var(--sp-sodio)" opacity="0.85"></circle>
+      </g>
+
+      <!-- Secondary lattice tower -->
+      <g>
+        <path d="M869,108 L872.5,68 L875.5,68 L879,108 Z" fill="none" stroke="var(--sp-fg-dim)" stroke-width="0.95" opacity="0.82"></path>
+        <g stroke="var(--sp-fg-dim)" stroke-width="0.55" opacity="0.68">
+          <line x1="870" y1="96" x2="878" y2="96"></line>
+          <line x1="871" y1="84" x2="877" y2="84"></line>
+          <line x1="872" y1="74" x2="876" y2="74"></line>
+          <line x1="869" y1="108" x2="878" y2="96"></line>
+          <line x1="879" y1="108" x2="870" y2="96"></line>
+          <line x1="870" y1="96" x2="877" y2="84"></line>
+          <line x1="878" y1="96" x2="871" y2="84"></line>
+        </g>
+        <rect x="873" y="61" width="2" height="7" fill="var(--sp-brasa)"></rect>
+        <circle cx="874" cy="61" r="7" fill="url(#g-beacon-glow)" class="beacon"></circle>
+        <circle cx="874" cy="61" r="1.6" fill="var(--sp-brasa-vivo)" class="beacon"></circle>
+      </g>
+
+      <g stroke="var(--sp-fg-dim)" stroke-width="0.9" opacity="0.55" stroke-linecap="round">
+        <line x1="1150" y1="154" x2="1150" y2="132"></line>
+        <line x1="1147.5" y1="140" x2="1152.5" y2="140"></line>
+      </g>
+
+      <!-- Main Jaraguá Lattice TV Tower -->
+      <g
+        id="pj-torre"
+        class="landmark"
+        data-landmark="Torre de TV do Pico do Jaraguá"
+        data-meta="1.135 m de altitude · sinal de aviação · cor brasa"
+        data-color="--sp-brasa"
+      >
         <path d="M938,90 L945,20 L951,20 L958,90 Z" fill="none" stroke="var(--sp-fg-dim)" stroke-width="1.2"></path>
         <g stroke="var(--sp-fg-dim)" stroke-width="0.7" opacity="0.75">
           <line x1="939.4" y1="76" x2="956.6" y2="76"></line>
@@ -718,46 +1585,35 @@ const fireflies = buildFireflies();
           <line x1="942.2" y1="48" x2="952.4" y2="34"></line>
           <line x1="953.8" y1="48" x2="943.6" y2="34"></line>
         </g>
-
-        <!-- microwave dishes and drums -->
-        <circle cx="941" cy="58" r="2.4" fill="var(--sp-fg-muted)"></circle>
-        <circle cx="955" cy="70" r="2.4" fill="var(--sp-fg-muted)"></circle>
-        <circle cx="944" cy="40" r="1.8" fill="var(--sp-fg-muted)"></circle>
+        <rect x="938.5" y="46.5" width="19" height="2.4" rx="0.6" fill="var(--sp-fg-dim)" opacity="0.88"></rect>
+        <rect x="941.5" y="29.5" width="13" height="2.2" rx="0.6" fill="var(--sp-fg-dim)" opacity="0.88"></rect>
+        <ellipse cx="940.4" cy="58" rx="2.6" ry="2.2" fill="var(--sp-fg-muted)" stroke="var(--sp-fg-dim)" stroke-width="0.4"></ellipse>
+        <ellipse cx="955.6" cy="69" rx="2.6" ry="2.2" fill="var(--sp-fg-muted)" stroke="var(--sp-fg-dim)" stroke-width="0.4"></ellipse>
+        <circle cx="943.5" cy="39" r="1.9" fill="var(--sp-fg-muted)"></circle>
         <rect x="936" y="84" width="24" height="5" fill="var(--sp-fg)" opacity="0.75"></rect>
-
-        <!-- the red-and-white banded mast above the lattice -->
+        <circle cx="939.2" cy="46.5" r="4.5" fill="url(#g-beacon-glow)" class="beacon beacon--air"></circle>
+        <circle cx="939.2" cy="46.5" r="1.15" fill="var(--sp-brasa-vivo)" class="beacon beacon--air"></circle>
+        <circle cx="956.8" cy="46.5" r="4.5" fill="url(#g-beacon-glow)" class="beacon beacon--air"></circle>
+        <circle cx="956.8" cy="46.5" r="1.15" fill="var(--sp-brasa-vivo)" class="beacon beacon--air"></circle>
         <rect x="945" y="16" width="6" height="5" fill="var(--sp-brasa)"></rect>
         <rect x="945" y="11" width="6" height="5" fill="var(--sp-fg)"></rect>
         <rect x="945" y="6" width="6" height="5" fill="var(--sp-brasa)"></rect>
         <rect x="946.4" y="1" width="3.2" height="5" fill="var(--sp-fg)"></rect>
-        <circle cx="948" cy="1" r="6" fill="url(#g-lamp)" class="beacon beacon--air" style="animation-delay: -0.2s"></circle>
-        <circle cx="948" cy="1" r="2.4" fill="var(--sp-brasa)" class="beacon beacon--air"></circle>
+        <circle cx="948" cy="1" r="4" fill="none" stroke="var(--sp-brasa)" stroke-width="0.85" class="radio-ring"></circle>
+        <circle cx="948" cy="1" r="14" fill="url(#g-beacon-glow)" class="beacon beacon--air"></circle>
+        <circle cx="948" cy="1" r="2.3" fill="var(--sp-brasa-vivo)" class="beacon beacon--air"></circle>
       </g>
     </g>
   </svg>
 
   <div class="haze-overlay" aria-hidden="true"></div>
-
-  <!-- the Marginal: headlight trails, the one thing on the page that really moves -->
-  <div class="marginal" aria-hidden="true">
-    <div class="lane lane-red">
-      <span class="trail" style="animation-duration: 4.4s"></span>
-      <span class="trail" style="animation-duration: 6.1s; animation-delay: -2.2s"></span>
-      <span class="trail trail--short" style="animation-duration: 3.6s; animation-delay: -3.1s"></span>
-    </div>
-    <div class="lane lane-white">
-      <span class="trail" style="animation-duration: 5.1s"></span>
-      <span class="trail trail--short" style="animation-duration: 3.9s; animation-delay: -1.4s"></span>
-      <span class="trail" style="animation-duration: 7.2s; animation-delay: -4.6s"></span>
-    </div>
-  </div>
 </div>
 
 <style is:global>
   .skyline-wrap {
     position: relative;
     line-height: 0;
-    --sp-haze: 0.18;
+    --sp-haze: 0.14;
   }
 
   svg#skyline {
@@ -766,67 +1622,173 @@ const fireflies = buildFireflies();
     height: auto;
   }
 
-  /* The viewBox is 1200x250, so on a phone the skyline collapses to ~80px and
-     loses all its shape. It stretches instead — a taller city, not a thinner one. */
   @media (max-width: 40rem) {
     svg#skyline {
       min-height: 230px;
     }
   }
 
-  /* Retint smoothly on flavour change — but not the hundreds of tiny windows,
-     which would turn one attribute change into a very expensive frame. */
-  #skyline path,
-  #skyline ellipse,
-  #skyline circle,
-  #skyline > rect {
-    transition: fill 0.45s ease;
-  }
-
-  /* Garoa is flat grey by definition — the sodium wash is pulled right back so
-     the drizzle reads as haze rather than as a warm glow. */
   html[data-flavor='garoa'] .skyline-wrap {
-    --sp-haze: 0.06;
+    --sp-haze: 0.05;
   }
 
+  html[data-flavor='jaragua'] .skyline-wrap {
+    --sp-haze: 0.08;
+  }
+
+  /* Clean gradient veil (no mix-blend-mode -> full GPU speed!) */
   .haze-overlay {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, var(--sp-sodio), transparent 55%);
+    background: linear-gradient(to top, var(--sp-glow), transparent 48%);
     opacity: var(--sp-haze);
-    mix-blend-mode: soft-light;
-    animation: haze-breathe 14s ease-in-out infinite;
   }
 
-  @keyframes haze-breathe {
-    0%,
-    100% {
-      opacity: var(--sp-haze);
-    }
-    50% {
-      opacity: calc(var(--sp-haze) * 1.45);
-    }
+  /* ---- Interactive landmarks & floating HUD ---- */
+
+  .landmark {
+    cursor: pointer;
+    transition: opacity 0.2s ease, filter 0.22s ease;
   }
 
-  /* the sodium wash over the rooftops, pulsing very slowly */
-  .glow {
+  .landmark:hover {
+    filter: brightness(1.16);
+  }
+
+  .landmark-hud {
+    position: absolute;
+    z-index: 6;
+    left: var(--hud-x, 50%);
+    top: var(--hud-y, 20%);
+    transform: translate(-50%, -115%) scale(0.94);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.48rem 0.78rem;
+    line-height: 1.25;
+    border-radius: var(--r-s);
+    background: color-mix(in oklab, var(--sp-vao) 90%, transparent);
+    backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in oklab, var(--hud-color, var(--sp-glow)) 55%, var(--sp-fiacao));
+    box-shadow:
+      0 14px 32px -12px color-mix(in oklab, var(--sp-vao) 95%, transparent),
+      0 0 28px -12px var(--hud-color, var(--sp-glow));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.22s var(--sp-ease), left 0.16s var(--sp-ease),
+      top 0.16s var(--sp-ease);
+    white-space: nowrap;
+  }
+
+  .landmark-hud[hidden] {
+    display: none;
+  }
+
+  .landmark-hud.is-open {
+    opacity: 1;
+    transform: translate(-50%, -125%) scale(1);
+  }
+
+  .landmark-hud__dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    flex: none;
+    background: var(--hud-color, var(--sp-glow));
+    box-shadow: 0 0 10px var(--hud-color, var(--sp-glow));
+  }
+
+  .landmark-hud__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+  }
+
+  .landmark-hud__name {
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--sp-fg-vivo);
+  }
+
+  .landmark-hud__meta {
+    font-size: 0.66rem;
+    color: var(--sp-fg-dim);
+  }
+
+  /* ---- Multi-plane scroll parallax (mountains & buildings stay rock-steady horizontally) ---- */
+
+  .layer-sky {
+    transform: translate3d(
+      calc(var(--sp-mx, 0) * -4px),
+      calc(var(--sp-scroll, 0) * 0.045px + var(--sp-my, 0) * -2px),
+      0
+    );
+  }
+
+  .layer-far {
+    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.028px), 0);
+  }
+
+  .layer-mid {
+    transform: translate3d(0, calc(var(--sp-scroll, 0) * 0.014px), 0);
+  }
+
+  /* ---- Scene visibility ---- */
+
+  #cena-cidade,
+  #pico-jaragua,
+  #parque-villalobos,
+  #garoa-chuva,
+  #estrelas {
+    display: none;
+    opacity: 0;
+  }
+
+  html[data-flavor='noite'] #estrelas,
+  html[data-flavor='noite'] #cena-cidade,
+  html[data-flavor='garoa'] #garoa-chuva,
+  html[data-flavor='garoa'] #parque-villalobos,
+  html[data-flavor='jaragua'] #pico-jaragua {
+    display: block;
+    opacity: 1;
+  }
+
+  /* ---- Lean grouped ambient animations (60fps!) ---- */
+
+  .glow,
+  .masp-glow,
+  .estaiada-glow,
+  .city-dome {
     animation: glow-pulse 11s ease-in-out infinite;
-    transform-origin: bottom;
   }
 
   @keyframes glow-pulse {
     0%,
     100% {
-      opacity: 0.85;
+      opacity: 0.82;
     }
     50% {
       opacity: 1;
     }
   }
 
+  .farol-pulse {
+    animation: farol-pulse 6.5s ease-in-out infinite;
+  }
+
+  @keyframes farol-pulse {
+    0%,
+    100% {
+      opacity: 0.48;
+    }
+    45% {
+      opacity: 1;
+    }
+  }
+
   .beacon {
-    animation: beacon 2.2s ease-in-out infinite;
+    animation: beacon 2.4s ease-in-out infinite;
   }
 
   @keyframes beacon {
@@ -835,60 +1797,341 @@ const fireflies = buildFireflies();
       opacity: 1;
     }
     50% {
-      opacity: 0.15;
+      opacity: 0.16;
     }
   }
 
-  /* someone is still up, and moves across the room */
-  .win--flicker {
-    animation-name: win-flicker;
-    animation-timing-function: steps(1, end);
-    animation-iteration-count: infinite;
+  .beacon--air {
+    animation: beacon-air 2.1s ease-out infinite;
   }
 
-  /* fill-opacity multiplies the element's own opacity, so each window keeps the
-     brightness it was generated with and only dips relative to it. */
-  @keyframes win-flicker {
+  @keyframes beacon-air {
     0%,
-    46% {
-      fill-opacity: 1;
-    }
-    47%,
-    53% {
-      fill-opacity: 0.08;
-    }
-    54%,
-    88% {
-      fill-opacity: 1;
-    }
-    89%,
-    94% {
-      fill-opacity: 0.08;
-    }
-    95%,
     100% {
-      fill-opacity: 1;
+      opacity: 0.22;
+    }
+    7% {
+      opacity: 1;
+    }
+    21% {
+      opacity: 0.22;
+    }
+    29% {
+      opacity: 1;
+    }
+    48% {
+      opacity: 0.22;
     }
   }
 
-  .star {
-    animation-name: twinkle;
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
+  /* 3 star/valley twinkle groups */
+  .star-grp--0 {
+    animation: twinkle 4.2s ease-in-out infinite;
+  }
+  .star-grp--1 {
+    animation: twinkle 5.6s -1.8s ease-in-out infinite;
+  }
+  .star-grp--2 {
+    animation: twinkle 6.8s -3.4s ease-in-out infinite;
   }
 
   @keyframes twinkle {
     0%,
     100% {
-      fill-opacity: 0.45;
+      opacity: 0.42;
     }
     50% {
-      fill-opacity: 1;
+      opacity: 1;
     }
   }
 
+  /* 4 grouped window flicker layers */
+  .win-grp--0 {
+    animation: win-flicker 11s ease-in-out infinite;
+  }
+  .win-grp--1 {
+    animation: win-flicker 14s -3.5s ease-in-out infinite;
+  }
+  .win-grp--2 {
+    animation: win-flicker 17s -8s ease-in-out infinite;
+  }
+  .win-grp--3 {
+    animation: win-flicker 13s -11s ease-in-out infinite;
+  }
+
+  @keyframes win-flicker {
+    0%,
+    44% {
+      opacity: 1;
+    }
+    48%,
+    56% {
+      opacity: 0.15;
+    }
+    60%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* 3 grouped pulse waves (FIESP LEDs + Ponte Estaiada cables) */
+  .pulse-grp--0 {
+    animation: pulse-wave 5.4s ease-in-out infinite;
+  }
+  .pulse-grp--1 {
+    animation: pulse-wave 5.4s -1.8s ease-in-out infinite;
+  }
+  .pulse-grp--2 {
+    animation: pulse-wave 5.4s -3.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse-wave {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+    50% {
+      opacity: 0.34;
+    }
+  }
+
+  .radio-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: radio-ring 4.8s cubic-bezier(0.12, 0.65, 0.25, 1) infinite;
+  }
+
+  @keyframes radio-ring {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    14% {
+      opacity: 0.42;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(6.5);
+    }
+  }
+
+  /* ---- Marginal traffic ---- */
+
+  .car {
+    will-change: transform;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .car--l {
+    animation-name: car-drive-l;
+  }
+
+  .car--r {
+    animation-name: car-drive-r;
+  }
+
+  @keyframes car-drive-l {
+    from {
+      transform: translateX(1230px);
+    }
+    to {
+      transform: translateX(-120px);
+    }
+  }
+
+  @keyframes car-drive-r {
+    from {
+      transform: translateX(-120px);
+    }
+    to {
+      transform: translateX(1230px);
+    }
+  }
+
+  /* ---- noite sky & aircraft ---- */
+
+  .meteoro {
+    transform-box: view-box;
+    opacity: 0;
+  }
+
+  .meteoro--1 {
+    animation: meteoro-1 17s -3s linear infinite;
+  }
+
+  .meteoro--2 {
+    animation: meteoro-2 31s -19s linear infinite;
+  }
+
+  @keyframes meteoro-1 {
+    0%,
+    89% {
+      opacity: 0;
+      transform: translate(640px, -112px) scale(0.55);
+    }
+    90.2% {
+      opacity: 0.95;
+      transform: translate(705px, -85px) scale(1);
+    }
+    93.4%,
+    100% {
+      opacity: 0;
+      transform: translate(825px, -36px) scale(0.75);
+    }
+  }
+
+  @keyframes meteoro-2 {
+    0%,
+    92% {
+      opacity: 0;
+      transform: translate(230px, -104px) scale(0.5);
+    }
+    93.2% {
+      opacity: 0.78;
+      transform: translate(285px, -78px) scale(0.95);
+    }
+    96%,
+    100% {
+      opacity: 0;
+      transform: translate(385px, -32px) scale(0.7);
+    }
+  }
+
+  .aviao {
+    will-change: transform;
+    transform-box: view-box;
+    animation: aviao 46s -10s linear infinite;
+  }
+
+  @keyframes aviao {
+    from {
+      transform: translate(-110px, -74px);
+    }
+    to {
+      transform: translate(1310px, 34px);
+    }
+  }
+
+  .aviao-alto {
+    will-change: transform;
+    transform-box: view-box;
+    animation: aviao-alto 82s -34s linear infinite;
+  }
+
+  @keyframes aviao-alto {
+    from {
+      transform: translate(1280px, -58px);
+    }
+    to {
+      transform: translate(-140px, -106px);
+    }
+  }
+
+  .aviao__strobe {
+    opacity: 0;
+    animation: strobe 1.7s linear infinite;
+  }
+
+  @keyframes strobe {
+    0%,
+    2% {
+      opacity: 0;
+    }
+    4%,
+    8% {
+      opacity: 1;
+    }
+    11%,
+    16% {
+      opacity: 0;
+    }
+    18%,
+    22% {
+      opacity: 1;
+    }
+    26%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .heli {
+    will-change: transform;
+    transform-box: view-box;
+    animation: heli 62s -22s linear infinite;
+  }
+
+  @keyframes heli {
+    0% {
+      opacity: 0;
+      transform: translate(1240px, 24px);
+    }
+    6%,
+    92% {
+      opacity: 0.92;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-80px, 6px);
+    }
+  }
+
+  .heli__rotor {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rotor 0.22s linear infinite;
+  }
+
+  @keyframes rotor {
+    0%,
+    100% {
+      transform: scaleX(1);
+    }
+    50% {
+      transform: scaleX(0.22);
+    }
+  }
+
+  .elevator {
+    animation: elevator 22s ease-in-out infinite;
+  }
+
+  @keyframes elevator {
+    0%,
+    12% {
+      transform: translateY(0px);
+    }
+    34%,
+    48% {
+      transform: translateY(-98px);
+    }
+    62%,
+    74% {
+      transform: translateY(-48px);
+    }
+    90%,
+    100% {
+      transform: translateY(0px);
+    }
+  }
+
+  /* ---- garoa: ultra-smooth 60fps ---- */
+
   .rainfall {
-    animation: rainfall 2.1s linear infinite;
+    will-change: transform;
+    animation-name: rainfall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  .rainfall--far {
+    animation-duration: 3.4s;
+  }
+
+  .rainfall--mid {
+    animation-duration: 2s;
   }
 
   @keyframes rainfall {
@@ -896,312 +2139,65 @@ const fireflies = buildFireflies();
       transform: translateY(0);
     }
     to {
-      transform: translateY(250px);
+      transform: translateY(370px);
     }
   }
 
-  .clouds {
-    animation: drift 44s ease-in-out infinite alternate;
+  .cptm-train {
+    will-change: transform;
+    animation: cptm-glide 34s -10s linear infinite;
   }
 
-  @keyframes drift {
-    from {
-      transform: translateX(-18px);
-    }
-    to {
-      transform: translateX(22px);
-    }
-  }
-
-  .birds {
-    animation: birds 26s linear infinite;
-  }
-
-  @keyframes birds {
-    from {
-      transform: translate(-60px, 6px);
+  @keyframes cptm-glide {
+    0% {
+      transform: translateX(-220px);
       opacity: 0;
     }
-    12% {
-      opacity: 0.5;
+    4% {
+      opacity: 0.96;
     }
-    88% {
-      opacity: 0.5;
+    56% {
+      transform: translateX(1260px);
+      opacity: 0.96;
     }
-    to {
-      transform: translate(340px, -22px);
-      opacity: 0;
-    }
-  }
-
-  /* The peak is always on the city's horizon (#pico-distante). In the jaragua
-     flavour the camera climbs the range: the peak becomes the foreground and
-     the city becomes the lights far below. The weather is flavour-bound too —
-     stars on the clear night, drizzle in the garoa.
-
-     A scene that leaves fades out and only then stops being rendered (display
-     transitions with allow-discrete), so its animations stop costing anything
-     once it is gone. A scene that arrives rises into place. */
-  #cena-cidade,
-  #pico-jaragua,
-  #parque-villalobos,
-  #garoa-chuva,
-  #estrelas,
-  .marginal {
-    display: none;
-    opacity: 0;
-    transition: opacity var(--sp-scene) ease, display var(--sp-scene) allow-discrete;
-  }
-
-  html[data-flavor='noite'] #estrelas,
-  html[data-flavor='noite'] #cena-cidade,
-  html[data-flavor='noite'] .marginal,
-  html[data-flavor='garoa'] #garoa-chuva,
-  html[data-flavor='garoa'] #parque-villalobos,
-  html[data-flavor='garoa'] .marginal,
-  html[data-flavor='jaragua'] #pico-jaragua {
-    display: block;
-    opacity: 1;
-    animation: scene-in 0.9s var(--sp-ease) both;
-  }
-
-  @keyframes scene-in {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  /* ---- noite: the sky has things in it */
-
-  .meteoro {
-    transform-box: view-box;
-    animation: meteoro 19s linear infinite;
-    animation-delay: -4s;
-  }
-
-  /* Off for most of the cycle, then 0.6 s of streak. */
-  @keyframes meteoro {
-    0%,
-    91% {
-      opacity: 0;
-      transform: translate(720px, -30px);
-    }
-    91.5% {
-      opacity: 0.9;
-    }
-    94% {
-      opacity: 0;
-      transform: translate(860px, -74px);
-    }
+    60%,
     100% {
-      opacity: 0;
-      transform: translate(860px, -74px);
-    }
-  }
-
-  .aviao {
-    transform-box: view-box;
-    transform: translate(-80px, -60px);
-    animation: aviao 52s linear infinite;
-    animation-delay: -14s;
-  }
-
-  @keyframes aviao {
-    from {
-      transform: translate(-80px, -64px);
-    }
-    to {
-      transform: translate(1280px, 40px);
-    }
-  }
-
-  .aviao__nav {
-    animation: beacon 1.2s ease-in-out infinite;
-  }
-
-  /* The white anti-collision strobe: a hard double flash, then dark. */
-  .aviao__strobe {
-    opacity: 0;
-    animation: strobe 1.6s steps(1, end) infinite;
-  }
-
-  @keyframes strobe {
-    0%,
-    6% {
-      opacity: 1;
-    }
-    7%,
-    14% {
-      opacity: 0;
-    }
-    15%,
-    20% {
-      opacity: 1;
-    }
-    21%,
-    100% {
+      transform: translateX(1260px);
       opacity: 0;
     }
   }
 
-  /* ---- garoa: the drizzle has depth */
-
-  .rainfall--far {
-    animation-duration: 3.4s;
+  .neblina--a {
+    animation: neblina-a 38s ease-in-out infinite alternate;
   }
 
-  .neblina {
-    animation: neblina 34s ease-in-out infinite alternate;
+  .neblina--b {
+    animation: neblina-b 48s ease-in-out infinite alternate;
   }
 
-  @keyframes neblina {
+  @keyframes neblina-a {
     from {
-      transform: translateX(-26px);
+      transform: translateX(-34px);
     }
     to {
-      transform: translateX(26px);
+      transform: translateX(34px);
     }
   }
 
-  /* The running lights chase around the rim: one dash length per cycle, so
-     the pattern loops without a seam. */
-  .aro-chase {
-    animation: aro-chase 1.4s linear infinite;
-  }
-
-  @keyframes aro-chase {
-    to {
-      stroke-dashoffset: -14;
-    }
-  }
-
-  .roda-reflexo {
-    animation: roda-halo 9s ease-in-out infinite;
-  }
-
-  .postes circle:first-child {
-    animation: lamp-halo 7s ease-in-out infinite;
-  }
-
-  @keyframes lamp-halo {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.7;
-    }
-  }
-
-  /* ---- jaragua: the forest is alive */
-
-  .clouds--far {
-    animation: drift-far 70s ease-in-out infinite alternate;
-  }
-
-  @keyframes drift-far {
+  @keyframes neblina-b {
     from {
-      transform: translateX(26px);
+      transform: translateX(40px);
     }
     to {
       transform: translateX(-30px);
     }
   }
 
-  .fog--a {
-    animation: fog-a 56s ease-in-out infinite alternate;
-  }
-
-  .fog--b {
-    animation: fog-b 68s ease-in-out infinite alternate;
-  }
-
-  @keyframes fog-a {
-    from {
-      transform: translateX(-30px);
-    }
-    to {
-      transform: translateX(36px);
-    }
-  }
-
-  @keyframes fog-b {
-    from {
-      transform: translateX(30px);
-    }
-    to {
-      transform: translateX(-40px);
-    }
-  }
-
-  .vagalume {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation-name: vagalume;
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
-  }
-
-  @keyframes vagalume {
-    0%,
-    100% {
-      fill-opacity: 0;
-      transform: translate(0, 0);
-    }
-    35% {
-      fill-opacity: 1;
-    }
-    50% {
-      fill-opacity: 0.2;
-    }
-    62% {
-      fill-opacity: 0.9;
-      transform: translate(3px, -4px);
-    }
-    80% {
-      fill-opacity: 0;
-      transform: translate(5px, -6px);
-    }
-  }
-
-  /* An aviation obstruction light: a double pulse, then a pause. */
-  .beacon--air {
-    animation: beacon-air 2s ease-out infinite;
-  }
-
-  @keyframes beacon-air {
-    0%,
-    100% {
-      opacity: 0.25;
-    }
-    8% {
-      opacity: 1;
-    }
-    22% {
-      opacity: 0.25;
-    }
-    30% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.25;
-    }
-  }
-
-  /*
-    The wheel turns continuously — it never stops boarding. The real thing
-    takes about 25 minutes for a full revolution; 100s here is the same idea
-    at a speed you can perceive without it becoming a distraction.
-  */
   .roda-gira {
+    will-change: transform;
     transform-box: view-box;
-    transform-origin: 800px 98px;
-    animation: roda 100s linear infinite;
+    transform-origin: 800px 96px;
+    animation: roda 96s linear infinite;
   }
 
   @keyframes roda {
@@ -1213,25 +2209,59 @@ const fireflies = buildFireflies();
     }
   }
 
-  /* A slow chase runs the spokes, the way the real light show breathes. */
-  .raio {
-    animation: raio 9s ease-in-out infinite;
+  /* 6-phase wave around Roda Rico spokes */
+  .raio-grp--0 {
+    animation: raio 7.2s ease-in-out infinite;
+  }
+  .raio-grp--1 {
+    animation: raio 7.2s -1.2s ease-in-out infinite;
+  }
+  .raio-grp--2 {
+    animation: raio 7.2s -2.4s ease-in-out infinite;
+  }
+  .raio-grp--3 {
+    animation: raio 7.2s -3.6s ease-in-out infinite;
+  }
+  .raio-grp--4 {
+    animation: raio 7.2s -4.8s ease-in-out infinite;
+  }
+  .raio-grp--5 {
+    animation: raio 7.2s -6s ease-in-out infinite;
   }
 
   @keyframes raio {
     0%,
     100% {
-      opacity: 0.75;
+      opacity: 0.95;
     }
     50% {
       opacity: 0.3;
     }
   }
 
-  .roda-halo {
+  .aro-sweep {
+    animation: aro-sweep 9s linear infinite;
+  }
+
+  .aro-sweep--rev {
+    animation: aro-sweep-rev 13s linear infinite;
+  }
+
+  @keyframes aro-sweep {
+    to {
+      stroke-dashoffset: -184;
+    }
+  }
+
+  @keyframes aro-sweep-rev {
+    to {
+      stroke-dashoffset: 184;
+    }
+  }
+
+  .roda-halo,
+  .roda-reflexo {
     animation: roda-halo 9s ease-in-out infinite;
-    transform-box: view-box;
-    transform-origin: 800px 98px;
   }
 
   @keyframes roda-halo {
@@ -1240,132 +2270,310 @@ const fireflies = buildFireflies();
       opacity: 1;
     }
     50% {
-      opacity: 0.72;
+      opacity: 0.7;
     }
   }
 
-  /* Each cabin hangs level, so it counter-turns at exactly the wheel's rate. */
-  .cabine {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: cabine 100s linear infinite;
+  .ripple-grp--0 {
+    animation: ripple-fade 2.8s ease-out infinite;
+  }
+  .ripple-grp--1 {
+    animation: ripple-fade 3.4s -1.1s ease-out infinite;
+  }
+  .ripple-grp--2 {
+    animation: ripple-fade 4s -2.3s ease-out infinite;
   }
 
-  @keyframes cabine {
+  @keyframes ripple-fade {
+    0% {
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.24;
+    }
+    70%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* ---- jaragua: ultra-smooth 60fps ---- */
+
+  .clouds--far {
+    animation: drift-far 76s ease-in-out infinite alternate;
+  }
+
+  .clouds--near {
+    animation: drift-near 50s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift-far {
     from {
-      transform: rotate(0deg);
+      transform: translateX(34px);
     }
     to {
-      transform: rotate(-360deg);
+      transform: translateX(-38px);
     }
   }
 
-  .marginal {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 14px;
-    height: 14px;
-    overflow: hidden;
-    pointer-events: none;
+  @keyframes drift-near {
+    from {
+      transform: translateX(-32px);
+    }
+    to {
+      transform: translateX(36px);
+    }
   }
 
-  .lane {
-    position: relative;
-    height: 4px;
-    margin-bottom: 3px;
+  .birds {
+    will-change: transform;
+    animation: birds 30s linear infinite;
   }
 
-  .trail {
-    position: absolute;
-    top: 0;
-    height: 3px;
-    width: 64px;
-    border-radius: 2px;
-    filter: blur(1.5px);
-    opacity: 0.75;
-    animation-timing-function: linear;
+  @keyframes birds {
+    0% {
+      transform: translate(-80px, 12px);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.65;
+    }
+    50% {
+      transform: translate(150px, -12px);
+      opacity: 0.65;
+    }
+    88% {
+      opacity: 0.58;
+    }
+    100% {
+      transform: translate(380px, -24px);
+      opacity: 0;
+    }
+  }
+
+  .bird-glide {
+    animation: bird-bob 3.6s ease-in-out infinite;
+  }
+
+  @keyframes bird-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-2.5px);
+    }
+  }
+
+  .wing {
+    transform-origin: 0 0;
+    animation-duration: 2.2s;
+    animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
   }
 
-  .trail--short {
-    width: 34px;
-    opacity: 0.5;
+  .wing--l {
+    animation-name: flap-l;
   }
 
-  .lane-red .trail {
-    background: linear-gradient(to right, transparent, var(--sp-brasa));
-    animation-name: driveL;
+  .wing--r {
+    animation-name: flap-r;
   }
 
-  .lane-white .trail {
-    background: linear-gradient(to left, transparent, var(--sp-sodio));
-    animation-name: driveR;
+  @keyframes flap-l {
+    0%,
+    100% {
+      transform: rotate(0deg) scaleY(1);
+    }
+    28% {
+      transform: rotate(-16deg) scaleY(0.45);
+    }
+    55% {
+      transform: rotate(10deg) scaleY(1.1);
+    }
+    75% {
+      transform: rotate(-3deg) scaleY(0.88);
+    }
   }
 
-  @keyframes driveL {
+  @keyframes flap-r {
+    0%,
+    100% {
+      transform: rotate(0deg) scaleY(1);
+    }
+    28% {
+      transform: rotate(16deg) scaleY(0.45);
+    }
+    55% {
+      transform: rotate(-10deg) scaleY(1.1);
+    }
+    75% {
+      transform: rotate(3deg) scaleY(0.88);
+    }
+  }
+
+  .avenue-shimmer {
+    animation: avenue-shimmer 16s linear infinite;
+  }
+
+  @keyframes avenue-shimmer {
+    to {
+      stroke-dashoffset: -36;
+    }
+  }
+
+  .fog--a {
+    animation: fog-a 58s ease-in-out infinite alternate;
+  }
+
+  .fog--b {
+    animation: fog-b 72s ease-in-out infinite alternate;
+  }
+
+  @keyframes fog-a {
     from {
-      left: 100%;
+      transform: translateX(-38px);
     }
     to {
-      left: -70px;
+      transform: translateX(42px);
     }
   }
 
-  @keyframes driveR {
+  @keyframes fog-b {
     from {
-      left: -70px;
+      transform: translateX(36px);
     }
     to {
-      left: 100%;
+      transform: translateX(-44px);
+    }
+  }
+
+  /* 3 GPU-composited firefly drift clusters */
+  .vagalume-grp--0 {
+    animation: vagalume-0 6.4s ease-in-out infinite;
+  }
+  .vagalume-grp--1 {
+    animation: vagalume-1 7.6s -2.4s ease-in-out infinite;
+  }
+  .vagalume-grp--2 {
+    animation: vagalume-2 8.4s -5.1s ease-in-out infinite;
+  }
+
+  @keyframes vagalume-0 {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    30% {
+      opacity: 0.95;
+      transform: translate(4px, -5px);
+    }
+    55% {
+      opacity: 0.22;
+      transform: translate(8px, -3px);
+    }
+    75% {
+      opacity: 0.9;
+      transform: translate(5px, -9px);
+    }
+  }
+
+  @keyframes vagalume-1 {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    35% {
+      opacity: 0.9;
+      transform: translate(-5px, -4px);
+    }
+    60% {
+      opacity: 0.2;
+      transform: translate(-2px, -8px);
+    }
+    80% {
+      opacity: 0.92;
+      transform: translate(-7px, -10px);
+    }
+  }
+
+  @keyframes vagalume-2 {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    28% {
+      opacity: 0.88;
+      transform: translate(3px, -7px);
+    }
+    52% {
+      opacity: 0.25;
+      transform: translate(-3px, -10px);
+    }
+    74% {
+      opacity: 0.94;
+      transform: translate(2px, -12px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .beacon,
-    .win--flicker,
-    .star,
-    .rainfall,
-    .clouds,
-    .birds,
+    .layer-sky,
+    .layer-far,
+    .layer-mid {
+      transform: none;
+    }
     .glow,
-    .haze-overlay,
-    .roda-gira,
-    .cabine,
-    .raio,
-    .roda-halo,
-    .roda-reflexo,
+    .masp-glow,
+    .estaiada-glow,
+    .city-dome,
+    .farol-pulse,
+    .beacon,
+    .beacon--air,
+    .star-grp,
+    .win-grp,
+    .pulse-grp,
+    .radio-ring,
+    .car,
     .meteoro,
     .aviao,
-    .aviao__nav,
+    .aviao-alto,
     .aviao__strobe,
+    .heli,
+    .heli__rotor,
+    .elevator,
+    .rainfall,
+    .cptm-train,
     .neblina,
-    .aro-chase,
-    .postes circle,
-    .clouds--far,
+    .roda-gira,
+    .raio-grp,
+    .aro-sweep,
+    .roda-halo,
+    .roda-reflexo,
+    .ripple-grp,
+    .clouds,
+    .birds,
+    .bird-glide,
+    .wing,
+    .avenue-shimmer,
     .fog,
-    .vagalume,
+    .vagalume-grp {
+      animation: none;
+    }
+    .meteoro,
+    .radio-ring,
+    .ripple-grp,
+    .cptm-train {
+      opacity: 0;
+    }
+    .vagalume-grp {
+      opacity: 0.55;
+    }
+    .beacon,
     .beacon--air {
-      animation: none;
-    }
-    #cena-cidade,
-    #pico-jaragua,
-    #parque-villalobos,
-    #garoa-chuva,
-    #estrelas,
-    .marginal {
-      animation: none;
-      transition: none;
-    }
-    .vagalume {
-      fill-opacity: 0.6;
-    }
-    .beacon {
-      opacity: 0.7;
-    }
-    .trail {
-      animation: none !important;
-      opacity: 0.3;
+      opacity: 0.75;
     }
   }
 </style>

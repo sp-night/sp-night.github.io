@@ -151,10 +151,22 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     position: absolute;
     width: 1rem;
     height: 1.2rem;
+    transform-origin: 50% 0%;
     transform: translate(-50%, -2px);
     fill: none;
     stroke: var(--sp-fiacao);
     stroke-width: 1.6;
+    animation: coil-sway 9s ease-in-out infinite;
+  }
+
+  @keyframes coil-sway {
+    0%,
+    100% {
+      transform: translate(-50%, -2px) rotate(-1.6deg);
+    }
+    50% {
+      transform: translate(-50%, -2px) rotate(1.6deg);
+    }
   }
 
   .wire__pigeon {
@@ -162,9 +174,21 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     width: 1.15rem;
     height: 0.85rem;
     /* Feet on the line: the body's lowest point sits on the cable. */
+    transform-origin: 50% 100%;
     transform: translate(-50%, calc(-100% + 2px));
     fill: color-mix(in oklab, var(--sp-fg-muted) 75%, var(--sp-fiacao));
     overflow: visible;
+    animation: pigeon-bob 9s ease-in-out infinite;
+  }
+
+  @keyframes pigeon-bob {
+    0%,
+    100% {
+      transform: translate(-50%, calc(-100% + 2px)) rotate(-0.8deg);
+    }
+    50% {
+      transform: translate(-50%, calc(-100% + 2.8px)) rotate(0.8deg);
+    }
   }
 
   /* Now and then it looks around. */
@@ -198,7 +222,9 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .wire__head {
+    .wire__head,
+    .wire__coil,
+    .wire__pigeon {
       animation: none;
     }
   }
