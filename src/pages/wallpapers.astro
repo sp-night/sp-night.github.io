@@ -3,16 +3,29 @@ import Base from '../layouts/Base.astro';
 import { getImage } from 'astro:assets';
 import { flavor } from '../data/palette';
 import { portMedia } from '../data/screenshots';
-import { wallpapers } from '../data/wallpapers';
+import { SHAPES, wallpapers, widthsFor, type Shape } from '../data/wallpapers';
+import type { ImageMetadata } from 'astro';
+
+const LABEL = { desktop: 'Desktop', ultrawide: 'Ultrawide', phone: 'Phone' };
+const sizes = (w: (typeof wallpapers)[number]) =>
+  Promise.all(
+    (['desktop', ...SHAPES] as const)
+      .map((s): ['desktop' | Shape, ImageMetadata | undefined] => [s, s === 'desktop' ? w.image : w.shapes[s]])
+      .flatMap(([s, img]) => (img ? widthsFor(s, img.width).map((width) => ({ s, img, width })) : []))
+      .map(async ({ s, img, width }) => {
+        const height = Math.round((width * img.height) / img.width);
+        const src = width === img.width ? img.src : (await getImage({ src: img, width, height, format: 'jpg', quality: 92 })).src;
+        return { label: LABEL[s], size: `${width} × ${height}`, src, file: `sp-night-${w.flavor}-${w.slug}-${width}x${height}.jpg` };
+      }),
+  );
 
 const walls = await Promise.all(
   wallpapers.map(async (w) => ({
     ...w,
     label: flavor(w.flavor).displayName,
-    file: `sp-night-${w.flavor}-${w.slug}.${w.image.format}`,
-    size: `${w.image.width} × ${w.image.height}`,
+    sizes: await sizes(w),
     thumb: await getImage({ src: w.image, widths: [480, 800, 1280], width: 800, format: 'webp', quality: 78 }),
-    full: await getImage({ src: w.image, width: 1920, format: 'webp', quality: 82 }),
+    full: await getImage({ src: w.image, widths: widthsFor('desktop', w.image.width), width: 1920, format: 'webp', quality: 84 }),
   })),
 );
 const first = walls[0]!;
@@ -31,6 +44,8 @@ const first = walls[0]!;
         class="screen__img"
         data-screen-img
         src={first.full.src}
+        srcset={first.full.srcSet.attribute}
+        sizes="(max-width: 112rem) 96vw, 1760px"
         width={first.image.width}
         height={first.image.height}
         alt={first.alt}
@@ -42,16 +57,21 @@ const first = walls[0]!;
       </div>
 
       <div class="screen__bar">
-        <div class="wrap screen__row">
+        <div class="screen__row">
           <p class="screen__title" aria-live="polite">
             <strong data-screen-title>{first.title}</strong>
             <span data-screen-place>{first.place}</span>
           </p>
           <div class="screen__actions">
             <button type="button" class="btn" data-desk-toggle aria-pressed="false" hidden>With windows open</button>
-            <a class="btn btn--primary" data-screen-get href={first.image.src} download={first.file}>
-              Download <span class="screen__size mono" data-screen-size>{first.size}</span>
-            </a>
+            <details class="get" data-get>
+              <summary class="btn btn--primary">Download</summary>
+              <ul role="list" data-get-list>
+                {first.sizes.map((s) => (
+                  <li><a href={s.src} download={s.file}><span>{s.label}</span> <span class="mono">{s.size}</span></a></li>
+                ))}
+              </ul>
+            </details>
           </div>
         </div>
       </div>
@@ -69,11 +89,11 @@ const first = walls[0]!;
                 aria-current={i === 0 ? 'true' : undefined}
                 data-wall
                 data-full={w.full.src}
+                data-set={w.full.srcSet.attribute}
                 data-title={w.title}
                 data-place={w.place}
                 data-alt={w.alt}
-                data-size={w.size}
-                data-file={w.file}
+                data-sizes={JSON.stringify(w.sizes)}
                 data-flavor-id={w.flavor}
                 data-windows={JSON.stringify(['neovim', 'btop'].map((s) => portMedia(s, w.flavor).src))}
               >
@@ -111,7 +131,8 @@ const first = walls[0]!;
     const items = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-wall]'));
     const screen = $('[data-screen]');
     const img = $<HTMLImageElement>('[data-screen-img]');
-    const get = $<HTMLAnchorElement>('[data-screen-get]');
+    const get = $<HTMLDetailsElement>('[data-get]');
+    const list = $('[data-get-list]');
     const desk = $('[data-desk]');
     const toggle = $<HTMLButtonElement>('[data-desk-toggle]');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -123,18 +144,31 @@ const first = walls[0]!;
       const d = a.dataset;
       if (scroll) screen.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
       const probe = new Image();
+      probe.sizes = img.sizes;
+      probe.srcset = d.set!;
       probe.src = d.full!;
       await probe.decode().catch(() => {});
       // A slower picture that was asked for first must not win.
       if (mine !== turn) return;
+      img.srcset = d.set!;
       img.src = d.full!;
       img.alt = d.alt!;
       screen.dataset.previewFlavor = d.flavorId!;
       $('[data-screen-title]').textContent = d.title!;
       $('[data-screen-place]').textContent = d.place!;
-      $('[data-screen-size]').textContent = d.size!;
-      get.href = a.href;
-      get.download = d.file!;
+      get.open = false;
+      list.replaceChildren(
+        ...(JSON.parse(d.sizes!) as { label: string; size: string; src: string; file: string }[]).map((s) => {
+          const li = list.firstElementChild!.cloneNode(true) as HTMLElement;
+          const link = li.querySelector('a')!;
+          link.href = s.src;
+          link.download = s.file;
+          const [label, size] = link.querySelectorAll('span');
+          label!.textContent = s.label;
+          size!.textContent = s.size;
+          return li;
+        }),
+      );
       const windows = JSON.parse(d.windows!) as string[];
       desk.querySelectorAll('img').forEach((w, i) => (w.src = windows[i]!));
       if (!calm.matches) img.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
@@ -146,6 +180,15 @@ const first = walls[0]!;
       e.preventDefault();
       history.replaceState(null, '', `#${a.id}`);
       void show(a, true);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!get.contains(e.target as Node)) get.open = false;
+    });
+    get.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !get.open) return;
+      get.open = false;
+      get.querySelector('summary')!.focus();
     });
 
     toggle.hidden = false;
@@ -165,10 +208,14 @@ const first = walls[0]!;
 
 <style>
   .screen {
+    /* Shown whole, at the page's measure: a picture stretched to the edge of a
+       very wide screen is both soft and cropped. */
     position: relative;
-    height: min(calc(100svh - 4rem), 62vw);
-    min-height: 24rem;
-    overflow: hidden;
+    scroll-margin-top: 5.5rem;
+    width: min(100% - var(--gutter) * 2, var(--wide), (100svh - 7rem) * 16 / 9);
+    margin: 1.5rem auto 0;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--r-m);
     background: var(--sp-vao);
   }
 
@@ -176,6 +223,7 @@ const first = walls[0]!;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    border-radius: inherit;
   }
 
   .screen__desk {
@@ -204,10 +252,12 @@ const first = walls[0]!;
     position: absolute;
     inset: auto 0 0;
     padding-block: 5rem 1.5rem;
+    border-radius: 0 0 var(--r-m) var(--r-m);
     background: linear-gradient(transparent, color-mix(in oklab, var(--sp-vao) 92%, transparent));
   }
 
   .screen__row {
+    padding-inline: clamp(1rem, 2vw, 2rem);
     display: flex;
     flex-wrap: wrap;
     align-items: end;
@@ -234,9 +284,51 @@ const first = walls[0]!;
     gap: 0.6rem;
   }
 
-  .screen__size {
-    font-size: 0.75rem;
-    margin-left: 0.3rem;
+  .get {
+    position: relative;
+  }
+
+  .get summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .get summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .get ul {
+    position: absolute;
+    z-index: 3;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    min-width: 17rem;
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    background: var(--sp-laje);
+    border: var(--border);
+    border-radius: var(--r-m);
+  }
+
+  .get a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--r-s);
+    font-size: var(--step--1);
+    color: var(--sp-fg);
+    text-decoration: none;
+  }
+
+  .get a .mono {
+    color: var(--sp-fg-dim);
+  }
+
+  .get a:hover {
+    background: var(--sp-concreto);
+    color: var(--sp-fg-vivo);
   }
 
   .btn[aria-pressed='true'] {
@@ -307,13 +399,45 @@ const first = walls[0]!;
   }
 
   @media (max-width: 40rem) {
+    /* Too small to carry words on top of it. */
+    .screen__bar {
+      position: static;
+      padding-block: 1rem 0;
+      background: none;
+    }
+
     .screen {
-      height: 74svh;
+      scroll-margin-top: 9.5rem;
+      aspect-ratio: auto;
+      background: none;
+    }
+
+    .screen__img {
+      height: auto;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--r-m);
+    }
+
+    .get {
+      order: -1;
+    }
+
+    .get ul {
+      right: auto;
+      left: 0;
+    }
+
+    .screen__row {
+      padding-inline: 0;
+    }
+
+    .film {
+      margin-top: 2rem;
     }
 
     .screen__desk {
+      inset: 1rem 1rem auto;
       grid-template-columns: 1fr;
-      align-content: center;
     }
 
     .screen__desk img + img {

@@ -23,7 +23,7 @@ import Guide from '../../components/Guide.astro';
 import { expand, portsByGroup } from '../../data/ports';
 import { inlineMd } from '../../data/guide';
 import { flavors } from '../../data/palette';
-import { groupLede, previewCaption, screenshotCaption } from '../../data/content';
+import { groupLede, arrangedCaption, previewCaption, screenshotCaption } from '../../data/content';
 import { portMedia } from '../../data/screenshots';
 
 export const getStaticPaths = (() =>
@@ -126,7 +126,7 @@ const list =
               <span class="port__zoom mono" aria-hidden="true">expand ⤢</span>
             </button>
             <figcaption class="port__cap">
-              <span class="muted">{portMedia(p.slug, flavors[0]!.id).isReal ? screenshotCaption : previewCaption}</span>
+              <span class="muted">{{ 'Real screenshot': screenshotCaption, 'Real windows, arranged': arrangedCaption }[portMedia(p.slug, flavors[0]!.id).label] ?? previewCaption}</span>
               <FlavorSwitcher />
             </figcaption>
           </figure>

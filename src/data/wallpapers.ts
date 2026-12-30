@@ -2,6 +2,11 @@
  * The wallpapers, found rather than listed: drop a picture in
  * `src/assets/wallpapers/<flavour>/<slug>.jpg`, give it a line in COPY, and it
  * is on /wallpapers and in its flavour's window on the home page.
+ *
+ * That file is the 16:9 one, and 3840×2160 is the size to aim for. The same
+ * scene composed for another screen sits beside it as `<slug>.ultrawide.jpg`
+ * (21:9, 3440×1440 or more) and `<slug>.phone.jpg` (9:20, 1440×3200). Smaller
+ * sizes are cut from these at build time, and nothing is ever scaled up.
  */
 import type { ImageMetadata } from 'astro';
 import { flavors } from './palette';
@@ -45,28 +50,49 @@ export const COPY: Record<string, { title: string; place: string; alt: string }>
   },
 };
 
+export const SHAPES = ['ultrawide', 'phone'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+/** What each picture is offered in, largest first. */
+const WIDTHS: Record<'desktop' | Shape, number[]> = {
+  desktop: [3840, 2560, 1920],
+  ultrawide: [5120, 3440, 2560],
+  phone: [1440, 1080],
+};
+export const widthsFor = (shape: 'desktop' | Shape, native: number): number[] => {
+  const fit = WIDTHS[shape].filter((w) => w <= native);
+  return fit.length ? fit : [native];
+};
+
 export interface Wallpaper {
   id: string;
   slug: string;
   flavor: string;
   image: ImageMetadata;
+  /** The same scene composed for other screens, where it exists. */
+  shapes: Partial<Record<Shape, ImageMetadata>>;
   title: string;
   place: string;
   alt: string;
 }
 
-export const wallpaperIds = Object.keys(files).map((p) => p.replace(/^.*wallpapers\//, '').replace(/\.\w+$/, ''));
+const byId = new Map(
+  Object.entries(files).map(([p, image]) => [p.replace(/^.*wallpapers\//, '').replace(/\.\w+$/, ''), image]),
+);
 
 const order = Object.keys(COPY);
 
-export const wallpapers: Wallpaper[] = Object.entries(files)
-  .map(([path, image]) => {
-    const id = path.replace(/^.*wallpapers\//, '').replace(/\.\w+$/, '');
+export const wallpapers: Wallpaper[] = [...byId]
+  .filter(([id]) => !id.includes('.'))
+  .map(([id, image]) => {
     const [flavor, slug] = id.split('/') as [string, string];
     const copy = COPY[id];
     if (!copy) throw new Error(`wallpaper ${id} has no copy in src/data/wallpapers.ts`);
     if (!flavors.some((f) => f.id === flavor)) throw new Error(`wallpaper ${id}: no flavour called ${flavor}`);
-    return { id, slug, flavor, image, ...copy };
+    const shapes = Object.fromEntries(
+      SHAPES.flatMap((s) => (byId.has(`${id}.${s}`) ? [[s, byId.get(`${id}.${s}`)!]] : [])),
+    );
+    return { id, slug, flavor, image, shapes, ...copy };
   })
   .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 

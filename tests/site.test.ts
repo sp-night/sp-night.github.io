@@ -97,9 +97,11 @@ describe('wallpapers', () => {
     const files = readdirSync(dir, { recursive: true })
       .map(String)
       .filter((f) => /\.(jpg|png)$/.test(f))
-      .map((f) => f.replace(/\.\w+$/, ''));
+      .map((f) => f.replace(/\.\w+$/, ''))
+      // The other shapes of a scene share its copy.
+      .map((f) => f.replace(/\.(ultrawide|phone)$/, ''));
     const source = readFileSync(join(import.meta.dirname, '../src/data/wallpapers.ts'), 'utf8');
     const copy = [...source.matchAll(/^  '([a-z]+\/[a-z-]+)': \{/gm)].map((m) => m[1]);
-    expect(copy.sort()).toEqual(files.sort());
+    expect(copy.sort()).toEqual([...new Set(files)].sort());
   });
 });
