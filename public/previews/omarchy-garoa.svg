@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Omarchy themed with SP Night Garoa">
+  <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
+  <rect width="840" height="462" rx="12" fill="#141618"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#47494c"/>
+  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v30H0z" fill="#1f2123"/>
+  <line x1="0" y1="42.5" x2="840" y2="42.5" stroke="#47494c"/>
+  <circle cx="24" cy="21" r="5.5" fill="#ea7f7f"/>
+  <circle cx="42" cy="21" r="5.5" fill="#ebce8a"/>
+  <circle cx="60" cy="21" r="5.5" fill="#98d4a3"/>
+  <text x="420" y="26" text-anchor="middle" class="mono" fill="#838a95">omarchy — sp-night-garoa</text>
+  <text x="26" y="82" xml:space="preserve" class="mono"><tspan fill="#f3a562">~ </tspan><tspan fill="#829fdf">❯ </tspan><tspan fill="#d0d6df">omarchy theme set sp-night-garoa</tspan></text>
+  <text x="26" y="134" xml:space="preserve" class="mono"><tspan fill="#f3a562">~ </tspan><tspan fill="#829fdf">❯ </tspan><tspan fill="#d0d6df">grep -m3 = ~/.config/omarchy/themes/sp-night-garoa/colors.toml</tspan></text>
+  <text x="26" y="160" xml:space="preserve" class="mono"><tspan fill="#ebce8a">mode</tspan><tspan fill="#73c2c8"> = </tspan><tspan fill="#98d4a3">"dark"</tspan></text>
+  <text x="26" y="186" xml:space="preserve" class="mono"><tspan fill="#ebce8a">accent</tspan><tspan fill="#73c2c8">    = </tspan><tspan fill="#98d4a3">"#f3a562"</tspan></text>
+  <text x="26" y="212" xml:space="preserve" class="mono"><tspan fill="#ebce8a">selection</tspan><tspan fill="#73c2c8"> = </tspan><tspan fill="#98d4a3">"#2d2f31"</tspan></text>
+  <text x="26" y="384" class="mono" fill="#838a95" font-size="12">red–magenta / bright_red–bright_magenta</text>
+  <rect x="26.0" y="396" width="60.2" height="26" rx="4" fill="#ea7f7f"/>
+  <rect x="92.2" y="396" width="60.2" height="26" rx="4" fill="#ebce8a"/>
+  <rect x="158.3" y="396" width="60.2" height="26" rx="4" fill="#98d4a3"/>
+  <rect x="224.5" y="396" width="60.2" height="26" rx="4" fill="#73c2c8"/>
+  <rect x="290.7" y="396" width="60.2" height="26" rx="4" fill="#829fdf"/>
+  <rect x="356.8" y="396" width="60.2" height="26" rx="4" fill="#bca1e5"/>
+  <rect x="423.0" y="396" width="60.2" height="26" rx="4" fill="#ff9291"/>
+  <rect x="489.2" y="396" width="60.2" height="26" rx="4" fill="#ffe29d"/>
+  <rect x="555.3" y="396" width="60.2" height="26" rx="4" fill="#abe8b6"/>
+  <rect x="621.5" y="396" width="60.2" height="26" rx="4" fill="#86d5db"/>
+  <rect x="687.7" y="396" width="60.2" height="26" rx="4" fill="#94b2f3"/>
+  <rect x="753.8" y="396" width="60.2" height="26" rx="4" fill="#cfb4f9"/>
+</svg>

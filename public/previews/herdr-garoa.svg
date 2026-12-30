@@ -1,35 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Herdr themed with SP Night Garoa">
   <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
-  <rect width="840" height="462" rx="12" fill="#1c1e20"/>
-  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#414346"/>
-  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v24H0z" fill="#26282a"/>
-  <line x1="0" y1="36.5" x2="840" y2="36.5" stroke="#414346"/>
-  <text x="14" y="23" class="mono" fill="#e3a068" font-weight="bold">herdr</text>
-  <text x="26" y="66" xml:space="preserve" class="mono"><tspan fill="#e7cb8a"> ● </tspan><tspan fill="#c7cdd6">claude    </tspan><tspan fill="#e7cb8a">working   </tspan><tspan fill="#8d949f">internal/render/lint.go</tspan></text>
-  <text x="26" y="92" xml:space="preserve" class="mono"><tspan fill="#d87676"> ● </tspan><tspan fill="#c7cdd6">codex     </tspan><tspan fill="#d87676">blocked   </tspan><tspan fill="#8d949f">waiting for input</tspan></text>
-  <text x="26" y="118" xml:space="preserve" class="mono"><tspan fill="#77babf"> ● </tspan><tspan fill="#c7cdd6">copilot   </tspan><tspan fill="#77babf">done      </tspan><tspan fill="#8d949f">12 files changed</tspan></text>
-  <text x="26" y="144" xml:space="preserve" class="mono"><tspan fill="#9acaa2"> ● </tspan><tspan fill="#c7cdd6">cursor    </tspan><tspan fill="#9acaa2">idle      </tspan><tspan fill="#8d949f">seen</tspan></text>
-  <text x="26" y="170" xml:space="preserve" class="mono"><tspan fill="#414346"> ─────────────────────────────────────────────────────</tspan></text>
-  <text x="26" y="222" xml:space="preserve" class="mono"><tspan fill="#c7cdd6"> </tspan><tspan fill="#7993cb">✓ </tspan><tspan fill="#c7cdd6">run finished</tspan><tspan fill="#767d88">  ·  </tspan><tspan fill="#8d949f">spn check: 70 pairs per flavour, AA on every surface</tspan></text>
-  <rect x="0" y="342" width="840" height="26" fill="#26282a"/>
-  <line x1="0" y1="342.5" x2="840" y2="342.5" stroke="#414346"/>
-  <text x="14" y="360" xml:space="preserve" class="mono"><tspan fill="#c7cdd6"> ~/sp-night </tspan><tspan fill="#af97d3"> main</tspan></text>
-  <text x="826" y="360" text-anchor="end" xml:space="preserve" class="mono"><tspan fill="#767d88">4 agents  </tspan><tspan fill="#e3a068">j/k</tspan><tspan fill="#8d949f"> move  </tspan><tspan fill="#e3a068">q</tspan><tspan fill="#8d949f"> quit</tspan></text>
-  <text x="26" y="384" class="mono" fill="#767d88" font-size="12">the roles behind the tokens</text>
-  <rect x="26.0" y="396" width="43.6" height="26" rx="4" fill="#1c1e20"/>
-  <rect x="75.6" y="396" width="43.6" height="26" rx="4" fill="#26282a"/>
-  <rect x="125.3" y="396" width="43.6" height="26" rx="4" fill="#151719"/>
-  <rect x="174.9" y="396" width="43.6" height="26" rx="4" fill="#313436"/>
-  <rect x="224.5" y="396" width="43.6" height="26" rx="4" fill="#414346"/>
-  <rect x="274.1" y="396" width="43.6" height="26" rx="4" fill="#767d88"/>
-  <rect x="323.8" y="396" width="43.6" height="26" rx="4" fill="#8d949f"/>
-  <rect x="373.4" y="396" width="43.6" height="26" rx="4" fill="#c7cdd6"/>
-  <rect x="423.0" y="396" width="43.6" height="26" rx="4" fill="#e3a068"/>
-  <rect x="472.6" y="396" width="43.6" height="26" rx="4" fill="#d87676"/>
-  <rect x="522.3" y="396" width="43.6" height="26" rx="4" fill="#e7cb8a"/>
-  <rect x="571.9" y="396" width="43.6" height="26" rx="4" fill="#77babf"/>
-  <rect x="621.5" y="396" width="43.6" height="26" rx="4" fill="#9acaa2"/>
-  <rect x="671.1" y="396" width="43.6" height="26" rx="4" fill="#7993cb"/>
-  <rect x="720.8" y="396" width="43.6" height="26" rx="4" fill="#af97d3"/>
-  <rect x="770.4" y="396" width="43.6" height="26" rx="4" fill="#7993cb"/>
+  <rect width="840" height="462" rx="12" fill="#141618"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#47494c"/>
+  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v24H0z" fill="#1f2123"/>
+  <line x1="0" y1="36.5" x2="840" y2="36.5" stroke="#47494c"/>
+  <text x="14" y="23" class="mono" fill="#f3a562" font-weight="bold">herdr</text>
+  <text x="26" y="66" xml:space="preserve" class="mono"><tspan fill="#ebce8a"> ● </tspan><tspan fill="#d0d6df">claude    </tspan><tspan fill="#ebce8a">working   </tspan><tspan fill="#9ca4af">internal/render/lint.go</tspan></text>
+  <text x="26" y="92" xml:space="preserve" class="mono"><tspan fill="#ea7f7f"> ● </tspan><tspan fill="#d0d6df">codex     </tspan><tspan fill="#ea7f7f">blocked   </tspan><tspan fill="#9ca4af">waiting for input</tspan></text>
+  <text x="26" y="118" xml:space="preserve" class="mono"><tspan fill="#73c2c8"> ● </tspan><tspan fill="#d0d6df">copilot   </tspan><tspan fill="#73c2c8">done      </tspan><tspan fill="#9ca4af">12 files changed</tspan></text>
+  <text x="26" y="144" xml:space="preserve" class="mono"><tspan fill="#98d4a3"> ● </tspan><tspan fill="#d0d6df">cursor    </tspan><tspan fill="#98d4a3">idle      </tspan><tspan fill="#9ca4af">seen</tspan></text>
+  <text x="26" y="170" xml:space="preserve" class="mono"><tspan fill="#47494c"> ─────────────────────────────────────────────────────</tspan></text>
+  <text x="26" y="222" xml:space="preserve" class="mono"><tspan fill="#d0d6df"> </tspan><tspan fill="#829fdf">✓ </tspan><tspan fill="#d0d6df">run finished</tspan><tspan fill="#838a95">  ·  </tspan><tspan fill="#9ca4af">spn check: 70 pairs per flavour, AA on every surface</tspan></text>
+  <rect x="0" y="342" width="840" height="26" fill="#1f2123"/>
+  <line x1="0" y1="342.5" x2="840" y2="342.5" stroke="#47494c"/>
+  <text x="14" y="360" xml:space="preserve" class="mono"><tspan fill="#d0d6df"> ~/sp-night </tspan><tspan fill="#bca1e5"> main</tspan></text>
+  <text x="826" y="360" text-anchor="end" xml:space="preserve" class="mono"><tspan fill="#838a95">4 agents  </tspan><tspan fill="#f3a562">j/k</tspan><tspan fill="#9ca4af"> move  </tspan><tspan fill="#f3a562">q</tspan><tspan fill="#9ca4af"> quit</tspan></text>
+  <text x="26" y="384" class="mono" fill="#838a95" font-size="12">the roles behind the tokens</text>
+  <rect x="26.0" y="396" width="43.6" height="26" rx="4" fill="#141618"/>
+  <rect x="75.6" y="396" width="43.6" height="26" rx="4" fill="#1f2123"/>
+  <rect x="125.3" y="396" width="43.6" height="26" rx="4" fill="#0d0f10"/>
+  <rect x="174.9" y="396" width="43.6" height="26" rx="4" fill="#2d2f31"/>
+  <rect x="224.5" y="396" width="43.6" height="26" rx="4" fill="#47494c"/>
+  <rect x="274.1" y="396" width="43.6" height="26" rx="4" fill="#838a95"/>
+  <rect x="323.8" y="396" width="43.6" height="26" rx="4" fill="#9ca4af"/>
+  <rect x="373.4" y="396" width="43.6" height="26" rx="4" fill="#d0d6df"/>
+  <rect x="423.0" y="396" width="43.6" height="26" rx="4" fill="#f3a562"/>
+  <rect x="472.6" y="396" width="43.6" height="26" rx="4" fill="#ea7f7f"/>
+  <rect x="522.3" y="396" width="43.6" height="26" rx="4" fill="#ebce8a"/>
+  <rect x="571.9" y="396" width="43.6" height="26" rx="4" fill="#73c2c8"/>
+  <rect x="621.5" y="396" width="43.6" height="26" rx="4" fill="#98d4a3"/>
+  <rect x="671.1" y="396" width="43.6" height="26" rx="4" fill="#829fdf"/>
+  <rect x="720.8" y="396" width="43.6" height="26" rx="4" fill="#bca1e5"/>
+  <rect x="770.4" y="396" width="43.6" height="26" rx="4" fill="#829fdf"/>
 </svg>

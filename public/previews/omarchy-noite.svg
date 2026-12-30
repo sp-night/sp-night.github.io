@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Omarchy themed with SP Night Noite Paulista">
+  <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
+  <rect width="840" height="462" rx="12" fill="#151723"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#373943"/>
+  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v30H0z" fill="#1d1f2d"/>
+  <line x1="0" y1="42.5" x2="840" y2="42.5" stroke="#373943"/>
+  <circle cx="24" cy="21" r="5.5" fill="#ea7a76"/>
+  <circle cx="42" cy="21" r="5.5" fill="#f5c66b"/>
+  <circle cx="60" cy="21" r="5.5" fill="#89d093"/>
+  <text x="420" y="26" text-anchor="middle" class="mono" fill="#878a97">omarchy — sp-night-noite</text>
+  <text x="26" y="82" xml:space="preserve" class="mono"><tspan fill="#f2984a">~ </tspan><tspan fill="#7a9eea">❯ </tspan><tspan fill="#d3d7eb">omarchy theme set sp-night-noite</tspan></text>
+  <text x="26" y="134" xml:space="preserve" class="mono"><tspan fill="#f2984a">~ </tspan><tspan fill="#7a9eea">❯ </tspan><tspan fill="#d3d7eb">grep -m3 = ~/.config/omarchy/themes/sp-night-noite/colors.toml</tspan></text>
+  <text x="26" y="160" xml:space="preserve" class="mono"><tspan fill="#f5c66b">mode</tspan><tspan fill="#5dbec4"> = </tspan><tspan fill="#89d093">"dark"</tspan></text>
+  <text x="26" y="186" xml:space="preserve" class="mono"><tspan fill="#f5c66b">accent</tspan><tspan fill="#5dbec4">    = </tspan><tspan fill="#89d093">"#f2984a"</tspan></text>
+  <text x="26" y="212" xml:space="preserve" class="mono"><tspan fill="#f5c66b">selection</tspan><tspan fill="#5dbec4"> = </tspan><tspan fill="#89d093">"#272937"</tspan></text>
+  <text x="26" y="384" class="mono" fill="#878a97" font-size="12">red–magenta / bright_red–bright_magenta</text>
+  <rect x="26.0" y="396" width="60.2" height="26" rx="4" fill="#ea7a76"/>
+  <rect x="92.2" y="396" width="60.2" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="158.3" y="396" width="60.2" height="26" rx="4" fill="#89d093"/>
+  <rect x="224.5" y="396" width="60.2" height="26" rx="4" fill="#5dbec4"/>
+  <rect x="290.7" y="396" width="60.2" height="26" rx="4" fill="#7a9eea"/>
+  <rect x="356.8" y="396" width="60.2" height="26" rx="4" fill="#baa0ea"/>
+  <rect x="423.0" y="396" width="60.2" height="26" rx="4" fill="#ff8d88"/>
+  <rect x="489.2" y="396" width="60.2" height="26" rx="4" fill="#ffdc9c"/>
+  <rect x="555.3" y="396" width="60.2" height="26" rx="4" fill="#9ce4a6"/>
+  <rect x="621.5" y="396" width="60.2" height="26" rx="4" fill="#71d1d7"/>
+  <rect x="687.7" y="396" width="60.2" height="26" rx="4" fill="#8cb1fe"/>
+  <rect x="753.8" y="396" width="60.2" height="26" rx="4" fill="#cdb3ff"/>
+</svg>

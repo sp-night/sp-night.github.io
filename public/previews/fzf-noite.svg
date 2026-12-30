@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Fzf themed with SP Night Noite Paulista">
+  <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
+  <rect width="840" height="462" rx="12" fill="#151723"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#373943"/>
+  <text x="26" y="44" xml:space="preserve" class="mono"><tspan fill="#f2984a">~/sp-night </tspan><tspan fill="#7a9eea">❯ </tspan><tspan fill="#d3d7eb">fzf --multi</tspan></text>
+  <text x="26" y="96" xml:space="preserve" class="mono"><tspan fill="#d3d7eb">    internal/</tspan><tspan fill="#f5c66b">pal</tspan><tspan fill="#d3d7eb">ette/embed.go</tspan></text>
+  <text x="26" y="122" xml:space="preserve" class="mono"><tspan fill="#7a9eea">  ┃ </tspan><tspan fill="#d3d7eb">docs/</tspan><tspan fill="#f5c66b">pal</tspan><tspan fill="#d3d7eb">ette.md</tspan></text>
+  <text x="26" y="148" xml:space="preserve" class="mono"><tspan fill="#f2984a">▌ </tspan><tspan fill="#d3d7eb">  </tspan><tspan fill="#f2984a" font-weight="bold">pal</tspan><tspan fill="#e7ebff" font-weight="bold">ette/sp_night.json</tspan></text>
+  <text x="26" y="174" xml:space="preserve" class="mono"><tspan fill="#9fa2b3">  3/214 (1) </tspan><tspan fill="#373943">──────────────────────────────────────────</tspan></text>
+  <text x="26" y="200" xml:space="preserve" class="mono"><tspan fill="#f2984a">&gt; </tspan><tspan fill="#d3d7eb">pal</tspan><tspan fill="#f2984a">▏</tspan></text>
+  <text x="26" y="384" class="mono" fill="#878a97" font-size="12">the roles behind the names</text>
+  <rect x="26.0" y="396" width="73.4" height="26" rx="4" fill="#151723"/>
+  <rect x="105.4" y="396" width="73.4" height="26" rx="4" fill="#272937"/>
+  <rect x="184.8" y="396" width="73.4" height="26" rx="4" fill="#373943"/>
+  <rect x="264.2" y="396" width="73.4" height="26" rx="4" fill="#878a97"/>
+  <rect x="343.6" y="396" width="73.4" height="26" rx="4" fill="#9fa2b3"/>
+  <rect x="423.0" y="396" width="73.4" height="26" rx="4" fill="#d3d7eb"/>
+  <rect x="502.4" y="396" width="73.4" height="26" rx="4" fill="#e7ebff"/>
+  <rect x="581.8" y="396" width="73.4" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="661.2" y="396" width="73.4" height="26" rx="4" fill="#f2984a"/>
+  <rect x="740.6" y="396" width="73.4" height="26" rx="4" fill="#7a9eea"/>
+</svg>

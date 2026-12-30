@@ -1,38 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-label="SP Night — Pico do Jaraguá at dusk"><defs>
     <clipPath id="mark-clip"><rect width="64" height="64" rx="14"/></clipPath>
     <linearGradient id="mark-sky" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#151719"/>
-      <stop offset=".48" stop-color="#1c1e20"/>
-      <stop offset="1" stop-color="#af97d3"/>
+      <stop stop-color="#0d0f10"/>
+      <stop offset=".48" stop-color="#141618"/>
+      <stop offset="1" stop-color="#bca1e5"/>
     </linearGradient>
     <radialGradient id="mark-horizon" cx=".62" cy="1" r=".85">
-      <stop stop-color="#e3a068" stop-opacity=".86"/>
-      <stop offset=".48" stop-color="#e3a068" stop-opacity=".32"/>
-      <stop offset="1" stop-color="#e3a068" stop-opacity="0"/>
+      <stop stop-color="#f3a562" stop-opacity=".86"/>
+      <stop offset=".48" stop-color="#f3a562" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#f3a562" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="mark-beacon">
-      <stop stop-color="#d87676" stop-opacity=".3"/>
-      <stop offset="1" stop-color="#d87676" stop-opacity="0"/>
+      <stop stop-color="#ea7f7f" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#ea7f7f" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <g clip-path="url(#mark-clip)">
-    <rect width="64" height="64" fill="#151719"/>
+    <rect width="64" height="64" fill="#0d0f10"/>
     <rect width="64" height="64" fill="url(#mark-sky)"/>
     <rect width="64" height="64" fill="url(#mark-horizon)"/>
-    <path d="M0 49 C9 48 14 42 21 43 C30 44 35 51 43 47 C51 43 56 40 64 43 V64 H0Z" fill="#26282a" opacity=".46"/>
-    <path d="M0 58 C9 55 16 51 22 43 C26 37 28 34 32 34 C37 34 39 43 44 46 C48 49 51 42 55 43 C59 43 62 47 64 49 V64 H0Z" fill="#151719"/>
-    <path d="M29.8 35 L31.4 15 H32.6 L34.2 35" fill="none" stroke="#8d949f" stroke-width="0.9" stroke-linejoin="round"/>
-    <path d="M32 15 V11.5" stroke="#8d949f" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M31.1 20 H32.9 M30.7 25 H33.3 M30.3 30 H33.7" fill="none" stroke="#d87676" stroke-width="1.2"/>
-    <path d="M31.1 20 L33.3 25 L30.3 30 L34 34" fill="none" stroke="#8d949f" stroke-width=".55" opacity=".65"/>
-    <path d="M54.5 43 V38.5" stroke="#8d949f" stroke-width=".7" opacity=".65"/>
-    <g fill="#e3a068" opacity=".7">
+    <path d="M0 49 C9 48 14 42 21 43 C30 44 35 51 43 47 C51 43 56 40 64 43 V64 H0Z" fill="#1f2123" opacity=".46"/>
+    <path d="M0 58 C9 55 16 51 22 43 C26 37 28 34 32 34 C37 34 39 43 44 46 C48 49 51 42 55 43 C59 43 62 47 64 49 V64 H0Z" fill="#0d0f10"/>
+    <path d="M29.8 35 L31.4 15 H32.6 L34.2 35" fill="none" stroke="#9ca4af" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M32 15 V11.5" stroke="#9ca4af" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M31.1 20 H32.9 M30.7 25 H33.3 M30.3 30 H33.7" fill="none" stroke="#ea7f7f" stroke-width="1.2"/>
+    <path d="M31.1 20 L33.3 25 L30.3 30 L34 34" fill="none" stroke="#9ca4af" stroke-width=".55" opacity=".65"/>
+    <path d="M54.5 43 V38.5" stroke="#9ca4af" stroke-width=".7" opacity=".65"/>
+    <g fill="#f3a562" opacity=".7">
       <rect x="10" y="56.5" width="2.4" height=".8" rx=".4"/>
       <rect x="15" y="58" width="1.2" height=".8" rx=".4"/>
       <rect x="48" y="55.5" width="1.8" height=".8" rx=".4"/>
       <rect x="52" y="57" width="3" height=".8" rx=".4"/>
     </g>
     <circle cx="32" cy="11" r="5" fill="url(#mark-beacon)"/>
-    <circle cx="32" cy="11" r="1.25" fill="#d87676"/>
-    <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#8d949f" stroke-opacity=".12"/>
+    <circle cx="32" cy="11" r="1.25" fill="#ea7f7f"/>
+    <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#9ca4af" stroke-opacity=".12"/>
   </g></svg>

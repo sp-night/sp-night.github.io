@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Neovim themed with SP Night Noite Paulista">
+  <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
+  <rect width="840" height="462" rx="12" fill="#151723"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#373943"/>
+  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v24H0z" fill="#1d1f2d"/>
+  <line x1="0" y1="36.5" x2="840" y2="36.5" stroke="#373943"/>
+  <path d="M0 12a12 12 0 0 1 12-12h115v36H0z" fill="#151723"/>
+  <rect x="0" y="34" width="127" height="2" fill="#f2984a"/>
+  <text x="14" y="23" class="mono" fill="#d3d7eb">palette.lua</text>
+  <rect x="1" y="151" width="838" height="26" fill="#1d1f2d"/>
+  <text x="44" y="66" text-anchor="end" class="mono" fill="#878a97">1</text>
+  <text x="44" y="92" text-anchor="end" class="mono" fill="#878a97">2</text>
+  <text x="44" y="118" text-anchor="end" class="mono" fill="#878a97">3</text>
+  <text x="44" y="144" text-anchor="end" class="mono" fill="#878a97">4</text>
+  <text x="44" y="170" text-anchor="end" class="mono" fill="#d3d7eb">5</text>
+  <text x="44" y="196" text-anchor="end" class="mono" fill="#878a97">6</text>
+  <text x="44" y="222" text-anchor="end" class="mono" fill="#878a97">7</text>
+  <text x="44" y="248" text-anchor="end" class="mono" fill="#878a97">8</text>
+  <text x="44" y="274" text-anchor="end" class="mono" fill="#878a97">9</text>
+  <line x1="56.5" y1="37" x2="56.5" y2="342" stroke="#373943"/>
+  <text x="66" y="66" xml:space="preserve" class="mono"><tspan fill="#9fa2b3">-- The lamp turns the whole city this colour.</tspan></text>
+  <text x="66" y="92" xml:space="preserve" class="mono"><tspan fill="#7a9eea">local </tspan><tspan fill="#d3d7eb">M </tspan><tspan fill="#5dbec4">= </tspan><tspan fill="#9fa2b3">{}</tspan></text>
+  <text x="66" y="144" xml:space="preserve" class="mono"><tspan fill="#7a9eea">function </tspan><tspan fill="#d3d7eb">M.</tspan><tspan fill="#5dbec4">light</tspan><tspan fill="#9fa2b3">(</tspan><tspan fill="#38b59e">name</tspan><tspan fill="#9fa2b3">, </tspan><tspan fill="#38b59e">hours</tspan><tspan fill="#9fa2b3">)</tspan></text>
+  <text x="66" y="170" xml:space="preserve" class="mono"><tspan fill="#7a9eea">  if </tspan><tspan fill="#38b59e">hours </tspan><tspan fill="#5dbec4">&gt; </tspan><tspan fill="#f2984a">18 </tspan><tspan fill="#7a9eea">then</tspan></text>
+  <text x="66" y="196" xml:space="preserve" class="mono"><tspan fill="#f5c66b">    print</tspan><tspan fill="#9fa2b3">(</tspan><tspan fill="#89d093">"sódio on</tspan><tspan fill="#38b59e">\n</tspan><tspan fill="#89d093">"</tspan><tspan fill="#9fa2b3">)</tspan></text>
+  <text x="66" y="222" xml:space="preserve" class="mono"><tspan fill="#7a9eea">    return </tspan><tspan fill="#f2984a">true</tspan></text>
+  <text x="66" y="248" xml:space="preserve" class="mono"><tspan fill="#7a9eea">  end</tspan></text>
+  <text x="66" y="274" xml:space="preserve" class="mono"><tspan fill="#7a9eea">end</tspan></text>
+  <rect x="0" y="342" width="840" height="26" fill="#1d1f2d"/>
+  <line x1="0" y1="342.5" x2="840" y2="342.5" stroke="#373943"/>
+  <text x="14" y="360" xml:space="preserve" class="mono"><tspan fill="#f2984a" font-weight="bold"> NORMAL </tspan><tspan fill="#d3d7eb"> main </tspan><tspan fill="#9fa2b3"> palette.lua</tspan></text>
+  <text x="826" y="360" text-anchor="end" xml:space="preserve" class="mono"><tspan fill="#9fa2b3">lua  5:12 </tspan></text>
+  <text x="26" y="384" class="mono" fill="#878a97" font-size="12">syntax roles</text>
+  <rect x="26.0" y="396" width="82.2" height="26" rx="4" fill="#7a9eea"/>
+  <rect x="114.2" y="396" width="82.2" height="26" rx="4" fill="#5dbec4"/>
+  <rect x="202.4" y="396" width="82.2" height="26" rx="4" fill="#baa0ea"/>
+  <rect x="290.7" y="396" width="82.2" height="26" rx="4" fill="#38b59e"/>
+  <rect x="378.9" y="396" width="82.2" height="26" rx="4" fill="#f2984a"/>
+  <rect x="467.1" y="396" width="82.2" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="555.3" y="396" width="82.2" height="26" rx="4" fill="#89d093"/>
+  <rect x="643.6" y="396" width="82.2" height="26" rx="4" fill="#ea7a76"/>
+  <rect x="731.8" y="396" width="82.2" height="26" rx="4" fill="#9fa2b3"/>
+</svg>

@@ -3,7 +3,7 @@
     <linearGradient id="mark-sky" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
       <stop stop-color="#0f101a"/>
       <stop offset=".48" stop-color="#151723"/>
-      <stop offset="1" stop-color="#b094e2"/>
+      <stop offset="1" stop-color="#baa0ea"/>
     </linearGradient>
     <radialGradient id="mark-horizon" cx=".62" cy="1" r=".85">
       <stop stop-color="#f2984a" stop-opacity=".86"/>
@@ -11,8 +11,8 @@
       <stop offset="1" stop-color="#f2984a" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="mark-beacon">
-      <stop stop-color="#ea5d5d" stop-opacity=".3"/>
-      <stop offset="1" stop-color="#ea5d5d" stop-opacity="0"/>
+      <stop stop-color="#ea7a76" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#ea7a76" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <g clip-path="url(#mark-clip)">
@@ -21,11 +21,11 @@
     <rect width="64" height="64" fill="url(#mark-horizon)"/>
     <path d="M0 49 C9 48 14 42 21 43 C30 44 35 51 43 47 C51 43 56 40 64 43 V64 H0Z" fill="#1d1f2d" opacity=".46"/>
     <path d="M0 58 C9 55 16 51 22 43 C26 37 28 34 32 34 C37 34 39 43 44 46 C48 49 51 42 55 43 C59 43 62 47 64 49 V64 H0Z" fill="#0f101a"/>
-    <path d="M29.8 35 L31.4 15 H32.6 L34.2 35" fill="none" stroke="#868999" stroke-width="0.9" stroke-linejoin="round"/>
-    <path d="M32 15 V11.5" stroke="#868999" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M31.1 20 H32.9 M30.7 25 H33.3 M30.3 30 H33.7" fill="none" stroke="#ea5d5d" stroke-width="1.2"/>
-    <path d="M31.1 20 L33.3 25 L30.3 30 L34 34" fill="none" stroke="#868999" stroke-width=".55" opacity=".65"/>
-    <path d="M54.5 43 V38.5" stroke="#868999" stroke-width=".7" opacity=".65"/>
+    <path d="M29.8 35 L31.4 15 H32.6 L34.2 35" fill="none" stroke="#9fa2b3" stroke-width="0.9" stroke-linejoin="round"/>
+    <path d="M32 15 V11.5" stroke="#9fa2b3" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M31.1 20 H32.9 M30.7 25 H33.3 M30.3 30 H33.7" fill="none" stroke="#ea7a76" stroke-width="1.2"/>
+    <path d="M31.1 20 L33.3 25 L30.3 30 L34 34" fill="none" stroke="#9fa2b3" stroke-width=".55" opacity=".65"/>
+    <path d="M54.5 43 V38.5" stroke="#9fa2b3" stroke-width=".7" opacity=".65"/>
     <g fill="#f2984a" opacity=".7">
       <rect x="10" y="56.5" width="2.4" height=".8" rx=".4"/>
       <rect x="15" y="58" width="1.2" height=".8" rx=".4"/>
@@ -33,6 +33,6 @@
       <rect x="52" y="57" width="3" height=".8" rx=".4"/>
     </g>
     <circle cx="32" cy="11" r="5" fill="url(#mark-beacon)"/>
-    <circle cx="32" cy="11" r="1.25" fill="#ea5d5d"/>
-    <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#868999" stroke-opacity=".12"/>
+    <circle cx="32" cy="11" r="1.25" fill="#ea7a76"/>
+    <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#9fa2b3" stroke-opacity=".12"/>
   </g></svg>
