@@ -1,6 +1,6 @@
 # SP Night — o site
 
-O site do tema: apresenta a paleta, publica o contrato (`/palette.json`, `/roles.json`) e
+O site do tema: apresenta a paleta, publica o contrato (`/palette.json`, `/roles.json`, `/contrast.json`) e
 diz como instalar cada port. Astro estático, conteúdo em inglês, nomes de cores e flavors em
 português. As cores são definitivas — o site mostra a paleta, não a edita.
 

@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONTRAST_POLICY, flavors, floorFor } from '../src/data/palette';
 import { groupLede, heroLines } from '../src/data/content';
+import contrastJson from '../src/data/contrast.json';
+import { GET as contrastRoute } from '../src/pages/contrast.json';
 import { portsByGroup } from '../src/data/ports';
 
 describe('hero headline', () => {
@@ -28,6 +30,16 @@ describe('hero headline', () => {
   });
 });
 
+describe('published contract', () => {
+  // The engine's drift check fetches /contrast.json every day and compares it as
+  // data. The page was missing for months and nothing here noticed.
+  it('serves the contrast policy at /contrast.json', async () => {
+    const res = await (contrastRoute as () => Response)();
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toEqual(contrastJson);
+  });
+});
+
 describe('port group pages', () => {
   // One page per group of the catalogue. A group the engine adds with no lede
   // here would render a page that opens on nothing.
@@ -37,9 +49,13 @@ describe('port group pages', () => {
     }
   });
 
-  it('names no group the catalogue does not fill', () => {
-    const groups = portsByGroup.map((g) => g.group);
-    expect(Object.keys(groupLede).filter((g) => !groups.includes(g))).toEqual([]);
+  // A lede may arrive before its group does. The catalogue reaches this site
+  // through a generated pull request that has to pass the test above, so a new
+  // group could never land if its lede were refused until then.
+  it('has no empty lede', () => {
+    for (const [group, lede] of Object.entries(groupLede)) {
+      expect(lede.trim(), `empty lede for "${group}"`).not.toBe('');
+    }
   });
 });
 
