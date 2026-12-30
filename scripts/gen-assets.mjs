@@ -39,9 +39,9 @@ const palette = JSON.parse(readFileSync(join(root, 'src/data/palette.json'), 'ut
    source of truth wearing a script's clothes. */
 const band = (id) => palette.groups[id].keys;
 const SURFACES = band('surfaces');
-const TEXT = band('text');
 const ACCENTS = band('accents');
-const VIVO = band('vivo');
+/** Every band, in the contract's order, so a new one cannot be left out here. */
+const BANDS = Object.keys(palette.groups).map(band);
 
 /** Fixed-seed PRNG — the OG skyline must be identical on every run. */
 function mulberry32(seed) {
@@ -191,7 +191,7 @@ function groupOgSvg(flavorId, flavor, label, names) {
 const esc = (s) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-/** All 22 colours in palette order as one group-spaced strip — the README's
+/** Every colour in palette order as one group-spaced strip — the README's
     palette preview. Swatches sit on the flavour's own background. */
 function stripSvg(flavor) {
   const c = flavor.colors;
@@ -201,7 +201,7 @@ function stripSvg(flavor) {
   const PAD = 10;
   let x = PAD;
   let cells = '';
-  for (const group of [SURFACES, TEXT, ACCENTS, VIVO]) {
+  for (const group of BANDS) {
     for (const key of group) {
       cells += `<rect x="${x}" y="${PAD}" width="${SW}" height="${SW}" rx="7" fill="${c[key]}"/>`;
       x += SW + GAP;
@@ -289,7 +289,7 @@ function replaceReadmeBlock(marker, body) {
 }
 
 const FLAVOR_IDS = Object.keys(palette.flavors);
-const KEYS = [...SURFACES, ...TEXT, ...ACCENTS, ...VIVO];
+const KEYS = BANDS.flat();
 
 function hexTable() {
   const header = `| colour | ${FLAVOR_IDS.map((id) => `\`${id}\``).join(' | ')} |`;

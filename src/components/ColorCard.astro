@@ -26,7 +26,7 @@ const inkFor = (flavor: string, hex: string) => {
 /* Surfaces measured against surfaces say nothing, so the contrast bars are
    for the colours that are read: text, accents and their bright pairs. */
 const SURFACES = ['vao', 'laje', 'concreto'] as const;
-const showBars = sample.group !== 'surfaces';
+const showBars = sample.group !== 'surfaces' && sample.group !== 'diff';
 /* A ratio of 16:1 fills the bar — fg_vivo on vao sits just above it. */
 const SCALE = 16;
 const pct = (n: number) => `${Math.min(100, (n / SCALE) * 100).toFixed(1)}%`;

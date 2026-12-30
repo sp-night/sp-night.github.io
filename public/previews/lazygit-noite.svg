@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Lazygit themed with SP Night Noite Paulista">
+  <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
+  <rect width="840" height="462" rx="12" fill="#151723"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#373943"/>
+  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v24H0z" fill="#1d1f2d"/>
+  <line x1="0" y1="36.5" x2="840" y2="36.5" stroke="#373943"/>
+  <text x="14" y="23" class="mono" fill="#f2984a" font-weight="bold">lazygit</text>
+  <text x="26" y="66" xml:space="preserve" class="mono"><tspan fill="#f2984a" font-weight="bold"> ╭─[2]─Files ──────────────────────────────────────╮</tspan></text>
+  <text x="26" y="92" xml:space="preserve" class="mono"><tspan fill="#f2984a"> │ </tspan><tspan fill="#89d093">A </tspan><tspan fill="#89d093"> registry/lazygit.yml</tspan></text>
+  <text x="26" y="118" xml:space="preserve" class="mono"><tspan fill="#f2984a"> │ </tspan><tspan fill="#f5c66b"> M</tspan><tspan fill="#d3d7eb"> palette/sp_night.json</tspan></text>
+  <text x="26" y="144" xml:space="preserve" class="mono"><tspan fill="#f2984a" font-weight="bold"> ╰──────────────────────────────────────────2 of 2─╯</tspan></text>
+  <text x="26" y="170" xml:space="preserve" class="mono"><tspan fill="#878a97"> ╭─[4]─Commits ────────────────────────────────────╮</tspan></text>
+  <text x="26" y="196" xml:space="preserve" class="mono"><tspan fill="#878a97"> │ </tspan><tspan fill="#f5c66b">3f5d972 </tspan><tspan fill="#9fa2b3">SP </tspan><tspan fill="#d3d7eb">ci(drift): keep the schedule alive</tspan></text>
+  <text x="26" y="222" xml:space="preserve" class="mono"><tspan fill="#878a97"> │ </tspan><tspan fill="#89d093">0b50623 </tspan><tspan fill="#9fa2b3">SP </tspan><tspan fill="#d3d7eb">docs(readme): list every command</tspan></text>
+  <text x="26" y="248" xml:space="preserve" class="mono"><tspan fill="#878a97"> ╰─────────────────────────────────────────────────╯</tspan></text>
+  <rect x="0" y="342" width="840" height="26" fill="#1d1f2d"/>
+  <line x1="0" y1="342.5" x2="840" y2="342.5" stroke="#373943"/>
+  <text x="14" y="360" xml:space="preserve" class="mono"><tspan fill="#7a9eea"> Commit: </tspan><tspan fill="#7a9eea">c</tspan><tspan fill="#7a9eea"> | Stage: </tspan><tspan fill="#7a9eea">&lt;space&gt;</tspan></text>
+  <text x="826" y="360" text-anchor="end" xml:space="preserve" class="mono"><tspan fill="#89d093">0.67.0 </tspan></text>
+  <text x="26" y="384" class="mono" fill="#878a97" font-size="12">the roles behind the keys</text>
+  <rect x="26.0" y="396" width="73.4" height="26" rx="4" fill="#f2984a"/>
+  <rect x="105.4" y="396" width="73.4" height="26" rx="4" fill="#878a97"/>
+  <rect x="184.8" y="396" width="73.4" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="264.2" y="396" width="73.4" height="26" rx="4" fill="#272937"/>
+  <rect x="343.6" y="396" width="73.4" height="26" rx="4" fill="#1d1f2d"/>
+  <rect x="423.0" y="396" width="73.4" height="26" rx="4" fill="#7a9eea"/>
+  <rect x="502.4" y="396" width="73.4" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="581.8" y="396" width="73.4" height="26" rx="4" fill="#89d093"/>
+  <rect x="661.2" y="396" width="73.4" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="740.6" y="396" width="73.4" height="26" rx="4" fill="#ea7a76"/>
+</svg>

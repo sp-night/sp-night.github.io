@@ -1,44 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Helix themed with SP Night Garoa">
   <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
-  <rect width="840" height="462" rx="12" fill="#1c1e20"/>
-  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#414346"/>
-  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v24H0z" fill="#26282a"/>
-  <line x1="0" y1="36.5" x2="840" y2="36.5" stroke="#414346"/>
-  <path d="M0 12a12 12 0 0 1 12-12h115v36H0z" fill="#1c1e20"/>
-  <rect x="0" y="34" width="127" height="2" fill="#e3a068"/>
-  <text x="14" y="23" class="mono" fill="#c7cdd6">sp_night.rs</text>
-  <rect x="1" y="177" width="838" height="26" fill="#26282a"/>
-  <text x="44" y="66" text-anchor="end" class="mono" fill="#767d88">1</text>
-  <text x="44" y="92" text-anchor="end" class="mono" fill="#767d88">2</text>
-  <text x="44" y="118" text-anchor="end" class="mono" fill="#767d88">3</text>
-  <text x="44" y="144" text-anchor="end" class="mono" fill="#767d88">4</text>
-  <text x="44" y="170" text-anchor="end" class="mono" fill="#767d88">5</text>
-  <text x="44" y="196" text-anchor="end" class="mono" fill="#c7cdd6">6</text>
-  <line x1="56.5" y1="37" x2="56.5" y2="342" stroke="#414346"/>
-  <text x="66" y="66" xml:space="preserve" class="mono"><tspan fill="#7993cb">use </tspan><tspan fill="#af97d3">std</tspan><tspan fill="#8d949f">::</tspan><tspan fill="#af97d3">collections</tspan><tspan fill="#8d949f">::</tspan><tspan fill="#af97d3">HashMap</tspan><tspan fill="#8d949f">;</tspan></text>
-  <text x="66" y="118" xml:space="preserve" class="mono"><tspan fill="#8d949f">/// the sodium lamp that turns the whole city this colour</tspan></text>
-  <text x="66" y="144" xml:space="preserve" class="mono"><tspan fill="#7993cb">pub fn </tspan><tspan fill="#77babf">flavours</tspan><tspan fill="#8d949f">() </tspan><tspan fill="#77babf">-&gt; </tspan><tspan fill="#af97d3">Vec</tspan><tspan fill="#8d949f">&lt;&amp;</tspan><tspan fill="#7993cb">'static </tspan><tspan fill="#af97d3">str</tspan><tspan fill="#8d949f">&gt; {</tspan></text>
-  <text x="66" y="170" xml:space="preserve" class="mono"><tspan fill="#c7cdd6">    </tspan><tspan fill="#56b19f">vec!</tspan><tspan fill="#8d949f">[</tspan><tspan fill="#9acaa2">"noite"</tspan><tspan fill="#8d949f">, </tspan><tspan fill="#9acaa2">"garoa"</tspan><tspan fill="#8d949f">, </tspan><tspan fill="#9acaa2">"jaragua"</tspan><tspan fill="#8d949f">]</tspan></text>
-  <text x="66" y="196" xml:space="preserve" class="mono"><tspan fill="#8d949f">}</tspan><tspan fill="#c7cdd6">      </tspan><tspan fill="#d87676">● </tspan><tspan fill="#8d949f">expected `;`, found `}`</tspan></text>
-  <rect x="0" y="342" width="840" height="26" fill="#26282a"/>
-  <line x1="0" y1="342.5" x2="840" y2="342.5" stroke="#414346"/>
-  <text x="14" y="360" xml:space="preserve" class="mono"><tspan fill="#e3a068" font-weight="bold"> NOR </tspan><tspan fill="#c7cdd6">  sp_night.rs</tspan></text>
-  <text x="826" y="360" text-anchor="end" xml:space="preserve" class="mono"><tspan fill="#8d949f">6:2  </tspan><tspan fill="#767d88">rust</tspan></text>
-  <text x="26" y="384" class="mono" fill="#767d88" font-size="12">the roles behind the scopes</text>
-  <rect x="26.0" y="396" width="43.6" height="26" rx="4" fill="#313436"/>
-  <rect x="75.6" y="396" width="43.6" height="26" rx="4" fill="#8d949f"/>
-  <rect x="125.3" y="396" width="43.6" height="26" rx="4" fill="#c7cdd6"/>
-  <rect x="174.9" y="396" width="43.6" height="26" rx="4" fill="#7993cb"/>
-  <rect x="224.5" y="396" width="43.6" height="26" rx="4" fill="#77babf"/>
-  <rect x="274.1" y="396" width="43.6" height="26" rx="4" fill="#af97d3"/>
-  <rect x="323.8" y="396" width="43.6" height="26" rx="4" fill="#9acaa2"/>
-  <rect x="373.4" y="396" width="43.6" height="26" rx="4" fill="#e3a068"/>
-  <rect x="423.0" y="396" width="43.6" height="26" rx="4" fill="#e3a068"/>
-  <rect x="472.6" y="396" width="43.6" height="26" rx="4" fill="#56b19f"/>
-  <rect x="522.3" y="396" width="43.6" height="26" rx="4" fill="#af97d3"/>
-  <rect x="571.9" y="396" width="43.6" height="26" rx="4" fill="#8d949f"/>
-  <rect x="621.5" y="396" width="43.6" height="26" rx="4" fill="#e3a068"/>
-  <rect x="671.1" y="396" width="43.6" height="26" rx="4" fill="#d87676"/>
-  <rect x="720.8" y="396" width="43.6" height="26" rx="4" fill="#e7cb8a"/>
-  <rect x="770.4" y="396" width="43.6" height="26" rx="4" fill="#9acaa2"/>
+  <rect width="840" height="462" rx="12" fill="#141618"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#47494c"/>
+  <path d="M0 12a12 12 0 0 1 12-12h816a12 12 0 0 1 12 12v24H0z" fill="#1f2123"/>
+  <line x1="0" y1="36.5" x2="840" y2="36.5" stroke="#47494c"/>
+  <path d="M0 12a12 12 0 0 1 12-12h115v36H0z" fill="#141618"/>
+  <rect x="0" y="34" width="127" height="2" fill="#f3a562"/>
+  <text x="14" y="23" class="mono" fill="#d0d6df">sp_night.rs</text>
+  <rect x="1" y="177" width="838" height="26" fill="#1f2123"/>
+  <text x="44" y="66" text-anchor="end" class="mono" fill="#838a95">1</text>
+  <text x="44" y="92" text-anchor="end" class="mono" fill="#838a95">2</text>
+  <text x="44" y="118" text-anchor="end" class="mono" fill="#838a95">3</text>
+  <text x="44" y="144" text-anchor="end" class="mono" fill="#838a95">4</text>
+  <text x="44" y="170" text-anchor="end" class="mono" fill="#838a95">5</text>
+  <text x="44" y="196" text-anchor="end" class="mono" fill="#d0d6df">6</text>
+  <line x1="56.5" y1="37" x2="56.5" y2="342" stroke="#47494c"/>
+  <text x="66" y="66" xml:space="preserve" class="mono"><tspan fill="#829fdf">use </tspan><tspan fill="#bca1e5">std</tspan><tspan fill="#9ca4af">::</tspan><tspan fill="#bca1e5">collections</tspan><tspan fill="#9ca4af">::</tspan><tspan fill="#bca1e5">HashMap</tspan><tspan fill="#9ca4af">;</tspan></text>
+  <text x="66" y="118" xml:space="preserve" class="mono"><tspan fill="#9ca4af">/// the sodium lamp that turns the whole city this colour</tspan></text>
+  <text x="66" y="144" xml:space="preserve" class="mono"><tspan fill="#829fdf">pub fn </tspan><tspan fill="#73c2c8">flavours</tspan><tspan fill="#9ca4af">() </tspan><tspan fill="#73c2c8">-&gt; </tspan><tspan fill="#bca1e5">Vec</tspan><tspan fill="#9ca4af">&lt;&amp;</tspan><tspan fill="#829fdf">'static </tspan><tspan fill="#bca1e5">str</tspan><tspan fill="#9ca4af">&gt; {</tspan></text>
+  <text x="66" y="170" xml:space="preserve" class="mono"><tspan fill="#d0d6df">    </tspan><tspan fill="#52b7a4">vec!</tspan><tspan fill="#9ca4af">[</tspan><tspan fill="#98d4a3">"noite"</tspan><tspan fill="#9ca4af">, </tspan><tspan fill="#98d4a3">"garoa"</tspan><tspan fill="#9ca4af">, </tspan><tspan fill="#98d4a3">"jaragua"</tspan><tspan fill="#9ca4af">]</tspan></text>
+  <text x="66" y="196" xml:space="preserve" class="mono"><tspan fill="#9ca4af">}</tspan><tspan fill="#d0d6df">      </tspan><tspan fill="#ea7f7f">● </tspan><tspan fill="#9ca4af">expected `;`, found `}`</tspan></text>
+  <rect x="0" y="342" width="840" height="26" fill="#1f2123"/>
+  <line x1="0" y1="342.5" x2="840" y2="342.5" stroke="#47494c"/>
+  <text x="14" y="360" xml:space="preserve" class="mono"><tspan fill="#f3a562" font-weight="bold"> NOR </tspan><tspan fill="#d0d6df">  sp_night.rs</tspan></text>
+  <text x="826" y="360" text-anchor="end" xml:space="preserve" class="mono"><tspan fill="#9ca4af">6:2  </tspan><tspan fill="#838a95">rust</tspan></text>
+  <text x="26" y="384" class="mono" fill="#838a95" font-size="12">the roles behind the scopes</text>
+  <rect x="26.0" y="396" width="43.6" height="26" rx="4" fill="#2d2f31"/>
+  <rect x="75.6" y="396" width="43.6" height="26" rx="4" fill="#9ca4af"/>
+  <rect x="125.3" y="396" width="43.6" height="26" rx="4" fill="#d0d6df"/>
+  <rect x="174.9" y="396" width="43.6" height="26" rx="4" fill="#829fdf"/>
+  <rect x="224.5" y="396" width="43.6" height="26" rx="4" fill="#73c2c8"/>
+  <rect x="274.1" y="396" width="43.6" height="26" rx="4" fill="#bca1e5"/>
+  <rect x="323.8" y="396" width="43.6" height="26" rx="4" fill="#98d4a3"/>
+  <rect x="373.4" y="396" width="43.6" height="26" rx="4" fill="#f3a562"/>
+  <rect x="423.0" y="396" width="43.6" height="26" rx="4" fill="#f3a562"/>
+  <rect x="472.6" y="396" width="43.6" height="26" rx="4" fill="#52b7a4"/>
+  <rect x="522.3" y="396" width="43.6" height="26" rx="4" fill="#bca1e5"/>
+  <rect x="571.9" y="396" width="43.6" height="26" rx="4" fill="#9ca4af"/>
+  <rect x="621.5" y="396" width="43.6" height="26" rx="4" fill="#f3a562"/>
+  <rect x="671.1" y="396" width="43.6" height="26" rx="4" fill="#ea7f7f"/>
+  <rect x="720.8" y="396" width="43.6" height="26" rx="4" fill="#ebce8a"/>
+  <rect x="770.4" y="396" width="43.6" height="26" rx="4" fill="#98d4a3"/>
 </svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="462" viewBox="0 0 840 462" role="img" aria-label="Atuin themed with SP Night Noite Paulista">
+  <style>.mono { font: 15px ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, monospace; }</style>
+  <rect width="840" height="462" rx="12" fill="#151723"/>
+  <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#373943"/>
+  <text x="26" y="44" xml:space="preserve" class="mono"><tspan fill="#89d093">    2s </tspan><tspan fill="#9fa2b3">  3d ago </tspan><tspan fill="#5dbec4">go </tspan><tspan fill="#d3d7eb">build ./cmd/spn</tspan></text>
+  <text x="26" y="70" xml:space="preserve" class="mono"><tspan fill="#f2984a">  14ms </tspan><tspan fill="#9fa2b3">  2h ago </tspan><tspan fill="#5dbec4">git </tspan><tspan fill="#d3d7eb">push </tspan><tspan fill="#f5c66b">--force-with-lease</tspan></text>
+  <text x="26" y="96" xml:space="preserve" class="mono"><tspan fill="#89d093">  38ms </tspan><tspan fill="#9fa2b3"> 12m ago </tspan><tspan fill="#5dbec4">git </tspan><tspan fill="#d3d7eb">commit </tspan><tspan fill="#f5c66b">-m </tspan><tspan fill="#89d093">"feat: drizzle"</tspan></text>
+  <text x="26" y="122" xml:space="preserve" class="mono"><tspan fill="#89d093">   1s </tspan><tspan fill="#9fa2b3">  4m ago </tspan><tspan fill="#f5c66b" font-weight="bold">git</tspan><tspan fill="#f2984a" font-weight="bold"> log | head -3</tspan></text>
+  <text x="26" y="174" xml:space="preserve" class="mono"><tspan fill="#f2984a" font-weight="bold"> Search </tspan><tspan fill="#d3d7eb"> Inspect </tspan></text>
+  <text x="26" y="200" xml:space="preserve" class="mono"><tspan fill="#d3d7eb">[ GLOBAL ] </tspan><tspan fill="#d3d7eb">git</tspan><tspan fill="#f2984a">▏</tspan></text>
+  <text x="26" y="384" class="mono" fill="#878a97" font-size="12">the roles behind the meanings</text>
+  <rect x="26.0" y="396" width="82.2" height="26" rx="4" fill="#d3d7eb"/>
+  <rect x="114.2" y="396" width="82.2" height="26" rx="4" fill="#f2984a"/>
+  <rect x="202.4" y="396" width="82.2" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="290.7" y="396" width="82.2" height="26" rx="4" fill="#9fa2b3"/>
+  <rect x="378.9" y="396" width="82.2" height="26" rx="4" fill="#878a97"/>
+  <rect x="467.1" y="396" width="82.2" height="26" rx="4" fill="#89d093"/>
+  <rect x="555.3" y="396" width="82.2" height="26" rx="4" fill="#5dbec4"/>
+  <rect x="643.6" y="396" width="82.2" height="26" rx="4" fill="#f5c66b"/>
+  <rect x="731.8" y="396" width="82.2" height="26" rx="4" fill="#89d093"/>
+</svg>

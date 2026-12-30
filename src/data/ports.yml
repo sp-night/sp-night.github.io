@@ -42,6 +42,7 @@ groups:
   multiplexer: Multiplexers
   editor: Editors
   shell: Shell & CLI
+  desktop: Desktops
 
 ports:
   - slug: ghostty
@@ -450,6 +451,691 @@ ports:
           - {t: "contrast   ", r: ui.fg}
           - {t: "70 pairs per flavour, AA on every surface", r: ui.fg_dim}
 
+  - slug: bat
+    name: Bat
+    group: shell
+    blurb: Syntax highlighting for bat, and for delta, which reads the same theme — with a diff that uses three colours and no more.
+    homepage: https://github.com/sharkdp/bat
+    repo: https://github.com/sp-night/bat
+    install: ~/.config/bat/themes/sp_night_{flavor}.tmTheme
+    activate: export BAT_THEME="sp_night_{flavor}"
+    note: >-
+      bat compiles its themes into a cache, so run `bat cache --build` after
+      installing or updating one.
+    template: bat.tmTheme.tmpl
+    mapping_closer: what a keyword looks like
+    key_label: "`.tmTheme` scope"
+
+    install_guide: |-
+      bat reads themes from the `themes` folder of its config directory, and only
+      after they have been compiled into its cache.
+
+      Grab the flavour you want (or all three), then build the cache:
+
+      ```sh
+      mkdir -p "$(bat --config-dir)/themes"
+      curl -Lo "$(bat --config-dir)/themes/sp_night_noite.tmTheme" \
+        https://raw.githubusercontent.com/sp-night/bat/main/themes/sp_night_noite.tmTheme
+      bat cache --build
+      ```
+
+      Then name it in your shell rc:
+
+      ```sh
+      export BAT_THEME="sp_night_noite"
+      ```
+
+      delta shares bat's cache, so the same theme works there, in `~/.gitconfig`:
+
+      ```ini
+      [delta]
+          syntax-theme = sp_night_noite
+      ```
+
+      > [!NOTE]
+      > On Debian and Ubuntu the command may be called `batcat`.
+
+    mapping:
+      - key: "`keyword` / `storage`"
+        role: "`syntax.keyword`"
+        meaning: the expressway, in *marginal*
+      - key: "`entity.name.function` / `keyword.operator`"
+        role: "`syntax.function` / `syntax.operator`"
+        meaning: what the code does is *sereno*, the cold signage of dawn
+      - key: "`entity.name.type` / `entity.name.namespace`"
+        role: "`syntax.type` / `syntax.namespace`"
+        meaning: what the code is, in *temporal*
+      - key: "`constant.numeric` / `constant.language`"
+        role: "`syntax.number` / `syntax.constant`"
+        meaning: literal values burn in *sódio*
+      - key: "`string` / `constant.character.escape`"
+        role: "`syntax.string` / `syntax.escape`"
+        meaning: strings are *ibira*, and the escapes inside them stand out
+      - key: "`comment` / `punctuation`"
+        role: "`syntax.comment` / `syntax.punctuation`"
+        meaning: legible, and one step behind the code
+      - key: "`markup.inserted` / `markup.changed` / `markup.deleted`"
+        role: "`git.added` / `git.modified` / `git.removed`"
+        meaning: the only three colours a diff gets
+      - key: "`gutterForeground` / `lineHighlight`"
+        role: "`ui.fg_muted` / `ui.selection`"
+        meaning: line numbers recede, and `--highlight-line` is *vidro*
+
+    preview:
+      title: bat — sp_night_{flavor}
+      frame: pane
+      swatches:
+        label: syntax roles
+        roles:
+          - syntax.keyword
+          - syntax.function
+          - syntax.type
+          - syntax.parameter
+          - syntax.constant
+          - syntax.builtin
+          - syntax.string
+          - syntax.tag
+          - syntax.comment
+      body:
+        - - {t: "~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "bat palette.go", r: ui.fg}
+        - []
+        - - {t: "  1  ", r: ui.fg_muted}
+          - {t: "// Ratio is the contrast of two colours.", r: syntax.comment}
+        - - {t: "  2  ", r: ui.fg_muted}
+          - {t: "func ", r: syntax.keyword}
+          - {t: "Ratio", r: syntax.function}
+          - {t: "(", r: syntax.punctuation}
+          - {t: "fg", r: syntax.parameter}
+          - {t: ", ", r: syntax.punctuation}
+          - {t: "bg ", r: syntax.parameter}
+          - {t: "Colour", r: syntax.type}
+          - {t: ") ", r: syntax.punctuation}
+          - {t: "float64 ", r: syntax.builtin}
+          - {t: "{", r: syntax.punctuation}
+        - - {t: "  3  ", r: ui.fg_muted}
+          - {t: "    if ", r: syntax.conditional}
+          - {t: "fg ", r: syntax.variable}
+          - {t: "== ", r: syntax.operator}
+          - {t: "bg ", r: syntax.variable}
+          - {t: "{", r: syntax.punctuation}
+        - - {t: "  4  ", r: ui.fg_muted}
+          - {t: "        return ", r: syntax.keyword}
+          - {t: "1.0", r: syntax.number}
+        - - {t: "  5  ", r: ui.fg_muted}
+          - {t: "    }", r: syntax.punctuation}
+        - - {t: "  6  ", r: ui.fg_muted}
+          - {t: "    log.", r: syntax.variable}
+          - {t: "Printf", r: syntax.function}
+          - {t: "(", r: syntax.punctuation}
+          - {t: "\"%s on %s", r: syntax.string}
+          - {t: "\\n", r: syntax.escape}
+          - {t: "\"", r: syntax.string}
+          - {t: ", fg, bg)", r: syntax.punctuation}
+
+  - slug: fzf
+    name: Fzf
+    group: shell
+    blurb: The finder itself — matches, the current line, the prompt and pointer, borders and the preview window.
+    homepage: https://github.com/junegunn/fzf
+    repo: https://github.com/sp-night/fzf
+    install: ~/.config/fzf/sp_night_{flavor}.conf
+    activate: export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/sp_night_{flavor}.conf"
+    note: >-
+      A `--color` in your own `FZF_DEFAULT_OPTS` is read after this file and wins,
+      key by key.
+    template: fzf.conf.tmpl
+    mapping_closer: how a match stands out from the line it is in
+    key_label: "`--color` name"
+
+    install_guide: |-
+      fzf reads default options from the file named by `FZF_DEFAULT_OPTS_FILE`, so
+      the colours stay out of your shell rc.
+
+      Grab the flavour you want (or all three):
+
+      ```sh
+      mkdir -p ~/.config/fzf
+      curl -Lo ~/.config/fzf/sp_night_noite.conf \
+        https://raw.githubusercontent.com/sp-night/fzf/main/themes/sp_night_noite.conf
+      ```
+
+      Then point fzf at it. In bash or zsh:
+
+      ```sh
+      export FZF_DEFAULT_OPTS_FILE="$HOME/.config/fzf/sp_night_noite.conf"
+      ```
+
+      In fish:
+
+      ```fish
+      set -gx FZF_DEFAULT_OPTS_FILE ~/.config/fzf/sp_night_noite.conf
+      ```
+
+      > [!NOTE]
+      > The variable names one file. If you already keep options in one, paste the
+      > `--color` lines into it instead. An older fzf that does not know a colour
+      > name refuses to start; upgrade it, or delete the line it complains about.
+
+    mapping:
+      - key: "`fg` / `bg` / `gutter`"
+        role: "`ui.fg` / `ui.bg`"
+        meaning: the list sits on *laje*, with no stripe down its side
+      - key: "`fg+` / `bg+`"
+        role: "`ui.fg_bright` / `ui.selection`"
+        meaning: the current line is *vidro*, glass reflecting the street
+      - key: "`hl` / `hl+`"
+        role: "`ui.match` / `ui.accent`"
+        meaning: matches in *táxi*, and in *sódio* on the line you are on
+      - key: "`prompt` / `pointer`"
+        role: "`ui.accent`"
+        meaning: where you are typing and where you are pointing
+      - key: "`marker` / `spinner`"
+        role: "`ui.accent_alt`"
+        meaning: picked rows, and work in progress
+      - key: "`info` / `header` / `label`"
+        role: "`ui.fg_dim`"
+        meaning: counters and titles, legible and out of the way
+      - key: "`border` / `separator` / `scrollbar`"
+        role: "`ui.border`"
+        meaning: "*fiação*, the overhead wiring"
+      - key: "`ghost` / `disabled`"
+        role: "`ui.fg_muted`"
+        meaning: text that is not an answer yet
+
+    preview:
+      title: fzf — sp_night_{flavor}
+      frame: pane
+      swatches:
+        label: the roles behind the names
+        roles:
+          - ui.bg
+          - ui.selection
+          - ui.border
+          - ui.fg_muted
+          - ui.fg_dim
+          - ui.fg
+          - ui.fg_bright
+          - ui.match
+          - ui.accent
+          - ui.accent_alt
+      body:
+        - - {t: "~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "fzf --multi", r: ui.fg}
+        - []
+        - - {t: "    internal/", r: ui.fg}
+          - {t: "pal", r: ui.match}
+          - {t: "ette/embed.go", r: ui.fg}
+        - - {t: "  ┃ ", r: ui.accent_alt}
+          - {t: "docs/", r: ui.fg}
+          - {t: "pal", r: ui.match}
+          - {t: "ette.md", r: ui.fg}
+        - - {t: "▌ ", r: ui.accent}
+          - {t: "  ", r: ui.fg}
+          - {t: "pal", r: ui.accent, b: true}
+          - {t: "ette/sp_night.json", r: ui.fg_bright, b: true}
+        - - {t: "  3/214 (1) ", r: ui.fg_dim}
+          - {t: "──────────────────────────────────────────", r: ui.border}
+        - - {t: "> ", r: ui.accent}
+          - {t: "pal", r: ui.fg}
+          - {t: "▏", r: ui.cursor}
+
+  - slug: lazygit
+    name: Lazygit
+    group: shell
+    blurb: Panel borders, the selected line, cherry-picks and the rebase base, on top of your terminal's own sixteen colours.
+    homepage: https://github.com/jesseduffield/lazygit
+    repo: https://github.com/sp-night/lazygit
+    install: ~/.config/lazygit/sp_night_{flavor}.yml
+    activate: export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/sp_night_{flavor}.yml"
+    note: >-
+      lazygit paints diffs, branches and commit hashes with the terminal's ANSI
+      colours. Pair this with the port for your terminal.
+    template: lazygit.yml.tmpl
+    mapping_closer: which panel has the focus
+    key_label: "`gui.theme` key"
+
+    install_guide: |-
+      lazygit merges every file listed in `LG_CONFIG_FILE`, so the theme stays apart
+      from your own `config.yml`.
+
+      Grab the flavour you want (or all three):
+
+      ```sh
+      mkdir -p ~/.config/lazygit
+      touch ~/.config/lazygit/config.yml
+      curl -Lo ~/.config/lazygit/sp_night_noite.yml \
+        https://raw.githubusercontent.com/sp-night/lazygit/main/themes/sp_night_noite.yml
+      ```
+
+      Then list both in your shell rc, the theme last:
+
+      ```sh
+      export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/sp_night_noite.yml"
+      ```
+
+      > [!NOTE]
+      > On macOS lazygit keeps `config.yml` in `~/Library/Application Support/lazygit`
+      > unless `XDG_CONFIG_HOME` is set. Use the path `lazygit --print-config-dir`
+      > prints.
+
+    mapping:
+      - key: "`activeBorderColor`"
+        role: "`ui.border_active`"
+        meaning: the focused panel is lit by the *sódio* lamp
+      - key: "`inactiveBorderColor`"
+        role: "`ui.fg_muted`"
+        meaning: this colour also writes the panel's title, so it has to be readable
+      - key: "`searchingActiveBorderColor`"
+        role: "`ui.match`"
+        meaning: a panel being searched turns *táxi*, like the matches
+      - key: "`selectedLineBgColor` / `inactiveViewSelectedLineBgColor`"
+        role: "`ui.selection` / `ui.panel`"
+        meaning: "*vidro* where you are, concrete where you were"
+      - key: "`optionsTextColor`"
+        role: "`ui.accent_alt`"
+        meaning: the key hints along the bottom
+      - key: "`cherryPickedCommit*`"
+        role: "`ui.on_accent` / `ui.accent_alt`"
+        meaning: commits in your hand, dark text on *marginal*
+      - key: "`markedBaseCommit*`"
+        role: "`ui.on_accent` / `diagnostic.warn`"
+        meaning: the base of the next rebase is worth a second look
+      - key: "`unstagedChangesColor`"
+        role: "`git.modified`"
+        meaning: a change not staged yet is modified, not an error
+      - key: "`authorColors`"
+        role: "`ui.fg_dim`"
+        meaning: one quiet colour for everyone, instead of a random one each
+
+    preview:
+      title: lazygit
+      frame: app
+      bar:
+        left:
+          - {t: " Commit: ", r: ui.accent_alt}
+          - {t: "c", r: ui.accent_alt}
+          - {t: " | Stage: ", r: ui.accent_alt}
+          - {t: "<space>", r: ui.accent_alt}
+        right:
+          - {t: "0.67.0 ", r: ansi.green}
+      swatches:
+        label: the roles behind the keys
+        roles:
+          - ui.border_active
+          - ui.fg_muted
+          - ui.match
+          - ui.selection
+          - ui.panel
+          - ui.accent_alt
+          - diagnostic.warn
+          - git.added
+          - git.modified
+          - git.removed
+      body:
+        - - {t: " ╭─[2]─Files ──────────────────────────────────────╮", r: ui.border_active, b: true}
+        - - {t: " │ ", r: ui.border_active}
+          - {t: "A ", r: git.added}
+          - {t: " registry/lazygit.yml", r: git.added}
+        - - {t: " │ ", r: ui.border_active}
+          - {t: " M", r: git.modified}
+          - {t: " palette/sp_night.json", r: ui.fg}
+        - - {t: " ╰──────────────────────────────────────────2 of 2─╯", r: ui.border_active, b: true}
+        - - {t: " ╭─[4]─Commits ────────────────────────────────────╮", r: ui.fg_muted}
+        - - {t: " │ ", r: ui.fg_muted}
+          - {t: "3f5d972 ", r: ansi.yellow}
+          - {t: "SP ", r: ui.fg_dim}
+          - {t: "ci(drift): keep the schedule alive", r: ui.fg}
+        - - {t: " │ ", r: ui.fg_muted}
+          - {t: "0b50623 ", r: ansi.green}
+          - {t: "SP ", r: ui.fg_dim}
+          - {t: "docs(readme): list every command", r: ui.fg}
+        - - {t: " ╰─────────────────────────────────────────────────╯", r: ui.fg_muted}
+
+  - slug: fish
+    name: Fish
+    group: shell
+    blurb: The command line as you type it — commands, strings, options and errors — plus autosuggestions and the completion pager.
+    homepage: https://github.com/fish-shell/fish-shell
+    repo: https://github.com/sp-night/fish
+    install: ~/.config/fish/themes/sp_night_{flavor}.theme
+    activate: fish_config theme choose sp_night_{flavor}
+    note: >-
+      The colours of the prompt belong to the prompt. fish's own prompts follow
+      this theme; Starship has a port of its own.
+    template: fish.theme.tmpl
+    mapping_closer: whether a command exists before you run it
+    key_label: fish variable
+
+    install_guide: |-
+      Grab the flavour you want (or all three):
+
+      ```sh
+      mkdir -p ~/.config/fish/themes
+      curl -Lo ~/.config/fish/themes/sp_night_noite.theme \
+        https://raw.githubusercontent.com/sp-night/fish/main/themes/sp_night_noite.theme
+      ```
+
+      Then choose it in `~/.config/fish/config.fish`:
+
+      ```fish
+      if status is-interactive
+          fish_config theme choose sp_night_noite
+      end
+      ```
+
+      To look before you choose:
+
+      ```fish
+      fish_config theme show sp_night_noite
+      ```
+
+      > [!NOTE]
+      > If some colours do not change, an older `fish_config theme save` left them in
+      > universal variables. `set -eU fish_color_command` erases one, and the same
+      > goes for any other name in the table below.
+
+    mapping:
+      - key: "`fish_color_command` / `_function`"
+        role: "`syntax.function`"
+        meaning: a command that exists is *sereno*
+      - key: "`fish_color_error`"
+        role: "`diagnostic.error`"
+        meaning: a command that does not is *brasa*, before you press enter
+      - key: "`fish_color_builtin` / `_option`"
+        role: "`syntax.builtin` / `syntax.attribute`"
+        meaning: what the shell brings, and the flags you pass, in *táxi*
+      - key: "`fish_color_keyword`"
+        role: "`syntax.keyword`"
+        meaning: "`if`, `for` and `end` run along the expressway, in *marginal*"
+      - key: "`fish_color_quote` / `_escape`"
+        role: "`syntax.string` / `syntax.escape`"
+        meaning: strings are *ibira*, and the escapes inside them stand out
+      - key: "`fish_color_operator` / `_redirection`"
+        role: "`syntax.operator`"
+        meaning: where the output goes
+      - key: "`fish_color_autosuggestion`"
+        role: "`ui.fg_muted`"
+        meaning: readable, and plainly not typed yet
+      - key: "`fish_pager_color_prefix`"
+        role: "`ui.match`"
+        meaning: the letters you already typed, in the completion list
+      - key: "`fish_pager_color_selected_*`"
+        role: "`ui.fg_bright` / `ui.selection`"
+        meaning: the current completion sits on *vidro*
+
+    preview:
+      title: fish — sp_night_{flavor}
+      frame: pane
+      swatches:
+        label: the roles behind the variables
+        roles:
+          - syntax.function
+          - syntax.builtin
+          - syntax.keyword
+          - syntax.string
+          - syntax.escape
+          - diagnostic.error
+          - ui.match
+          - ui.fg_muted
+          - ui.selection
+      body:
+        - - {t: "~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "for ", r: syntax.keyword}
+          - {t: "f ", r: ui.fg}
+          - {t: "in ", r: syntax.keyword}
+          - {t: "*.json", r: ui.fg}
+          - {t: "; ", r: syntax.punctuation}
+          - {t: "jq ", r: syntax.function}
+          - {t: "-r ", r: syntax.attribute}
+          - {t: "'.name'", r: syntax.string}
+          - {t: " $f", r: ui.fg}
+          - {t: "; ", r: syntax.punctuation}
+          - {t: "end", r: syntax.keyword}
+        - - {t: "~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "echo ", r: syntax.builtin}
+          - {t: "\"garoa", r: syntax.string}
+          - {t: "\\n", r: syntax.escape}
+          - {t: "\"", r: syntax.string}
+          - {t: " > ", r: syntax.operator}
+          - {t: "notes.txt", r: syntax.operator}
+        - - {t: "~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "gti ", r: diagnostic.error}
+          - {t: "status", r: ui.fg}
+        - []
+        - - {t: "~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "git ", r: syntax.function}
+          - {t: "sta", r: ui.fg}
+          - {t: "tus --short", r: ui.fg_muted}
+        - - {t: "sta", r: ui.match}
+          - {t: "sh   ", r: ui.fg_bright}
+          - {t: "(Put your changes away)", r: ui.fg_dim}
+        - - {t: "sta", r: ui.match}
+          - {t: "tus  ", r: ui.fg}
+          - {t: "(Show the working tree status)", r: ui.fg_dim}
+
+  - slug: starship
+    name: Starship
+    group: shell
+    blurb: A palette for the prompt you already have — named roles to write in your styles, and the sixteen colours the defaults use.
+    homepage: https://github.com/starship/starship
+    repo: https://github.com/sp-night/starship
+    install: ~/.config/starship.toml
+    activate: palette = "sp_night_{flavor}"
+    note: >-
+      It changes colours only. Modules, symbols and the format of your prompt stay
+      as they are.
+    template: starship.toml.tmpl
+    mapping_closer: that the last command failed
+    key_label: palette name
+
+    install_guide: |-
+      Starship has no way to include a file, so the palette goes inside your
+      `starship.toml`. Append the flavour you want (or all three):
+
+      ```sh
+      curl -L https://raw.githubusercontent.com/sp-night/starship/main/themes/sp_night_noite.toml \
+        >> ~/.config/starship.toml
+      ```
+
+      Then name it at the top of the file, before the first `[section]`:
+
+      ```toml
+      palette = "sp_night_noite"
+      ```
+
+      That is enough for a prompt written with colour names such as `cyan` or
+      `bold purple`: the palette redefines them. To follow the roles instead, use
+      their names in your styles:
+
+      ```toml
+      [character]
+      success_symbol = "[❯](accent_alt)"
+      error_symbol = "[❯](error)"
+
+      [directory]
+      style = "bold accent"
+
+      [git_branch]
+      style = "fg_dim"
+
+      [git_status]
+      style = "modified"
+      ```
+
+      > [!NOTE]
+      > Below a `[section]`, `palette = …` belongs to that section and Starship
+      > ignores it. It has to come first.
+
+    mapping:
+      - key: "`accent`"
+        role: "`ui.accent`"
+        meaning: where you are, in *sódio*, the signature of the theme
+      - key: "`accent_alt`"
+        role: "`ui.accent_alt`"
+        meaning: the arrow waiting for a command
+      - key: "`fg` / `fg_dim` / `fg_muted`"
+        role: "`ui.fg` / `ui.fg_dim` / `ui.fg_muted`"
+        meaning: three steps of text, for whatever is not the point
+      - key: "`error` / `warn` / `info` / `ok`"
+        role: "`diagnostic.*`"
+        meaning: how the last command went
+      - key: "`added` / `modified` / `removed` / `conflict`"
+        role: "`git.*`"
+        meaning: the only three colours a diff gets
+      - key: "`panel` / `selection` / `on_accent`"
+        role: "`ui.*`"
+        meaning: backgrounds, and the text that goes on a bright one
+      - key: "`red` … `bright-white`"
+        role: "`ansi.*`"
+        meaning: the same sixteen colours as the terminal ports
+
+    preview:
+      title: starship — sp_night_{flavor}
+      frame: pane
+      swatches:
+        label: palette names
+        roles:
+          - ui.accent
+          - ui.accent_alt
+          - ui.fg_dim
+          - ui.fg_muted
+          - diagnostic.ok
+          - diagnostic.warn
+          - diagnostic.error
+          - diagnostic.info
+      body:
+        - - {t: "~/sp-night ", r: ui.accent, b: true}
+          - {t: "main ", r: ui.fg_dim}
+          - {t: "!2 ?1 ", r: git.modified}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "go test ./...", r: ui.fg}
+        - - {t: "ok   internal/audit", r: ui.fg}
+        - - {t: "FAIL internal/render", r: ui.fg}
+        - []
+        - - {t: "~/sp-night ", r: ui.accent, b: true}
+          - {t: "main ", r: ui.fg_dim}
+          - {t: "!2 ?1 ", r: git.modified}
+          - {t: "❯ ", r: diagnostic.error}
+          - {t: "git commit -a", r: ui.fg}
+        - []
+        - - {t: "~/sp-night ", r: ui.accent, b: true}
+          - {t: "main ", r: ui.fg_dim}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "▏", r: ui.cursor}
+
+  - slug: atuin
+    name: Atuin
+    group: shell
+    blurb: The history search — the commands with their syntax, how long each took, which ones failed, and the inspector.
+    homepage: https://github.com/atuinsh/atuin
+    repo: https://github.com/sp-night/atuin
+    install: ~/.config/atuin/themes/sp_night_{flavor}.toml
+    activate: name = "sp_night_{flavor}"
+    note: >-
+      Some versions keep their configuration in `~/.atuin` instead. `atuin info`
+      prints the path yours uses.
+    template: atuin.toml.tmpl
+    mapping_closer: which command failed
+    key_label: atuin meaning
+
+    install_guide: |-
+      atuin reads themes from a `themes` folder beside its `config.toml`. Run
+      `atuin info` to see where that is; this guide uses `~/.config/atuin`.
+
+      Grab the flavour you want (or all three):
+
+      ```sh
+      mkdir -p ~/.config/atuin/themes
+      curl -Lo ~/.config/atuin/themes/sp_night_noite.toml \
+        https://raw.githubusercontent.com/sp-night/atuin/main/themes/sp_night_noite.toml
+      ```
+
+      Then name it in `config.toml`:
+
+      ```toml
+      [theme]
+      name = "sp_night_noite"
+      ```
+
+      > [!NOTE]
+      > An older atuin does not know the `Syntax…` names and refuses the whole
+      > theme. Upgrade it, or delete those lines.
+
+    mapping:
+      - key: "`Base`"
+        role: "`ui.fg`"
+        meaning: the arguments, and all plain text
+      - key: "`Important` / `Title`"
+        role: "`ui.accent`"
+        meaning: the selected tab and the titles, in *sódio*
+      - key: "`AlertInfo`"
+        role: "`diagnostic.ok`"
+        meaning: how long a command took, when it worked
+      - key: "`AlertError`"
+        role: "`ui.accent`"
+        meaning: the same when it failed, and also the whole selected line, which is why it is not red
+      - key: "`AlertWarn`"
+        role: "`ui.match`"
+        meaning: atuin also paints the letters your search matched with this one
+      - key: "`Guidance` / `Annotation` / `Muted`"
+        role: "`ui.fg_dim` / `ui.fg_muted`"
+        meaning: how long ago, the help and the counters stay behind the command
+      - key: "`SyntaxCommand` / `SyntaxFlag`"
+        role: "`syntax.function` / `syntax.attribute`"
+        meaning: the same command line the fish port draws
+      - key: "`SyntaxString` / `SyntaxOperator`"
+        role: "`syntax.string` / `syntax.operator`"
+        meaning: quotes in *ibira*, pipes and redirections in *sereno*
+
+    preview:
+      title: atuin — sp_night_{flavor}
+      frame: pane
+      swatches:
+        label: the roles behind the meanings
+        roles:
+          - ui.fg
+          - ui.accent
+          - ui.match
+          - ui.fg_dim
+          - ui.fg_muted
+          - diagnostic.ok
+          - syntax.function
+          - syntax.attribute
+          - syntax.string
+      body:
+        - - {t: "    2s ", r: diagnostic.ok}
+          - {t: "  3d ago ", r: ui.fg_dim}
+          - {t: "go ", r: syntax.function}
+          - {t: "build ./cmd/spn", r: ui.fg}
+        - - {t: "  14ms ", r: ui.accent}
+          - {t: "  2h ago ", r: ui.fg_dim}
+          - {t: "git ", r: syntax.function}
+          - {t: "push ", r: ui.fg}
+          - {t: "--force-with-lease", r: syntax.attribute}
+        - - {t: "  38ms ", r: diagnostic.ok}
+          - {t: " 12m ago ", r: ui.fg_dim}
+          - {t: "git ", r: syntax.function}
+          - {t: "commit ", r: ui.fg}
+          - {t: "-m ", r: syntax.attribute}
+          - {t: "\"feat: drizzle\"", r: syntax.string}
+        - - {t: "   1s ", r: diagnostic.ok}
+          - {t: "  4m ago ", r: ui.fg_dim}
+          - {t: "git", r: ui.match, b: true}
+          - {t: " log | head -3", r: ui.accent, b: true}
+        - []
+        - - {t: " Search ", r: ui.accent, b: true}
+          - {t: " Inspect ", r: ui.fg}
+        - - {t: "[ GLOBAL ] ", r: ui.fg}
+          - {t: "git", r: ui.fg}
+          - {t: "▏", r: ui.cursor}
+
   - slug: eza
     name: Eza
     group: shell
@@ -633,6 +1319,133 @@ ports:
           - {t: " -> ", r: ui.fg_muted}
           - {t: "sp_night_{flavor}.yml", r: syntax.function}
 
+  - slug: btop
+    name: Btop
+    group: shell
+    blurb: Boxes, meters and every graph — load climbs from green to red, traffic never looks like an error.
+    homepage: https://github.com/aristocratos/btop
+    repo: https://github.com/sp-night/btop
+    install: ~/.config/btop/themes/sp_night_{flavor}.theme
+    activate: color_theme = "sp_night_{flavor}"
+    note: >-
+      The background is painted. Set `theme_background = false` in `btop.conf` to
+      let the terminal show through.
+    template: btop.theme.tmpl
+    mapping_closer: which graphs are allowed to turn red
+
+    install_guide: |-
+      btop reads themes from `~/.config/btop/themes/`.
+
+      Grab the flavour you want (or all three):
+
+      ```sh
+      mkdir -p ~/.config/btop/themes
+      curl -Lo ~/.config/btop/themes/sp_night_noite.theme \
+        https://raw.githubusercontent.com/sp-night/btop/main/themes/sp_night_noite.theme
+      ```
+
+      Then pick it from the menu (`Esc` → Options → Color theme), or set it in
+      `~/.config/btop/btop.conf` while btop is closed, since it rewrites that file on
+      exit:
+
+      ```ini
+      color_theme = "sp_night_noite"
+      truecolor = true
+      ```
+
+    mapping:
+      - key: "`main_bg` / `main_fg`"
+        role: "`ui.bg` / `ui.fg`"
+        meaning: "*laje* under the main text"
+      - key: "`cpu_box` / `mem_box` / `net_box` / `proc_box` / `div_line`"
+        role: "`ui.border`"
+        meaning: every frame is *fiação*, so the colour left on screen is data
+      - key: "`title` / `hi_fg`"
+        role: "`ui.fg_bright` / `ui.accent`"
+        meaning: the key to press is in *sódio*, inside a bright label
+      - key: "`selected_bg` / `selected_fg`"
+        role: "`ui.selection` / `ui.fg_bright`"
+        meaning: "*vidro*, glass reflecting the street"
+      - key: "`inactive_fg` / `graph_text`"
+        role: "`ui.fg_muted` / `ui.fg_dim`"
+        meaning: idle processes and empty graphs recede, readouts stay legible
+      - key: "`cpu_*` / `temp_*` / `used_*` / `process_*`"
+        role: "`diagnostic.ok` → `warn` → `error`"
+        meaning: load is the traffic light, from *ibira* through *táxi* to *brasa*
+      - key: "`free_*`"
+        role: "`diagnostic.error` → `warn` → `ok`"
+        meaning: the same light reversed, because running out is the problem
+      - key: "`cached_*` / `available_*`"
+        role: "`ansi.cyan` / `ansi.blue`"
+        meaning: neither is good or bad at any level, so neither uses the light
+      - key: "`download_*` / `upload_*`"
+        role: "`ansi.blue` → `cyan` / `ansi.magenta`"
+        meaning: traffic is told apart by hue, and never by red
+      - key: "`proc_pause_bg` / `proc_follow_bg` / `followed_bg`"
+        role: "`diagnostic.warn` / `ui.accent_alt`"
+        meaning: a frozen list is a warning, a followed process is a focus
+
+    preview:
+      title: btop
+      frame: app
+      bar:
+        left:
+          - {t: " f", r: ui.accent}
+          - {t: "ilter  ", r: ui.fg_bright}
+          - {t: "t", r: ui.accent}
+          - {t: "erminate  ", r: ui.fg_bright}
+          - {t: "k", r: ui.accent}
+          - {t: "ill", r: ui.fg_bright}
+        right:
+          - {t: "3/214 ", r: ui.fg_dim}
+      swatches:
+        label: load / traffic
+        roles:
+          - diagnostic.ok
+          - diagnostic.warn
+          - diagnostic.error
+          - ansi.blue
+          - ansi.cyan
+          - ansi.bright_cyan
+          - ansi.magenta
+          - ansi.bright_magenta
+      body:
+        - - {t: " CPU  ", r: ui.fg_bright, b: true}
+          - {t: "■■■■■■■■■", r: diagnostic.ok}
+          - {t: "■■■■■■", r: diagnostic.warn}
+          - {t: "■■■", r: diagnostic.error}
+          - {t: "■■■■", r: ui.border}
+          - {t: "  81%  ", r: diagnostic.error}
+          - {t: "62°C", r: diagnostic.warn}
+        - - {t: " used ", r: ui.fg}
+          - {t: "■■■■■■■■■", r: diagnostic.ok}
+          - {t: "■■", r: diagnostic.warn}
+          - {t: "■■■■■■■■■■■", r: ui.border}
+          - {t: "  7.4 GiB", r: ui.fg}
+        - - {t: " cach ", r: ui.fg}
+          - {t: "■■■■■■■", r: ansi.cyan}
+          - {t: "■■■■■■■■■■■■■■■", r: ui.border}
+          - {t: "  5.1 GiB", r: ui.fg}
+        - - {t: " ▼ ", r: ansi.blue}
+          - {t: "download ", r: ui.fg}
+          - {t: "⣀⣤⣶⣿⣶⣤⣀", r: ansi.cyan}
+          - {t: "  4.2 MiB/s   ", r: ui.fg_dim}
+          - {t: "▲ ", r: ansi.magenta}
+          - {t: "upload ", r: ui.fg}
+          - {t: "⣀⣀⣤⣀", r: ansi.bright_magenta}
+          - {t: "  310 KiB/s", r: ui.fg_dim}
+        - - {t: " ─────────────────────────────────────────────────────", r: ui.border}
+        - - {t: " Pid    Program       MemB   Cpu%", r: ui.fg_bright}
+        - - {t: " 4182   ", r: ui.fg}
+          - {t: "go            ", r: ui.fg}
+          - {t: "612M   ", r: ui.fg}
+          - {t: "48.1", r: diagnostic.warn}
+        - - {t: " 1093   ", r: ui.fg}
+          - {t: "hyprland      ", r: ui.fg}
+          - {t: "180M   ", r: ui.fg}
+          - {t: " 3.2", r: diagnostic.ok}
+        - - {t: "  771   foot           42M    0.0", r: ui.fg_muted}
+
   - slug: helix
     name: Helix
     group: editor
@@ -780,6 +1593,278 @@ ports:
           - {t: "      ", r: ui.fg}
           - {t: "● ", r: diagnostic.error}
           - {t: "expected `;`, found `}`", r: ui.fg_dim}
+
+  - slug: neovim
+    name: Neovim
+    group: editor
+    blurb: Treesitter, LSP semantic tokens, diagnostics and diffs, plus lualine and the plugins LazyVim ships — with no setup call.
+    homepage: https://neovim.io/
+    repo: https://github.com/sp-night/neovim
+    install: ~/.config/nvim/colors/sp_night_{flavor}.lua
+    activate: vim.cmd.colorscheme("sp_night_{flavor}")
+    note: >-
+      The colours are 24-bit. Neovim turns them on by itself in a terminal that
+      supports them; if yours does not say so, set `vim.o.termguicolors = true`.
+    template: neovim.lua.tmpl
+    mapping_closer: what the language server has to say
+    key_label: highlight group
+
+    install_guide: |-
+      The repository is a plugin, so any plugin manager installs it. With
+      [lazy.nvim](https://github.com/folke/lazy.nvim):
+
+      ```lua
+      {
+        "sp-night/neovim",
+        name = "sp-night",
+        lazy = false,
+        priority = 1000,
+        config = function()
+          vim.cmd.colorscheme("sp_night_noite")
+        end,
+      }
+      ```
+
+      With LazyVim, let it pick the colorscheme:
+
+      ```lua
+      return {
+        { "sp-night/neovim", name = "sp-night", lazy = false, priority = 1000 },
+        { "LazyVim/LazyVim", opts = { colorscheme = "sp_night_noite" } },
+      }
+      ```
+
+      With the `vim.pack` built into Neovim 0.12:
+
+      ```lua
+      vim.pack.add({ { src = "https://github.com/sp-night/neovim", name = "sp-night" } })
+      vim.cmd.colorscheme("sp_night_noite")
+      ```
+
+      No plugin manager? Each flavour is one self-contained file:
+
+      ```sh
+      mkdir -p ~/.config/nvim/colors
+      curl -Lo ~/.config/nvim/colors/sp_night_noite.lua \
+        https://raw.githubusercontent.com/sp-night/neovim/main/colors/sp_night_noite.lua
+      ```
+
+      lualine follows on its own while its `theme` is `"auto"`, which is the
+      default. The single file does not include that part.
+
+      > [!TIP]
+      > To change one group, set it after the colorscheme:
+      > `vim.api.nvim_set_hl(0, "Comment", { italic = false, fg = "#808080" })`,
+      > inside a `ColorScheme` autocommand if you switch flavours.
+
+    mapping:
+      - key: "`Normal` / `NormalFloat`"
+        role: "`ui.bg` / `ui.float`"
+        meaning: the buffer is *laje*, and anything floating drops into the *vão*
+      - key: "`CursorLine` / `Visual`"
+        role: "`ui.line` / `ui.selection`"
+        meaning: concrete under the line, *vidro* under the selection
+      - key: "`Search` / `CurSearch`"
+        role: "`ui.match` on `ui.match_bg` / `ui.accent`"
+        meaning: every hit in *táxi*, the one you are on in *sódio*
+      - key: "`LineNr` / `CursorLineNr`"
+        role: "`ui.fg_muted` / `ui.fg`"
+        meaning: the gutter recedes, the line you are on does not
+      - key: "`@keyword` / `@function` / `@type` / `@string`"
+        role: "`syntax.*`"
+        meaning: the same accents every SP Night port gives these
+      - key: "`@lsp.type.*`"
+        role: "`syntax.*`"
+        meaning: the server only repaints what treesitter could not know
+      - key: "`DiagnosticUnderline*`"
+        role: "`diagnostic.*`"
+        meaning: undercurled, so the code under an error keeps its colours
+      - key: "`LspInlayHint` / `BlinkCmpGhostText`"
+        role: "`ui.fg_muted`"
+        meaning: what you did not type stays quieter than what you did
+      - key: "`DiffAdd` / `DiffChange` / `DiffDelete`"
+        role: "`git.added_bg` / `git.modified_bg` / `git.removed_bg`"
+        meaning: the lawn, the crosswalk and the brick, each measured against every colour of code
+      - key: "`DiffText` / `GitSigns*Inline`"
+        role: "`git.added_word` / `git.modified_word` / `git.removed_word`"
+        meaning: the words that changed inside the line, one step stronger
+      - key: "`LspKind*`"
+        role: "`syntax.*`"
+        meaning: an icon in the completion menu matches the word in the code
+      - key: lualine's mode
+        role: "`ui.cursor` / `diagnostic.ok` / `ui.accent_alt`"
+        meaning: normal, insert and visual change hue, not brightness
+
+    preview:
+      title: palette.lua
+      frame: editor
+      cursor_line: 5
+      bar:
+        left:
+          - {t: " NORMAL ", r: ui.cursor, b: true}
+          - {t: " main ", r: ui.fg}
+          - {t: " palette.lua", r: ui.fg_dim}
+        right:
+          - {t: "lua  5:12 ", r: ui.fg_dim}
+      swatches:
+        label: syntax roles
+        roles:
+          - syntax.keyword
+          - syntax.function
+          - syntax.type
+          - syntax.parameter
+          - syntax.constant
+          - syntax.builtin
+          - syntax.string
+          - syntax.tag
+          - syntax.comment
+      body:
+        - - {t: "-- The lamp turns the whole city this colour.", r: syntax.comment}
+        - - {t: "local ", r: syntax.keyword}
+          - {t: "M ", r: syntax.variable}
+          - {t: "= ", r: syntax.operator}
+          - {t: "{}", r: syntax.punctuation}
+        - []
+        - - {t: "function ", r: syntax.keyword}
+          - {t: "M.", r: syntax.variable}
+          - {t: "light", r: syntax.function}
+          - {t: "(", r: syntax.punctuation}
+          - {t: "name", r: syntax.parameter}
+          - {t: ", ", r: syntax.punctuation}
+          - {t: "hours", r: syntax.parameter}
+          - {t: ")", r: syntax.punctuation}
+        - - {t: "  if ", r: syntax.conditional}
+          - {t: "hours ", r: syntax.parameter}
+          - {t: "> ", r: syntax.operator}
+          - {t: "18 ", r: syntax.number}
+          - {t: "then", r: syntax.conditional}
+        - - {t: "    print", r: syntax.builtin}
+          - {t: "(", r: syntax.punctuation}
+          - {t: "\"sódio on", r: syntax.string}
+          - {t: "\\n", r: syntax.escape}
+          - {t: "\"", r: syntax.string}
+          - {t: ")", r: syntax.punctuation}
+        - - {t: "    return ", r: syntax.keyword}
+          - {t: "true", r: syntax.boolean}
+        - - {t: "  end", r: syntax.conditional}
+        - - {t: "end", r: syntax.keyword}
+
+  - slug: tmux
+    name: Tmux
+    group: multiplexer
+    blurb: The status line, panes, copy mode and its search, menus and popups — colours only, your status layout stays yours.
+    homepage: https://github.com/tmux/tmux
+    repo: https://github.com/sp-night/tmux
+    install: ~/.config/tmux/sp_night_{flavor}.conf
+    activate: source-file ~/.config/tmux/sp_night_{flavor}.conf
+    note: >-
+      Colours written inside your own `status-left`, `status-right` or
+      `window-status-format` win over the theme.
+    template: tmux.conf.tmpl
+    mapping_closer: which pane is active
+    key_label: tmux option
+
+    install_guide: |-
+      The theme is a file of `set` lines for your `tmux.conf` to source. It sets
+      styles and nothing else: no plugin, no key binding, no change to what your
+      status line says.
+
+      Grab the flavour you want (or all three):
+
+      ```sh
+      mkdir -p ~/.config/tmux
+      curl -Lo ~/.config/tmux/sp_night_noite.conf \
+        https://raw.githubusercontent.com/sp-night/tmux/main/themes/sp_night_noite.conf
+      ```
+
+      Source it at the end of `~/.config/tmux/tmux.conf`, or `~/.tmux.conf`:
+
+      ```tmux
+      source-file ~/.config/tmux/sp_night_noite.conf
+      ```
+
+      And reload:
+
+      ```sh
+      tmux source-file ~/.config/tmux/tmux.conf
+      ```
+
+      > [!NOTE]
+      > The colours are 24-bit. If they look rounded off, tell tmux your terminal can
+      > show them: `set -as terminal-features ",*:RGB"`. Options your version of tmux
+      > does not have are skipped.
+
+    mapping:
+      - key: "`status-style`"
+        role: "`ui.fg_dim` / `ui.panel`"
+        meaning: the status line is a slab of exposed concrete
+      - key: "`status-left-style` / `window-status-current-style`"
+        role: "`ui.accent`"
+        meaning: the session and the current window, in *sódio*
+      - key: "`window-status-activity-style` / `-bell-style`"
+        role: "`diagnostic.info` / `diagnostic.warn`"
+        meaning: something moved, or something is asking for you
+      - key: "`pane-border-style` / `pane-active-border-style`"
+        role: "`ui.border` / `ui.border_active`"
+        meaning: "*fiação* everywhere, and the lamp over the active pane"
+      - key: "`mode-style`"
+        role: "`ui.fg_bright` / `ui.selection`"
+        meaning: copy mode selects in *vidro*
+      - key: "`copy-mode-match-style` / `-current-match-style`"
+        role: "`ui.match` / `ui.accent`"
+        meaning: every hit in *táxi*, the one under the cursor in *sódio*
+      - key: "`message-style` / `message-command-style`"
+        role: "`ui.fg_bright` / `ui.accent_alt`"
+        meaning: the prompt, and the prompt in command mode
+      - key: "`menu-*` / `popup-*`"
+        role: "`ui.float` / `ui.border`"
+        meaning: anything floating drops into the *vão*
+
+    preview:
+      title: tmux
+      frame: app
+      bar:
+        left:
+          - {t: " sp-night ", r: ui.accent, b: true}
+          - {t: " 1:edit ", r: ui.fg_dim}
+          - {t: " 2:test ", r: ui.accent, b: true}
+          - {t: " 3:logs ", r: diagnostic.info}
+        right:
+          - {t: "22:14 ", r: ui.fg_dim}
+      swatches:
+        label: the roles behind the styles
+        roles:
+          - ui.panel
+          - ui.float
+          - ui.selection
+          - ui.border
+          - ui.border_active
+          - ui.match
+          - diagnostic.info
+          - diagnostic.warn
+      body:
+        - - {t: " ~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "go test ./...   ", r: ui.fg}
+          - {t: "│", r: ui.border_active}
+          - {t: " ~/sp-night ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "spn check", r: ui.fg}
+        - - {t: " ok  ", r: diagnostic.ok}
+          - {t: "internal/audit           ", r: ui.fg}
+          - {t: "│", r: ui.border_active}
+          - {t: " noite    ", r: ui.fg}
+          - {t: "ok", r: diagnostic.ok}
+        - - {t: " ok  ", r: diagnostic.ok}
+          - {t: "internal/render          ", r: ui.fg}
+          - {t: "│", r: ui.border_active}
+          - {t: " garoa    ", r: ui.fg}
+          - {t: "ok", r: diagnostic.ok}
+        - - {t: " ok  ", r: diagnostic.ok}
+          - {t: "registry                 ", r: ui.fg}
+          - {t: "│", r: ui.border_active}
+          - {t: " jaragua  ", r: ui.fg}
+          - {t: "ok", r: diagnostic.ok}
 
   - slug: herdr
     name: Herdr
@@ -1061,3 +2146,134 @@ ports:
         - - {t: "✓ ", r: diagnostic.ok}
           - {t: "accents    ", r: ui.fg}
           - {t: "separation ΔE ≥ 0.10 or ΔL ≥ 0.04", r: ui.fg_dim}
+
+  - slug: omarchy
+    name: Omarchy
+    group: desktop
+    blurb: One colors.toml that Omarchy fans out to the whole desktop — Hyprland, the shell, terminals, btop, Neovim and VS Code.
+    homepage: https://omarchy.org/
+    repo: https://github.com/sp-night/omarchy
+    install: ~/.config/omarchy/themes/sp-night-{flavor}/colors.toml
+    activate: omarchy theme set sp-night-{flavor}
+    note: >-
+      An Omarchy theme is a directory, so each flavour is installed as the
+      `colors.toml` inside a folder of its own.
+    template: omarchy.toml.tmpl
+    mapping_closer: which colour the focused window wears
+    key_label: "`colors.toml` key"
+
+    install_guide: |-
+      Clone the repository and pick a flavour:
+
+      ```sh
+      git clone https://github.com/sp-night/omarchy.git
+      cd omarchy
+      ./install.sh garoa
+      omarchy theme set sp-night-garoa
+      ```
+
+      That builds a theme folder in `~/.config/omarchy/themes/`. Omarchy colours the
+      whole desktop from its `colors.toml`, and the apps that have an SP Night port of
+      their own (foot, Ghostty, Alacritty, Kitty, Helix, btop) get that port's file instead
+      of a generated one. It also links `~/.config/eza/theme.yml` to the current
+      theme, unless you already have one.
+
+      What ends up in SP Night colours:
+
+      | | Apps |
+      |---|---|
+      | From an SP Night port | foot, Ghostty, Alacritty, Kitty, Helix, btop, eza |
+      | Generated by Omarchy from this palette | Hyprland, the shell, the window share picker, Neovim, VS Code, Obsidian, Chromium, Qt apps, Gum, Fcitx5, keyboard backlight, Claude Code, Pi, Hermes, T3 Code, Herdr |
+      | Through the terminal's sixteen colours | tmux, lazygit, opencode, Starship |
+
+      The generated ones use the right colours but Omarchy's idea of what each one
+      means: a keyword in VS Code is purple there, and *marginal* in our own ports.
+
+      Only want the palette? It is a single file:
+
+      ```sh
+      mkdir -p ~/.config/omarchy/themes/sp-night-garoa
+      curl -Lo ~/.config/omarchy/themes/sp-night-garoa/colors.toml \
+        https://raw.githubusercontent.com/sp-night/omarchy/main/themes/sp_night_garoa.toml
+      ```
+
+      > [!NOTE]
+      > `omarchy theme install` expects a repository that holds a single theme, and
+      > drops terminal configs from it. Use the script instead.
+
+      A foot window that is already open keeps Omarchy's own cursor colour, so open a
+      new one after switching.
+
+      Garoa ships a wallpaper; for the other two, add your own to `backgrounds/`.
+      The wallpaper is a photograph under its own licence, not MIT: see
+      [the credits](https://github.com/sp-night/omarchy/blob/main/backgrounds/CREDITS.md).
+
+      `brown` is deliberately absent: the palette has no measured brown, and
+      Omarchy derives one from `orange` on its own.
+
+    mapping:
+      - key: "`accent`"
+        role: "`ui.accent`"
+        meaning: the focused window's border and the shell's highlights, in *sódio*
+      - key: "`hyprland_inactive_border`"
+        role: "`ui.border`"
+        meaning: every other window is held by *fiação*, the overhead wiring
+      - key: "`background` / `foreground`"
+        role: "`ui.bg` / `ui.fg`"
+        meaning: "*laje* under the main text"
+      - key: "`dark_background` / `darker_background`"
+        role: "`ui.bg_deep`"
+        meaning: both sink to the *vão*, the deepest surface the palette measures
+      - key: "`lighter_background`"
+        role: "`ui.panel`"
+        meaning: raised surfaces are exposed concrete
+      - key: "`selection` / `selection_foreground`"
+        role: "`ui.selection` / `ui.fg`"
+        meaning: "*vidro*, glass reflecting the street"
+      - key: "`bright_foreground` / `light_foreground`"
+        role: "`ui.fg_bright` / `ui.fg`"
+        meaning: one measured step above the main text, not two
+      - key: "`dark_foreground` / `muted`"
+        role: "`ui.fg_dim` / `ui.fg_muted`"
+        meaning: secondary text, then placeholders, line numbers and hints
+      - key: "`red` … `magenta` / `bright_*`"
+        role: "`ansi.*`"
+        meaning: the same ANSI mapping as every terminal port
+      - key: "`orange`"
+        role: "`syntax.constant`"
+        meaning: numbers and constants in the generated editor themes, in *sódio*
+
+    preview:
+      title: omarchy — sp-night-{flavor}
+      swatches:
+        label: red–magenta / bright_red–bright_magenta
+        roles:
+          - ansi.red
+          - ansi.yellow
+          - ansi.green
+          - ansi.cyan
+          - ansi.blue
+          - ansi.magenta
+          - ansi.bright_red
+          - ansi.bright_yellow
+          - ansi.bright_green
+          - ansi.bright_cyan
+          - ansi.bright_blue
+          - ansi.bright_magenta
+      body:
+        - - {t: "~ ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "omarchy theme set sp-night-{flavor}", r: ui.fg}
+        - []
+        - - {t: "~ ", r: ui.accent}
+          - {t: "❯ ", r: ui.accent_alt}
+          - {t: "grep -m3 = ~/.config/omarchy/themes/sp-night-{flavor}/colors.toml", r: ui.fg}
+        - - {t: "mode", r: syntax.attribute}
+          - {t: " = ", r: syntax.operator}
+          - {t: "\"dark\"", r: syntax.string}
+        - - {t: "accent", r: syntax.attribute}
+          - {t: "    = ", r: syntax.operator}
+          - {t: "\"{r:ui.accent}\"", r: syntax.string}
+        - - {t: "selection", r: syntax.attribute}
+          - {t: " = ", r: syntax.operator}
+          - {t: "\"{r:ui.selection}\"", r: syntax.string}

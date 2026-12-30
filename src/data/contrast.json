@@ -1,5 +1,5 @@
 {
-  "pairs_per_flavor": 74,
+  "pairs_per_flavor": 182,
   "flavors": [
     "noite",
     "garoa",
@@ -27,27 +27,43 @@
     {
       "subject": "vidro",
       "kind": "surface",
-      "floor": 3,
-      "gate": true
-    },
-    {
-      "subject": "fg_dim",
-      "kind": "foreground",
-      "surfaces": [
-        "laje"
-      ],
       "floor": 4.5,
       "gate": true
     },
     {
-      "subject": "fg_dim",
-      "kind": "foreground",
-      "surfaces": [
-        "vao",
-        "concreto",
-        "vidro"
-      ],
-      "floor": 3,
+      "subject": "gramado",
+      "kind": "surface",
+      "floor": 4.5,
+      "gate": true
+    },
+    {
+      "subject": "faixa",
+      "kind": "surface",
+      "floor": 4.5,
+      "gate": true
+    },
+    {
+      "subject": "tijolo",
+      "kind": "surface",
+      "floor": 4.5,
+      "gate": true
+    },
+    {
+      "subject": "gramado_forte",
+      "kind": "surface",
+      "floor": 4.5,
+      "gate": true
+    },
+    {
+      "subject": "faixa_forte",
+      "kind": "surface",
+      "floor": 4.5,
+      "gate": true
+    },
+    {
+      "subject": "tijolo_forte",
+      "kind": "surface",
+      "floor": 4.5,
       "gate": true
     },
     {
@@ -56,11 +72,25 @@
       "surfaces": [
         "vao",
         "laje",
-        "concreto",
-        "vidro"
+        "concreto"
+      ],
+      "floor": 4.5,
+      "gate": true
+    },
+    {
+      "subject": "fg_muted",
+      "kind": "foreground",
+      "surfaces": [
+        "vidro",
+        "gramado",
+        "faixa",
+        "tijolo",
+        "gramado_forte",
+        "faixa_forte",
+        "tijolo_forte"
       ],
       "floor": 3,
-      "gate": false
+      "gate": true
     },
     {
       "subject": "fiacao",

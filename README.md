@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/sp-night/sp-night.github.io/actions/workflows/deploy.yml"><img src="https://github.com/sp-night/sp-night.github.io/actions/workflows/deploy.yml/badge.svg" alt="Deploy to GitHub Pages"></a>
   <img src="https://img.shields.io/badge/flavours-3-f2984a" alt="3 flavours">
-  <img src="https://img.shields.io/badge/colours-23-f2984a" alt="23 colours">
+  <img src="https://img.shields.io/badge/colours-29-f2984a" alt="29 colours">
   <img src="https://img.shields.io/badge/license-MIT-2e3040" alt="MIT license">
 </p>
 
@@ -58,51 +58,57 @@ nothing gets easier or harder to read when you switch.
 
 ## The palette
 
-Five surfaces · four levels of text · eight accents · six bright pairs — 23 colours,
+Five surfaces · six diff surfaces · four levels of text · eight accents · six bright pairs — 29 colours,
 each named after the thing in São Paulo it came from. Every pairing is measured before
 it ships, never eyeballed.
 
 **noite**
-<img src="public/palette-noite.svg" width="100%" alt="The 23 colours of noite, grouped: surfaces, text, accents, bright pairs">
+<img src="public/palette-noite.svg" width="100%" alt="The 29 colours of noite, grouped: surfaces, diff surfaces, text, accents, bright pairs">
 
 **garoa**
-<img src="public/palette-garoa.svg" width="100%" alt="The 23 colours of garoa, grouped: surfaces, text, accents, bright pairs">
+<img src="public/palette-garoa.svg" width="100%" alt="The 29 colours of garoa, grouped: surfaces, diff surfaces, text, accents, bright pairs">
 
 **jaragua**
-<img src="public/palette-jaragua.svg" width="100%" alt="The 23 colours of jaragua, grouped: surfaces, text, accents, bright pairs">
+<img src="public/palette-jaragua.svg" width="100%" alt="The 29 colours of jaragua, grouped: surfaces, diff surfaces, text, accents, bright pairs">
 
 Full detail — glosses, OKLCH, WCAG ratios, the ANSI map — lives at
 [sp-night.github.io/palette](https://sp-night.github.io/palette).
 
 <!-- palette-table:start -->
 <details>
-<summary>The 23 hex values, all three flavours</summary>
+<summary>The 29 hex values, all three flavours</summary>
 
 | colour | `noite` | `garoa` | `jaragua` |
 | --- | --- | --- | --- |
-| `vao` | `#0f101a` | `#151719` | `#050806` |
-| `laje` | `#151723` | `#1c1e20` | `#0c100d` |
-| `concreto` | `#1d1f2d` | `#26282a` | `#151a17` |
-| `vidro` | `#272937` | `#313436` | `#202622` |
-| `fiacao` | `#373943` | `#414346` | `#323733` |
-| `fg_vivo` | `#e7ebff` | `#dae1ea` | `#e7eee9` |
-| `fg` | `#d3d7eb` | `#c7cdd6` | `#d3dad5` |
-| `fg_dim` | `#868999` | `#8d949f` | `#868b87` |
-| `fg_muted` | `#707380` | `#767d88` | `#707471` |
-| `brasa` | `#ea5d5d` | `#d87676` | `#ea5d5d` |
-| `sodio` | `#f2984a` | `#e3a068` | `#f2984a` |
-| `taxi` | `#f5c66b` | `#e7cb8a` | `#f5c66b` |
-| `ibira` | `#89d093` | `#9acaa2` | `#79d488` |
-| `estaiada` | `#38b59e` | `#56b19f` | `#05b89e` |
-| `sereno` | `#5dbec4` | `#77babf` | `#60bfb8` |
-| `marginal` | `#6e92de` | `#7993cb` | `#6e92de` |
-| `temporal` | `#b094e2` | `#af97d3` | `#b094e2` |
-| `brasa_vivo` | `#ff716f` | `#ed8988` | `#ff716f` |
-| `taxi_vivo` | `#ffdc9c` | `#fbdf9d` | `#ffdc9c` |
-| `ibira_vivo` | `#9ce4a6` | `#addeb5` | `#8ce99b` |
-| `sereno_vivo` | `#71d1d7` | `#8acdd2` | `#73d2cb` |
-| `marginal_vivo` | `#80a5f2` | `#8ba6df` | `#80a5f2` |
-| `temporal_vivo` | `#c3a7f6` | `#c2aae7` | `#c3a7f6` |
+| `vao` | `#0f101a` | `#0d0f10` | `#050806` |
+| `laje` | `#151723` | `#141618` | `#0c100d` |
+| `concreto` | `#1d1f2d` | `#1f2123` | `#151a17` |
+| `vidro` | `#272937` | `#2d2f31` | `#202622` |
+| `fiacao` | `#373943` | `#47494c` | `#323733` |
+| `gramado` | `#182a1b` | `#152719` | `#0f2011` |
+| `faixa` | `#2e230f` | `#2a210d` | `#231906` |
+| `tijolo` | `#341e1c` | `#321b1b` | `#2a1413` |
+| `gramado_forte` | `#18391e` | `#193c22` | `#16371c` |
+| `faixa_forte` | `#422f05` | `#423206` | `#402d02` |
+| `tijolo_forte` | `#4f2625` | `#522929` | `#4d2423` |
+| `fg_vivo` | `#e7ebff` | `#e4eaf3` | `#e7eee9` |
+| `fg` | `#d3d7eb` | `#d0d6df` | `#d3dad5` |
+| `fg_dim` | `#9fa2b3` | `#9ca4af` | `#9ca19d` |
+| `fg_muted` | `#878a97` | `#838a95` | `#838784` |
+| `brasa` | `#ea7a76` | `#ea7f7f` | `#ea7774` |
+| `sodio` | `#f2984a` | `#f3a562` | `#f2984a` |
+| `taxi` | `#f5c66b` | `#ebce8a` | `#f5c66b` |
+| `ibira` | `#89d093` | `#98d4a3` | `#79d488` |
+| `estaiada` | `#38b59e` | `#52b7a4` | `#05b89e` |
+| `sereno` | `#5dbec4` | `#73c2c8` | `#60bfb8` |
+| `marginal` | `#7a9eea` | `#829fdf` | `#789dea` |
+| `temporal` | `#baa0ea` | `#bca1e5` | `#b99eea` |
+| `brasa_vivo` | `#ff8d88` | `#ff9291` | `#ff8a86` |
+| `taxi_vivo` | `#ffdc9c` | `#ffe29d` | `#ffdc9c` |
+| `ibira_vivo` | `#9ce4a6` | `#abe8b6` | `#8ce99b` |
+| `sereno_vivo` | `#71d1d7` | `#86d5db` | `#73d2cb` |
+| `marginal_vivo` | `#8cb1fe` | `#94b2f3` | `#8ab0fe` |
+| `temporal_vivo` | `#cdb3ff` | `#cfb4f9` | `#ccb0fe` |
 
 </details>
 <!-- palette-table:end -->
@@ -125,10 +131,20 @@ by `npm run assets`, and `npm test` fails if it falls behind.
 | [Ghostty](https://github.com/sp-night/ghostty) | Terminals | `~/.config/ghostty/themes/sp_night_{flavor}` |
 | [Kitty](https://github.com/sp-night/kitty) | Terminals | `~/.config/kitty/sp_night_{flavor}.conf` |
 | [Alacritty](https://github.com/sp-night/alacritty) | Terminals | `~/.config/alacritty/themes/sp_night_{flavor}.toml` |
+| [Bat](https://github.com/sp-night/bat) | Shell & CLI | `~/.config/bat/themes/sp_night_{flavor}.tmTheme` |
+| [Fzf](https://github.com/sp-night/fzf) | Shell & CLI | `~/.config/fzf/sp_night_{flavor}.conf` |
+| [Lazygit](https://github.com/sp-night/lazygit) | Shell & CLI | `~/.config/lazygit/sp_night_{flavor}.yml` |
+| [Fish](https://github.com/sp-night/fish) | Shell & CLI | `~/.config/fish/themes/sp_night_{flavor}.theme` |
+| [Starship](https://github.com/sp-night/starship) | Shell & CLI | `~/.config/starship.toml` |
+| [Atuin](https://github.com/sp-night/atuin) | Shell & CLI | `~/.config/atuin/themes/sp_night_{flavor}.toml` |
 | [Eza](https://github.com/sp-night/eza) | Shell & CLI | `~/.config/eza/theme.yml` |
+| [Btop](https://github.com/sp-night/btop) | Shell & CLI | `~/.config/btop/themes/sp_night_{flavor}.theme` |
 | [Helix](https://github.com/sp-night/helix) | Editors | `~/.config/helix/themes/sp_night_{flavor}.toml` |
+| [Neovim](https://github.com/sp-night/neovim) | Editors | `~/.config/nvim/colors/sp_night_{flavor}.lua` |
+| [Tmux](https://github.com/sp-night/tmux) | Multiplexers | `~/.config/tmux/sp_night_{flavor}.conf` |
 | [Herdr](https://github.com/sp-night/herdr) | Multiplexers | `~/.config/herdr/config.toml` |
 | [Foot](https://github.com/sp-night/foot) | Terminals | `~/.config/foot/sp_night_{flavor}.ini` |
+| [Omarchy](https://github.com/sp-night/omarchy) | Desktops | `~/.config/omarchy/themes/sp-night-{flavor}/colors.toml` |
 <!-- ports-table:end -->
 
 Theming another app? See [CONTRIBUTING.md](CONTRIBUTING.md). The palette and the

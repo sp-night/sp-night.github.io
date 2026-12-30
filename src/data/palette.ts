@@ -172,6 +172,9 @@ const raw = paletteJson as unknown as {
  */
 const GROUP_BLURB: Record<string, string> = {
   surfaces: 'Five stacked planes, from the deepest recess to the wiring that divides it.',
+  diff:
+    'What an editor paints behind a changed line, and behind the words that changed inside it. ' +
+    'Code keeps its colours on top, so each one is measured against all of them.',
   text:
     'Four levels of foreground, each holding AA contrast on the surfaces it is used over. ' +
     'fg_vivo is the bright end: bold default text, and the terminal’s bright white.',

@@ -20,6 +20,7 @@
     "$_": "accent é identidade (terminal, barras, cursor); accent_alt é o acento de SISTEMA — seleção e foco em apps GTK/Qt/KDE. Widget de app nunca usa o sodio.",
     "link": "marginal",
     "match": "taxi",
+    "match_bg": "faixa_forte",
     "on_accent": "vao"
   },
 
@@ -68,7 +69,14 @@
     "renamed": "taxi",
     "staged": "ibira",
     "untracked": "fg_muted",
-    "conflict": "brasa"
+    "conflict": "brasa",
+    "$_bg": "fundos de diff: a linha inteira e, mais forte, a palavra que mudou dentro dela. O código por cima mantém as cores de sintaxe, então toda cor de texto é medida contra eles.",
+    "added_bg": "gramado",
+    "modified_bg": "faixa",
+    "removed_bg": "tijolo",
+    "added_word": "gramado_forte",
+    "modified_word": "faixa_forte",
+    "removed_word": "tijolo_forte"
   },
 
   "ansi": {
