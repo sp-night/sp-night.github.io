@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getImage } from 'astro:assets';
-import { flavor } from '../data/palette';
+import { flavors } from '../data/palette';
 import { portMedia } from '../data/screenshots';
 import { SHAPES, wallpapers, widthsFor, type Shape } from '../data/wallpapers';
 import type { ImageMetadata } from 'astro';
@@ -22,138 +22,152 @@ const sizes = (w: (typeof wallpapers)[number]) =>
 const walls = await Promise.all(
   wallpapers.map(async (w) => ({
     ...w,
-    label: flavor(w.flavor).displayName,
     sizes: await sizes(w),
     thumb: await getImage({ src: w.image, widths: [480, 800, 1280], width: 800, format: 'webp', quality: 78 }),
     full: await getImage({ src: w.image, widths: widthsFor('desktop', w.image.width), width: 1920, format: 'webp', quality: 84 }),
   })),
 );
-const first = walls[0]!;
+/* A gallery per flavour, and the page shows the one it is wearing. */
+const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor === f.id) }));
 ---
 
 <Base
   title="Wallpapers"
   bare
-  description="São Paulo at night, drawn for SP Night: wallpapers to download, in the colors of the theme."
+  description="São Paulo at night, drawn for SP Night: wallpapers to download, in the colors of each flavour."
 >
-  <section class="walls" data-walls>
-    <h1 class="visually-hidden">Wallpapers</h1>
+  <h1 class="visually-hidden">Wallpapers</h1>
+  {
+    galleries.map(({ f, walls }) => {
+      const first = walls[0]!;
+      return (
+        <section class="walls" data-walls data-f={f.id}>
+          <div class="screen" data-screen>
+            <img
+              class="screen__img"
+              data-screen-img
+              src={first.full.src}
+              srcset={first.full.srcSet.attribute}
+              sizes="(max-width: 112rem) 96vw, 1760px"
+              width={first.image.width}
+              height={first.image.height}
+              alt={first.alt}
+              loading="lazy"
+            />
+            <div class="screen__desk" data-desk hidden>
+              <img data-desk-img src={portMedia('neovim', f.id).src} width="840" height="462" alt="" loading="lazy" />
+              <img data-desk-img src={portMedia('btop', f.id).src} width="840" height="462" alt="" loading="lazy" />
+            </div>
 
-    <div class="screen" data-screen data-preview-flavor={first.flavor}>
-      <img
-        class="screen__img"
-        data-screen-img
-        src={first.full.src}
-        srcset={first.full.srcSet.attribute}
-        sizes="(max-width: 112rem) 96vw, 1760px"
-        width={first.image.width}
-        height={first.image.height}
-        alt={first.alt}
-        fetchpriority="high"
-      />
-      <div class="screen__desk" data-desk hidden>
-        <img data-desk-img src={portMedia('neovim', first.flavor).src} width="840" height="462" alt="" loading="lazy" />
-        <img data-desk-img src={portMedia('btop', first.flavor).src} width="840" height="462" alt="" loading="lazy" />
-      </div>
-
-      <div class="screen__bar">
-        <div class="screen__row">
-          <p class="screen__title" aria-live="polite">
-            <strong data-screen-title>{first.title}</strong>
-            <span data-screen-place>{first.place}</span>
-          </p>
-          <div class="screen__actions">
-            <button type="button" class="btn" data-desk-toggle aria-pressed="false" hidden>With windows open</button>
-            <details class="get" data-get>
-              <summary class="btn btn--primary">Download</summary>
-              <ul role="list" data-get-list>
-                {first.sizes.map((s) => (
-                  <li><a href={s.src} download={s.file}><span>{s.label}</span> <span class="mono">{s.size}</span></a></li>
-                ))}
-              </ul>
-            </details>
+            <div class="screen__bar">
+              <div class="screen__row">
+                <p class="screen__title" aria-live="polite">
+                  <strong data-screen-title>{first.title}</strong>
+                  <span data-screen-place>{first.place}</span>
+                </p>
+                <div class="screen__actions">
+                  <button type="button" class="btn" data-desk-toggle aria-pressed="false" hidden>With windows open</button>
+                  <details class="get" data-get>
+                    <summary class="btn btn--primary">Download</summary>
+                    <ul role="list" data-get-list>
+                      {first.sizes.map((s) => (
+                        <li><a href={s.src} download={s.file}><span>{s.label}</span> <span class="mono">{s.size}</span></a></li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <div class="wrap">
-      <ul class="film" role="list">
-        {
-          walls.map((w, i) => (
-            <li>
-              <a
-                class="film__item"
-                id={w.slug}
-                href={w.image.src}
-                aria-current={i === 0 ? 'true' : undefined}
-                data-wall
-                data-full={w.full.src}
-                data-set={w.full.srcSet.attribute}
-                data-title={w.title}
-                data-place={w.place}
-                data-alt={w.alt}
-                data-sizes={JSON.stringify(w.sizes)}
-                data-flavor-id={w.flavor}
-                data-windows={JSON.stringify(['neovim', 'btop'].map((s) => portMedia(s, w.flavor).src))}
-              >
-                <img
-                  src={w.thumb.src}
-                  srcset={w.thumb.srcSet.attribute}
-                  sizes="(max-width: 40rem) 92vw, (max-width: 70rem) 46vw, 30vw"
-                  width="800"
-                  height="450"
-                  alt=""
-                  loading="lazy"
-                />
-                <span class="film__name">
-                  {w.title} <span class="mono">{w.label}</span>
-                </span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
+          <div class="wrap">
+            <h2 class="visually-hidden">{f.displayName}</h2>
+            <ul class="film" role="list">
+              {
+                walls.map((w, i) => (
+                  <li>
+                    <a
+                      class="film__item"
+                      href={w.image.src}
+                      aria-current={i === 0 ? 'true' : undefined}
+                      data-wall
+                      data-full={w.full.src}
+                      data-set={w.full.srcSet.attribute}
+                      data-title={w.title}
+                      data-place={w.place}
+                      data-alt={w.alt}
+                      data-sizes={JSON.stringify(w.sizes)}
+                      data-slug={w.slug}
+                    >
+                      <img
+                        src={w.thumb.src}
+                        srcset={w.thumb.srcSet.attribute}
+                        sizes="(max-width: 40rem) 92vw, (max-width: 70rem) 46vw, 30vw"
+                        width="800"
+                        height="450"
+                        alt=""
+                        loading="lazy"
+                      />
+                      <span class="film__name">
+                        {w.title} <span class="mono">{w.place}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </section>
+      );
+    })
+  }
 
+  <div class="wrap" data-f="garoa">
       <aside class="walls__note">
         <h2>On Omarchy they come with the theme.</h2>
         <p>Install the port and the wallpapers of your flavour go along with every color.</p>
         <a class="btn" href="/ports#omarchy">Get the Omarchy port →</a>
       </aside>
-    </div>
-  </section>
+  </div>
 </Base>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-walls]');
-  if (root) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const shown = (el: HTMLElement) => el.dataset.f === document.documentElement.dataset.flavor;
+
+  const galleries = Array.from(document.querySelectorAll<HTMLElement>('[data-walls]')).map((root) => {
     const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
     const items = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-wall]'));
     const screen = $('[data-screen]');
     const img = $<HTMLImageElement>('[data-screen-img]');
     const get = $<HTMLDetailsElement>('[data-get]');
     const list = $('[data-get-list]');
-    const desk = $('[data-desk]');
-    const toggle = $<HTMLButtonElement>('[data-desk-toggle]');
-    const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let turn = 0;
 
-    const show = async (a: HTMLAnchorElement, scroll: boolean) => {
+    const load = (set: string, src: string) => {
+      const probe = new Image();
+      probe.sizes = img.sizes;
+      probe.srcset = set;
+      probe.src = src;
+      return probe.decode().catch(() => {});
+    };
+
+    const show = async (slug: string, scroll: boolean) => {
+      const a = items.find((i) => i.dataset.slug === slug);
+      if (!a) return;
       const mine = ++turn;
       items.forEach((i) => (i === a ? i.setAttribute('aria-current', 'true') : i.removeAttribute('aria-current')));
       const d = a.dataset;
-      if (scroll) screen.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
-      const probe = new Image();
-      probe.sizes = img.sizes;
-      probe.srcset = d.set!;
-      probe.src = d.full!;
-      await probe.decode().catch(() => {});
+      const seen = shown(root);
+      if (seen) {
+        if (scroll) screen.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+        await load(d.set!, d.full!);
+      }
       // A slower picture that was asked for first must not win.
       if (mine !== turn) return;
       img.srcset = d.set!;
       img.src = d.full!;
       img.alt = d.alt!;
-      screen.dataset.previewFlavor = d.flavorId!;
       $('[data-screen-title]').textContent = d.title!;
       $('[data-screen-place]').textContent = d.place!;
       get.open = false;
@@ -169,18 +183,8 @@ const first = walls[0]!;
           return li;
         }),
       );
-      const windows = JSON.parse(d.windows!) as string[];
-      desk.querySelectorAll('img').forEach((w, i) => (w.src = windows[i]!));
-      if (!calm.matches) img.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+      if (seen && !calm.matches) img.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
     };
-
-    root.addEventListener('click', (e) => {
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-wall]');
-      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      history.replaceState(null, '', `#${a.id}`);
-      void show(a, true);
-    });
 
     document.addEventListener('click', (e) => {
       if (!get.contains(e.target as Node)) get.open = false;
@@ -191,19 +195,43 @@ const first = walls[0]!;
       get.querySelector('summary')!.focus();
     });
 
+    const toggle = $<HTMLButtonElement>('[data-desk-toggle]');
     toggle.hidden = false;
-    toggle.addEventListener('click', () => {
-      desk.hidden = !desk.hidden;
-      toggle.setAttribute('aria-pressed', String(!desk.hidden));
-    });
+    return { root, show, toggle, desk: $('[data-desk]'), ready: () => load(img.srcset, img.src) };
+  });
 
-    const fromHash = () => {
-      const a = items.find((i) => i.id === location.hash.slice(1));
-      if (a) void show(a, true);
-    };
-    addEventListener('hashchange', fromHash);
-    fromHash();
+  // The galleries move together, so changing the flavour changes the light on
+  // the scene and not the scene.
+  const showAll = (slug: string) => galleries.forEach((g) => void g.show(slug, true));
+
+  for (const g of galleries) {
+    g.root.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-wall]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      history.replaceState(null, '', `#${a.dataset.slug}`);
+      showAll(a.dataset.slug!);
+    });
+    g.toggle.addEventListener('click', () => {
+      const on = g.desk.hidden;
+      for (const o of galleries) {
+        o.desk.hidden = !on;
+        o.toggle.setAttribute('aria-pressed', String(on));
+      }
+    });
   }
+
+  // Have the other picture ready by the time its flavour is pressed.
+  for (const type of ['pointerover', 'focusin', 'pointerdown']) {
+    document.addEventListener(type, (e) => {
+      const id = (e.target as HTMLElement).closest?.<HTMLElement>('[data-flavor-btn]')?.dataset.flavorBtn;
+      void galleries.find((g) => g.root.dataset.f === id)?.ready();
+    }, { passive: true });
+  }
+
+  const fromHash = () => location.hash.length > 1 && showAll(location.hash.slice(1));
+  addEventListener('hashchange', fromHash);
+  fromHash();
 </script>
 
 <style>
@@ -374,9 +402,8 @@ const first = walls[0]!;
   }
 
   .film__name {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    display: grid;
+    gap: 0.1rem;
     margin-top: 0.7rem;
     font-weight: 650;
   }

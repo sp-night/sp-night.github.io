@@ -102,8 +102,10 @@ describe('wallpapers', () => {
       // The other shapes of a scene share its copy.
       .map((f) => f.replace(/\.(ultrawide|phone)$/, ''));
     const source = readFileSync(join(import.meta.dirname, '../src/data/wallpapers.ts'), 'utf8');
-    const copy = [...source.matchAll(/^  '([a-z]+\/[a-z-]+)': \{/gm)].map((m) => m[1]);
-    expect(copy.sort()).toEqual([...new Set(files)].sort());
+    const copy = [...source.matchAll(/^  '([a-z-]+)': \{/gm)].map((m) => m[1]);
+    expect(copy.sort()).toEqual([...new Set(files.map((f) => f.split('/')[1]))].sort());
+    // Whatever the page is wearing, its gallery has something in it.
+    for (const f of flavors) expect(files.some((id) => id.startsWith(`${f.id}/`)), f.id).toBe(true);
   });
 });
 

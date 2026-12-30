@@ -4,15 +4,15 @@
  * is painted with its own palette whatever the page is wearing
  * (data-preview-flavor), and opening one puts the whole site in it.
  *
- * A window shows a wallpaper when there is one for the place. The MASP picture
- * is graded here for Noite Paulista: the download on /wallpapers is Garoa's.
+ * Noite and Garoa look out on one of their wallpapers; the peak is drawn, since
+ * none of the pictures is of it.
  */
 import { Image } from 'astro:assets';
 import { flavors, keyVar } from '../data/palette';
 import { wallpapers } from '../data/wallpapers';
 
 const swatches = ['vao', 'laje', 'concreto', 'brasa', 'sodio', 'taxi', 'ibira', 'estaiada', 'sereno', 'marginal', 'temporal'];
-const VIEW: Record<string, string> = { noite: 'garoa/masp', garoa: 'garoa/roda-rico' };
+const VIEW: Record<string, string> = { noite: 'noite/masp', garoa: 'garoa/roda-rico' };
 const view = (id: string) => wallpapers.find((w) => w.id === VIEW[id]);
 
 /** Deterministic, so the build is: same stars, same lights, every time. */
@@ -88,7 +88,7 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
   <ul role="list">
     {
       wallpapers.map((w) => (
-        <li>
+        <li data-f={w.flavor}>
           <a href={`/wallpapers#${w.slug}`} aria-label={`${w.title} wallpaper`}>
             <Image src={w.image} alt="" width={480} format="webp" quality={74} loading="lazy" />
             <span>{w.title}</span>
@@ -97,7 +97,7 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
       ))
     }
   </ul>
-  <a class="btn" href="/wallpapers">All {wallpapers.length} wallpapers →</a>
+  <a class="btn" href="/wallpapers">See them full size →</a>
 </div>
 
 <script>
@@ -173,15 +173,6 @@ const ridge = (seed: number, y: number, amp: number, n: number) =>
 
   .win[data-win='noite'] .win__scene :global(img) {
     object-position: 80% 50%;
-  }
-
-  .win[data-win='noite'] .win__scene::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--sp-marginal);
-    mix-blend-mode: soft-light;
-    opacity: 0.6;
   }
 
   .win[aria-pressed='true'] .win__scene,
