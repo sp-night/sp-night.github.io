@@ -824,9 +824,7 @@ html[data-flavor='jaragua'] .flavors:not(.is-ready) button[data-flavor-btn='jara
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-top: 2.5rem;
   padding-top: 1.2rem;
-  border-top: var(--border);
   font-size: 0.75rem;
 }
 

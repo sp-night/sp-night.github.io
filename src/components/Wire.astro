@@ -14,6 +14,11 @@
  * rendering fault. Here the span ends at poles, and the sag is in pixels: the
  * svg stretches only sideways (preserveAspectRatio none, fixed height), so a
  * wider screen gives a longer span, never a shallower one.
+ *
+ * It is alive, and cheap: cross a cable with the pointer and it swings, get
+ * close to a pigeon and it leaves for a while, and the lamp on the pole has a
+ * switch. Nothing runs at rest. The swing is the one thing drawn from
+ * JavaScript, and its loop ends when the cables do; flight is a transform.
  */
 
 /* Each cable: where it leaves the crossarm (y0) and how far it sags (S), in
@@ -27,11 +32,18 @@ const cables = [
 ];
 const onCable = (c: (typeof cables)[number], t: number) => c.y0 + 4 * c.S * t * (1 - t);
 
-const pigeon = { t: 0.34, y: onCable(cables[0]!, 0.34) };
+const pigeons = [
+  { t: 0.24, c: 0, flip: false },
+  { t: 0.34, c: 0, flip: false },
+  { t: 0.365, c: 0, flip: true },
+  { t: 0.61, c: 1, flip: true },
+  { t: 0.74, c: 0, flip: false },
+].map((p) => ({ ...p, y: onCable(cables[p.c]!, p.t) }));
 const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
 ---
 
-<div class="wrap wire" aria-hidden="true">
+<div class="wrap wire" data-wire>
+  <div class="wire__span" aria-hidden="true">
   <svg class="wire__cables" viewBox="0 0 1000 72" preserveAspectRatio="none">
     {
       cables.map((c) => (
@@ -39,6 +51,9 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
           class={`wire__cable wire__cable--${c.kind}`}
           d={`M0 ${c.y0} Q 500 ${c.y0 + 2 * c.S} 1000 ${c.y0}`}
           stroke-width={c.w}
+          data-cable
+          data-y={c.y0}
+          data-sag={c.S}
           vector-effect="non-scaling-stroke"
         />
       ))
@@ -71,24 +86,197 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     <ellipse cx="10" cy="13" rx="5.5" ry="7.5" />
   </svg>
 
-  {/* a pigeon on the top line */}
-  <svg class="wire__pigeon" viewBox="0 0 18 13" style={`left: ${pigeon.t * 100}%; top: ${pigeon.y}px`}>
-    <path d="M2 9 C 3 5, 7 3.5, 11 4.5 C 13 5, 14 6.5, 13.5 8.5 C 12 10.5, 6 11, 2 9 Z" />
-    <path d="M1 8.5 L -1.5 9.5 L 1.5 10 Z" />
-    <g class="wire__head">
-      <circle cx="13.6" cy="3.4" r="2.1" />
-      <path d="M15.4 3.2 L 17 3.8 L 15.4 4.2 Z" />
-    </g>
-  </svg>
+  {
+    pigeons.map((p) => (
+      <span class="wire__perch" data-pigeon data-t={p.t} data-on={p.c} style={`left: ${p.t * 100}%; top: ${p.y}px`}>
+        <span class="wire__flight">
+          <svg class:list={['wire__pigeon', { 'wire__pigeon--flip': p.flip }]} viewBox="0 0 18 13" style={`--n: ${p.t * 7}s`}>
+            <path d="M2 9 C 3 5, 7 3.5, 11 4.5 C 13 5, 14 6.5, 13.5 8.5 C 12 10.5, 6 11, 2 9 Z" />
+            <path d="M1 8.5 L -1.5 9.5 L 1.5 10 Z" />
+            <path class="wire__wing" d="M4 7 C 5 1, 8 -3, 11 -4 C 11 0, 10.5 4, 9.5 7.5 Z" />
+            <g class="wire__head">
+              <circle cx="13.6" cy="3.4" r="2.1" />
+              <path d="M15.4 3.2 L 17 3.8 L 15.4 4.2 Z" />
+            </g>
+          </svg>
+        </span>
+      </span>
+    ))
+  }
+  </div>
+
+  {/* The street lamp on the left pole. It lights the footer. */}
+  <button type="button" class="wire__lamp" data-lamp aria-pressed="true" aria-label="Street lamp" title="Turn the lamp off">
+    <svg viewBox="0 0 76 40" aria-hidden="true">
+      <path class="wire__bracket" d="M2 30 C 14 12, 30 8, 50 9" />
+      <path class="wire__hood" d="M44 6 L70 8 L72 13 L45 13 Z" />
+      <rect class="wire__bulb" x="48" y="13" width="22" height="3.5" rx="1.75" />
+    </svg>
+  </button>
+  <span class="wire__light" aria-hidden="true"></span>
 </div>
+
+<script>
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const wire of document.querySelectorAll<HTMLElement>('[data-wire]')) {
+    const lamp = wire.querySelector<HTMLButtonElement>('[data-lamp]')!;
+    lamp.addEventListener('click', () => {
+      const on = lamp.getAttribute('aria-pressed') !== 'true';
+      lamp.setAttribute('aria-pressed', String(on));
+      lamp.title = on ? 'Turn the lamp off' : 'Turn the lamp on';
+    });
+
+    const span = wire.querySelector<HTMLElement>('.wire__span')!;
+    const cables = Array.from(wire.querySelectorAll<SVGPathElement>('[data-cable]')).map((el) => ({
+      el,
+      y0: Number(el.dataset.y),
+      sag: Number(el.dataset.sag),
+      x: 0, // how far the middle is from rest, px
+      v: 0,
+    }));
+    const birds = Array.from(wire.querySelectorAll<HTMLElement>('[data-pigeon]')).map((el) => ({
+      el,
+      flight: el.querySelector<HTMLElement>('.wire__flight')!,
+      t: Number(el.dataset.t),
+      cable: cables[Number(el.dataset.on)]!,
+      away: false,
+    }));
+
+    /* ---- the swing: a damped spring per cable, stepped at a fixed rate so it
+       feels the same at 60 and at 240 Hz, and stopped as soon as it settles. */
+    const STEP = 1 / 120;
+    let raf = 0;
+    let last = 0;
+    let owed = 0;
+
+    const draw = () => {
+      for (const c of cables) {
+        c.el.setAttribute('d', `M0 ${c.y0} Q 500 ${(c.y0 + 2 * (c.sag + c.x)).toFixed(2)} 1000 ${c.y0}`);
+      }
+      for (const b of birds) b.el.style.transform = `translate3d(0, ${(4 * b.cable.x * b.t * (1 - b.t)).toFixed(2)}px, 0)`;
+    };
+
+    const frame = (now: number) => {
+      // A tab that slept owes at most a tenth of a second, not the whole nap.
+      owed = Math.min(owed + (now - last) / 1000, 0.1);
+      last = now;
+      while (owed >= STEP) {
+        owed -= STEP;
+        for (const c of cables) {
+          c.v += (-90 * c.x - 2.6 * c.v) * STEP;
+          c.x += c.v * STEP;
+        }
+      }
+      const moving = cables.some((c) => Math.abs(c.x) > 0.08 || Math.abs(c.v) > 0.8);
+      if (!moving) for (const c of cables) c.x = c.v = 0;
+      draw();
+      raf = moving ? requestAnimationFrame(frame) : 0;
+    };
+
+    const push = (c: (typeof cables)[number], v: number) => {
+      c.v = Math.max(-170, Math.min(170, c.v + v));
+      if (raf) return;
+      last = performance.now();
+      owed = 0;
+      raf = requestAnimationFrame(frame);
+    };
+
+    /* ---- pigeons */
+    const leave = async (b: (typeof birds)[number], dir: number) => {
+      if (b.away) return;
+      b.away = true;
+      b.el.classList.add('is-flying');
+      push(b.cable, -26);
+      const far = dir * (220 + Math.random() * 260);
+      const high = -(130 + Math.random() * 90);
+      const face = dir > 0 ? 1 : -1;
+      const at = (x: number, y: number, k: number) => `translate3d(${x}px, ${y}px, 0) scaleX(${k})`;
+      const own = b.flight.querySelector('.wire__pigeon--flip') ? -1 : 1;
+      const out = b.flight.animate(
+        [
+          { transform: at(0, 0, face * own), opacity: 1 },
+          { transform: at(far * 0.35, high * 0.6, face * own), opacity: 1, offset: 0.45 },
+          { transform: at(far, high, face * own), opacity: 0 },
+        ],
+        { duration: 1500, easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)', fill: 'forwards' },
+      );
+      await out.finished.catch(() => {});
+      b.el.classList.remove('is-flying');
+      await new Promise((r) => setTimeout(r, 4000 + Math.random() * 6000));
+      b.el.classList.add('is-flying');
+      const back = b.flight.animate(
+        [
+          { transform: at(far, high, -face * own), opacity: 0 },
+          { transform: at(far * 0.25, high * 0.35, -face * own), opacity: 1, offset: 0.6 },
+          { transform: at(0, 0, -face * own), opacity: 1 },
+        ],
+        { duration: 1700, easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' },
+      );
+      out.cancel();
+      await back.finished.catch(() => {});
+      b.el.classList.remove('is-flying');
+      b.away = false;
+      if (!calm.matches) push(b.cable, 34);
+    };
+
+    /* ---- the pointer. One measurement a frame, however fast events arrive. */
+    let seen: { x: number; y: number } | null = null;
+    let queued: PointerEvent | null = null;
+    let before: number[] | null = null;
+
+    const look = () => {
+      const e = queued;
+      queued = null;
+      if (!e || calm.matches) return;
+      const r = span.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const t = Math.min(Math.max(x / r.width, 0), 1);
+      const side = cables.map((c) => Math.sign(y - (c.y0 + 4 * (c.sag + c.x) * t * (1 - t))));
+      if (seen && before) {
+        const dy = y - seen.y;
+        // A hit near a pole moves the span less than one in the middle.
+        side.forEach((s, i) => s !== before![i] && push(cables[i]!, Math.max(-9, Math.min(9, dy)) * 13 * (0.35 + 2.6 * t * (1 - t))));
+      }
+      seen = { x, y };
+      before = side;
+      for (const b of birds) {
+        const dx = b.t * r.width - x;
+        const by = b.cable.y0 + 4 * b.cable.sag * b.t * (1 - b.t) - 6;
+        if (!b.away && Math.hypot(dx, by - y) < 46) void leave(b, dx >= 0 ? 1 : -1);
+      }
+    };
+    const queue = (e: PointerEvent) => {
+      if (!queued) requestAnimationFrame(look);
+      queued = e;
+    };
+    wire.addEventListener('pointermove', queue, { passive: true });
+    wire.addEventListener('pointerdown', queue, { passive: true });
+    wire.addEventListener('pointerleave', () => (seen = before = null));
+
+    new IntersectionObserver(([e]) => wire.classList.toggle('is-near', e!.isIntersecting)).observe(wire);
+  }
+</script>
 
 <style>
   .wire {
     position: relative;
     /* In px, like the cables: the svg maps its 72 units onto exactly this. */
     height: 72px;
-    margin-top: 3rem;
-    pointer-events: none;
+    margin-top: 6rem;
+  }
+
+  .wire__span {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Room above and below for the pointer to arrive from. */
+  .wire::before {
+    content: '';
+    position: absolute;
+    inset: -2.5rem 0 -0.75rem;
   }
 
   .wire__cables {
@@ -156,7 +344,7 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     fill: none;
     stroke: var(--sp-fiacao);
     stroke-width: 1.6;
-    animation: coil-sway 9s ease-in-out infinite;
+    animation: coil-sway 9s ease-in-out infinite paused;
   }
 
   @keyframes coil-sway {
@@ -169,25 +357,150 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     }
   }
 
-  .wire__pigeon {
+  .wire__perch {
     position: absolute;
-    width: 1.15rem;
-    height: 0.85rem;
-    /* Feet on the line: the body's lowest point sits on the cable. */
-    transform-origin: 50% 100%;
-    transform: translate(-50%, calc(-100% + 2px));
-    fill: color-mix(in oklab, var(--sp-fg-muted) 75%, var(--sp-fiacao));
-    overflow: visible;
-    animation: pigeon-bob 9s ease-in-out infinite;
+    width: 0;
+    height: 0;
+    pointer-events: none;
   }
 
-  @keyframes pigeon-bob {
-    0%,
-    100% {
-      transform: translate(-50%, calc(-100% + 2px)) rotate(-0.8deg);
+  .wire__flight {
+    position: absolute;
+    left: -0.72rem;
+    bottom: -2px;
+    width: 1.45rem;
+    height: 1.05rem;
+    transform-origin: 50% 100%;
+  }
+
+  .is-flying .wire__flight {
+    will-change: transform, opacity;
+  }
+
+  .wire__pigeon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: color-mix(in oklab, var(--sp-fg-muted) 78%, var(--sp-fiacao));
+    overflow: visible;
+  }
+
+  .wire__pigeon--flip {
+    transform: scaleX(-1);
+  }
+
+  .wire__wing {
+    transform-box: fill-box;
+    transform-origin: 40% 100%;
+    transform: scaleY(0);
+    fill: color-mix(in oklab, var(--sp-fg-dim) 80%, var(--sp-fiacao));
+  }
+
+  .is-flying .wire__wing {
+    animation: flap 0.16s ease-in-out infinite alternate;
+  }
+
+  @keyframes flap {
+    from {
+      transform: scaleY(1);
     }
-    50% {
-      transform: translate(-50%, calc(-100% + 2.8px)) rotate(0.8deg);
+    to {
+      transform: scaleY(-0.55);
+    }
+  }
+
+  .wire__lamp {
+    appearance: none;
+    position: absolute;
+    z-index: 2;
+    left: -2px;
+    top: 34px;
+    width: 76px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .wire__lamp svg {
+    display: block;
+    width: 76px;
+    height: 40px;
+    overflow: visible;
+  }
+
+  .wire__lamp:focus-visible {
+    outline: 2px solid var(--sp-sodio);
+    outline-offset: 2px;
+  }
+
+  .wire__bracket {
+    fill: none;
+    stroke: color-mix(in oklab, var(--sp-fiacao) 70%, var(--sp-fg-muted));
+    stroke-width: 2.4;
+  }
+
+  .wire__hood {
+    fill: color-mix(in oklab, var(--sp-fiacao) 60%, var(--sp-fg-muted));
+  }
+
+  .wire__bulb {
+    fill: var(--sp-fiacao);
+  }
+
+  .wire__lamp:hover .wire__hood {
+    fill: var(--sp-fg-muted);
+  }
+
+  .wire__lamp[aria-pressed='true'] .wire__bulb {
+    fill: var(--sp-taxi-vivo);
+  }
+
+  /* The cone, from the bulb down over the footer's first column. */
+  .wire__light {
+    position: absolute;
+    z-index: -1;
+    left: 57px;
+    top: 50px;
+    width: 34rem;
+    height: 25rem;
+    margin-left: -17rem;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      60% 100% at 50% 0,
+      color-mix(in oklab, var(--sp-sodio) 30%, transparent),
+      color-mix(in oklab, var(--sp-sodio) 9%, transparent) 52%,
+      transparent 100%
+    );
+    clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+    filter: blur(7px);
+    transition: opacity 0.25s ease;
+  }
+
+  .wire__lamp[aria-pressed='true'] + .wire__light {
+    opacity: 1;
+    animation: strike 0.9s linear;
+  }
+
+  /* A sodium lamp does not switch on, it makes up its mind. */
+  @keyframes strike {
+    0%,
+    12%,
+    26% {
+      opacity: 0;
+    }
+    8%,
+    20% {
+      opacity: 0.5;
+    }
+    34%,
+    44% {
+      opacity: 0.3;
+    }
+    100% {
+      opacity: 1;
     }
   }
 
@@ -195,7 +508,12 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
   .wire__head {
     transform-box: fill-box;
     transform-origin: 30% 80%;
-    animation: pigeon 7s ease-in-out infinite;
+    animation: pigeon 7s ease-in-out calc(var(--n, 0s) * -1) infinite paused;
+  }
+
+  .wire:global(.is-near) .wire__head,
+  .wire:global(.is-near) .wire__coil {
+    animation-play-state: running;
   }
 
   @keyframes pigeon {
@@ -216,7 +534,7 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
   /* A short span on a phone: the wiring stays, the details go. */
   @media (max-width: 34rem) {
     .wire__coil,
-    .wire__pigeon {
+    .wire__perch:nth-of-type(even) {
       display: none;
     }
   }
@@ -224,7 +542,7 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
   @media (prefers-reduced-motion: reduce) {
     .wire__head,
     .wire__coil,
-    .wire__pigeon {
+    .wire__lamp[aria-pressed='true'] + .wire__light {
       animation: none;
     }
   }

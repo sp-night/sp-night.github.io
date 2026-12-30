@@ -1,0 +1,196 @@
+---
+/**
+ * The line along the river, under the footer. A train goes by when the footer
+ * comes into view and every so often after that; the sign counts down to the
+ * next one, and pressing it brings the train now.
+ *
+ * One transform on one element, and only while the footer is on screen. Under
+ * prefers-reduced-motion there is a line and no train.
+ */
+const cars = [0, 1, 2, 3, 4, 5];
+---
+
+<div class="rail" data-rail>
+  <div class="rail__track" aria-hidden="true">
+    <div class="train" data-train hidden>
+      {cars.map((i) => (
+        <span class:list={['train__car', { 'train__car--head': i === cars.length - 1 }]}><i /><i /><i /><i /></span>
+      ))}
+    </div>
+  </div>
+  <button type="button" class="rail__sign mono" data-train-call hidden aria-label="Bring the next train now">
+    <span class="rail__dot" aria-hidden="true"></span>
+    <span aria-hidden="true">next train <span data-train-eta>0:00</span></span>
+  </button>
+</div>
+
+<script>
+  const rail = document.querySelector<HTMLElement>('[data-rail]');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  if (rail) {
+    const train = rail.querySelector<HTMLElement>('[data-train]')!;
+    const call = rail.querySelector<HTMLButtonElement>('[data-train-call]')!;
+    const eta = rail.querySelector<HTMLElement>('[data-train-eta]')!;
+    const EVERY = 30;
+    let left = 1;
+    let near = false;
+    let clock = 0;
+    let ride: Animation | null = null;
+
+    const write = () => (eta.textContent = ride ? 'now' : `0:${String(left).padStart(2, '0')}`);
+
+    const go = async () => {
+      if (ride || calm.matches) return;
+      train.hidden = false;
+      const w = rail.clientWidth;
+      const len = train.offsetWidth;
+      ride = train.animate(
+        [{ transform: `translate3d(${-len - 40}px, 0, 0)` }, { transform: `translate3d(${w + 40}px, 0, 0)` }],
+        // The same speed on every screen, not the same time.
+        { duration: ((w + len + 80) / 330) * 1000, easing: 'cubic-bezier(0.3, 0.1, 0.7, 0.9)' },
+      );
+      write();
+      await ride.finished.catch(() => {});
+      ride = null;
+      train.hidden = true;
+      left = EVERY;
+      write();
+    };
+
+    const run = () => {
+      clearInterval(clock);
+      ride?.[near ? 'play' : 'pause']();
+      if (!near || calm.matches) return;
+      clock = window.setInterval(() => {
+        if (ride || document.hidden) return;
+        left -= 1;
+        if (left <= 0) void go();
+        else write();
+      }, 1000);
+    };
+
+    const setup = () => {
+      call.hidden = calm.matches;
+      if (calm.matches) ride?.finish();
+      run();
+    };
+    call.addEventListener('click', () => void go());
+    calm.addEventListener('change', setup);
+    new IntersectionObserver(([e]) => {
+      near = e!.isIntersecting;
+      run();
+    }).observe(rail);
+    setup();
+    write();
+  }
+</script>
+
+<style>
+  .rail {
+    position: relative;
+    margin-top: 2.5rem;
+  }
+
+  .rail__track {
+    position: relative;
+    height: 40px;
+    overflow: hidden;
+    contain: strict;
+    border-bottom: 2px solid var(--sp-fiacao);
+  }
+
+  /* the overhead line the train runs under */
+  .rail__track::before {
+    content: '';
+    position: absolute;
+    inset: 5px 0 auto;
+    height: 1px;
+    background: var(--sp-fiacao);
+  }
+
+  .train {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    gap: 3px;
+    will-change: transform;
+  }
+
+  .train[hidden] {
+    display: none;
+  }
+
+  .train__car {
+    position: relative;
+    width: 96px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    padding-bottom: 6px;
+    border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(
+      var(--sp-fg-dim) 0 3px,
+      color-mix(in oklab, var(--sp-fg-muted) 55%, var(--sp-concreto)) 3px 19px,
+      var(--sp-estaiada) 19px 22px,
+      var(--sp-concreto) 22px
+    );
+  }
+
+  .train__car i {
+    width: 15px;
+    height: 9px;
+    border-radius: 1px;
+    background: var(--sp-taxi);
+  }
+
+  .train__car--head {
+    border-radius: 3px 14px 2px 1px;
+  }
+
+  .train__car--head::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 5px;
+    width: 5px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--sp-taxi-vivo);
+    box-shadow: 0 0 14px 5px color-mix(in oklab, var(--sp-taxi) 55%, transparent);
+  }
+
+  .rail__sign {
+    appearance: none;
+    position: absolute;
+    right: max(var(--gutter), calc((100% - var(--wide)) / 2));
+    bottom: calc(100% + 0.6rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--sp-taxi);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    cursor: pointer;
+  }
+
+  .rail__sign[hidden] {
+    display: none;
+  }
+
+  .rail__sign:hover {
+    border-color: var(--sp-taxi);
+  }
+
+  .rail__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sp-estaiada);
+  }
+</style>

@@ -132,6 +132,8 @@ export const groupLede: Record<string, string> = {
 };
 
 /** One line under every port preview: what the picture is, and why it can be trusted. */
+export const screenshotCaption =
+  'The app itself, running this theme on a demo project. Switch the flavour in the header to see the other two.';
 export const previewCaption =
   'Synthetic: drawn from the palette itself, so it cannot drift from what you install. Switch the flavour in the header to redraw it.';
 

@@ -1,0 +1,323 @@
+---
+import Base from '../layouts/Base.astro';
+import { getImage } from 'astro:assets';
+import { flavor } from '../data/palette';
+import { portMedia } from '../data/screenshots';
+import { wallpapers } from '../data/wallpapers';
+
+const walls = await Promise.all(
+  wallpapers.map(async (w) => ({
+    ...w,
+    label: flavor(w.flavor).displayName,
+    file: `sp-night-${w.flavor}-${w.slug}.${w.image.format}`,
+    size: `${w.image.width} × ${w.image.height}`,
+    thumb: await getImage({ src: w.image, widths: [480, 800, 1280], width: 800, format: 'webp', quality: 78 }),
+    full: await getImage({ src: w.image, width: 1920, format: 'webp', quality: 82 }),
+  })),
+);
+const first = walls[0]!;
+---
+
+<Base
+  title="Wallpapers"
+  bare
+  description="São Paulo at night, drawn for SP Night: wallpapers to download, in the colors of the theme."
+>
+  <section class="walls" data-walls>
+    <h1 class="visually-hidden">Wallpapers</h1>
+
+    <div class="screen" data-screen data-preview-flavor={first.flavor}>
+      <img
+        class="screen__img"
+        data-screen-img
+        src={first.full.src}
+        width={first.image.width}
+        height={first.image.height}
+        alt={first.alt}
+        fetchpriority="high"
+      />
+      <div class="screen__desk" data-desk hidden>
+        <img data-desk-img src={portMedia('neovim', first.flavor).src} width="840" height="462" alt="" loading="lazy" />
+        <img data-desk-img src={portMedia('btop', first.flavor).src} width="840" height="462" alt="" loading="lazy" />
+      </div>
+
+      <div class="screen__bar">
+        <div class="wrap screen__row">
+          <p class="screen__title" aria-live="polite">
+            <strong data-screen-title>{first.title}</strong>
+            <span data-screen-place>{first.place}</span>
+          </p>
+          <div class="screen__actions">
+            <button type="button" class="btn" data-desk-toggle aria-pressed="false" hidden>With windows open</button>
+            <a class="btn btn--primary" data-screen-get href={first.image.src} download={first.file}>
+              Download <span class="screen__size mono" data-screen-size>{first.size}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <ul class="film" role="list">
+        {
+          walls.map((w, i) => (
+            <li>
+              <a
+                class="film__item"
+                id={w.slug}
+                href={w.image.src}
+                aria-current={i === 0 ? 'true' : undefined}
+                data-wall
+                data-full={w.full.src}
+                data-title={w.title}
+                data-place={w.place}
+                data-alt={w.alt}
+                data-size={w.size}
+                data-file={w.file}
+                data-flavor-id={w.flavor}
+                data-windows={JSON.stringify(['neovim', 'btop'].map((s) => portMedia(s, w.flavor).src))}
+              >
+                <img
+                  src={w.thumb.src}
+                  srcset={w.thumb.srcSet.attribute}
+                  sizes="(max-width: 40rem) 92vw, (max-width: 70rem) 46vw, 30vw"
+                  width="800"
+                  height="450"
+                  alt=""
+                  loading="lazy"
+                />
+                <span class="film__name">
+                  {w.title} <span class="mono">{w.label}</span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <aside class="walls__note">
+        <h2>On Omarchy they come with the theme.</h2>
+        <p>Install the port and the wallpapers of your flavour go along with every color.</p>
+        <a class="btn" href="/ports#omarchy">Get the Omarchy port →</a>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-walls]');
+  if (root) {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const items = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-wall]'));
+    const screen = $('[data-screen]');
+    const img = $<HTMLImageElement>('[data-screen-img]');
+    const get = $<HTMLAnchorElement>('[data-screen-get]');
+    const desk = $('[data-desk]');
+    const toggle = $<HTMLButtonElement>('[data-desk-toggle]');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let turn = 0;
+
+    const show = async (a: HTMLAnchorElement, scroll: boolean) => {
+      const mine = ++turn;
+      items.forEach((i) => (i === a ? i.setAttribute('aria-current', 'true') : i.removeAttribute('aria-current')));
+      const d = a.dataset;
+      if (scroll) screen.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
+      const probe = new Image();
+      probe.src = d.full!;
+      await probe.decode().catch(() => {});
+      // A slower picture that was asked for first must not win.
+      if (mine !== turn) return;
+      img.src = d.full!;
+      img.alt = d.alt!;
+      screen.dataset.previewFlavor = d.flavorId!;
+      $('[data-screen-title]').textContent = d.title!;
+      $('[data-screen-place]').textContent = d.place!;
+      $('[data-screen-size]').textContent = d.size!;
+      get.href = a.href;
+      get.download = d.file!;
+      const windows = JSON.parse(d.windows!) as string[];
+      desk.querySelectorAll('img').forEach((w, i) => (w.src = windows[i]!));
+      if (!calm.matches) img.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+    };
+
+    root.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-wall]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      history.replaceState(null, '', `#${a.id}`);
+      void show(a, true);
+    });
+
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      desk.hidden = !desk.hidden;
+      toggle.setAttribute('aria-pressed', String(!desk.hidden));
+    });
+
+    const fromHash = () => {
+      const a = items.find((i) => i.id === location.hash.slice(1));
+      if (a) void show(a, true);
+    };
+    addEventListener('hashchange', fromHash);
+    fromHash();
+  }
+</script>
+
+<style>
+  .screen {
+    position: relative;
+    height: min(calc(100svh - 4rem), 62vw);
+    min-height: 24rem;
+    overflow: hidden;
+    background: var(--sp-vao);
+  }
+
+  .screen__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .screen__desk {
+    position: absolute;
+    inset: 5% 4% 7.5rem;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .screen__desk[hidden] {
+    display: none;
+  }
+
+  .screen__desk img {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    opacity: 0.94;
+  }
+
+  .screen__bar {
+    position: absolute;
+    inset: auto 0 0;
+    padding-block: 5rem 1.5rem;
+    background: linear-gradient(transparent, color-mix(in oklab, var(--sp-vao) 92%, transparent));
+  }
+
+  .screen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+  }
+
+  .screen__title {
+    margin: 0;
+    display: grid;
+    color: var(--sp-fg);
+  }
+
+  .screen__title strong {
+    font-size: var(--step-3);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--sp-fg-vivo);
+  }
+
+  .screen__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .screen__size {
+    font-size: 0.75rem;
+    margin-left: 0.3rem;
+  }
+
+  .btn[aria-pressed='true'] {
+    border-color: var(--sp-glow);
+    color: var(--sp-glow);
+  }
+
+  .film {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(0.9rem, 1.4vw, 1.5rem);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  }
+
+  .film__item {
+    display: block;
+    text-decoration: none;
+    color: var(--sp-fg);
+  }
+
+  .film__item img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--r-m);
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    transition: outline-color 0.2s ease, filter 0.3s ease;
+    filter: brightness(0.86);
+  }
+
+  .film__item:hover img,
+  .film__item[aria-current] img {
+    filter: none;
+  }
+
+  .film__item[aria-current] img {
+    outline-color: var(--sp-glow);
+  }
+
+  .film__name {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 0.7rem;
+    font-weight: 650;
+  }
+
+  .film__name .mono {
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--sp-fg-muted);
+  }
+
+  .walls__note {
+    margin-block: clamp(4rem, 8vw, 7rem) 2rem;
+    display: grid;
+    justify-items: start;
+    gap: 0.8rem;
+  }
+
+  .walls__note > * {
+    margin: 0;
+  }
+
+  @media (max-width: 40rem) {
+    .screen {
+      height: 74svh;
+    }
+
+    .screen__desk {
+      grid-template-columns: 1fr;
+      align-content: center;
+    }
+
+    .screen__desk img + img {
+      display: none;
+    }
+  }
+</style>

@@ -14,6 +14,7 @@ import FlavorSwitcher from '../components/FlavorSwitcher.astro';
 import Logo from '../components/Logo.astro';
 import GithubIcon from '../components/GithubIcon.astro';
 import Wire from '../components/Wire.astro';
+import Train from '../components/Train.astro';
 import { flavorStylesheet, defaultFlavor, theme, flavor, org } from '../data/palette';
 
 interface Props {
@@ -42,6 +43,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   { href: '/ports', label: 'ports' },
   { href: '/palette', label: 'colors' },
+  { href: '/wallpapers', label: 'wallpapers' },
   { href: '/contribute', label: 'contribute' },
 ];
 const current = (href: string) => (path === href || path.startsWith(href + '/') ? 'page' : undefined);
@@ -56,6 +58,7 @@ const footerCols = [
       { href: org.engine, label: 'the contract and the tool ↗' },
       { href: org.site, label: 'this website ↗' },
       { href: '/ports', label: 'every port' },
+      { href: '/wallpapers', label: 'wallpapers' },
     ],
   },
   {
@@ -251,6 +254,8 @@ const jsonLd = {
           ))
         }
       </div>
+
+      <Train />
 
       <div class="wrap site-footer__base mono">
         <span>MIT</span>

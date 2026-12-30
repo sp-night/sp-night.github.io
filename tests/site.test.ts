@@ -3,7 +3,7 @@
  * per-flavour headline, the contrast floors drawn on /palette, and the
  * inventory page that must never ship.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONTRAST_POLICY, flavors, floorFor } from '../src/data/palette';
@@ -87,5 +87,19 @@ describe('/kit', () => {
   it('emits its route only under astro dev', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'src', 'pages', '[kit].astro'), 'utf8');
     expect(src).toMatch(/return import\.meta\.env\.DEV \? \[[^\]]*\] : \[\];/);
+  });
+});
+
+describe('wallpapers', () => {
+  // The gallery is built from the folder, so the two must agree both ways.
+  it('has copy for every picture and a picture for every copy', () => {
+    const dir = join(import.meta.dirname, '../src/assets/wallpapers');
+    const files = readdirSync(dir, { recursive: true })
+      .map(String)
+      .filter((f) => /\.(jpg|png)$/.test(f))
+      .map((f) => f.replace(/\.\w+$/, ''));
+    const source = readFileSync(join(import.meta.dirname, '../src/data/wallpapers.ts'), 'utf8');
+    const copy = [...source.matchAll(/^  '([a-z]+\/[a-z-]+)': \{/gm)].map((m) => m[1]);
+    expect(copy.sort()).toEqual(files.sort());
   });
 });
