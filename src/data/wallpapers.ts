@@ -9,6 +9,9 @@
  * scene composed for another screen sits beside it as `<slug>.ultrawide.jpg`
  * (21:9, 3440×1440 or more) and `<slug>.phone.jpg` (9:20, 1440×3200). Smaller
  * sizes are cut from these at build time, and nothing is ever scaled up.
+ *
+ * A scene that moves has a loop beside it too, `<slug>.mp4` and
+ * `<slug>.small.mp4`, made by scripts/grade-wallpapers.mjs --loops.
  */
 import type { ImageMetadata } from 'astro';
 import { flavors } from './palette';
@@ -17,6 +20,16 @@ const files = import.meta.glob<ImageMetadata>('../assets/wallpapers/*/*.{jpg,png
   eager: true,
   import: 'default',
 });
+
+const loops = import.meta.glob<string>('../assets/wallpapers/*/*.mp4', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const loopOf = (id: string) => {
+  const [full, small] = [`${id}.mp4`, `${id}.small.mp4`].map((f) => loops[`../assets/wallpapers/${f}`]);
+  return full && small ? { full, small } : undefined;
+};
 
 /** By scene, in the order the gallery shows them. */
 export const COPY: Record<string, { title: string; place: string; alt: string }> = {
@@ -83,6 +96,8 @@ export interface Wallpaper {
   image: ImageMetadata;
   /** The same scene composed for other screens, where it exists. */
   shapes: Partial<Record<Shape, ImageMetadata>>;
+  /** The same scene moving, where it does: 1080p, and 720p for small screens. */
+  loop?: { full: string; small: string };
   title: string;
   place: string;
   alt: string;
@@ -104,7 +119,7 @@ export const wallpapers: Wallpaper[] = [...byId]
     const shapes = Object.fromEntries(
       SHAPES.flatMap((s) => (byId.has(`${id}.${s}`) ? [[s, byId.get(`${id}.${s}`)!]] : [])),
     );
-    return { id, slug, flavor, image, shapes, ...copy };
+    return { id, slug, flavor, image, shapes, loop: loopOf(id), ...copy };
   })
   .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
 

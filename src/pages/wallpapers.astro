@@ -22,7 +22,10 @@ const sizes = (w: (typeof wallpapers)[number]) =>
 const walls = await Promise.all(
   wallpapers.map(async (w) => ({
     ...w,
-    sizes: await sizes(w),
+    sizes: [
+      ...(await sizes(w)),
+      ...(w.loop ? [{ label: 'Animated', size: '1080p · mp4', src: w.loop.full, file: `sp-night-${w.flavor}-${w.slug}-loop.mp4` }] : []),
+    ],
     thumb: await getImage({ src: w.image, widths: [480, 800, 1280], width: 800, format: 'webp', quality: 78 }),
     full: await getImage({ src: w.image, widths: widthsFor('desktop', w.image.width), width: 1920, format: 'webp', quality: 84 }),
   })),
@@ -80,6 +83,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                 loading={f.id === 'noite' ? 'eager' : 'lazy'}
                 fetchpriority={f.id === 'noite' ? 'high' : undefined}
               />
+              <video class="screen__loop" data-loop muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
               <div class="screen__cmp" data-cmp hidden style="--split: 50%">
                 <img
                   class="screen__cmp-img"
@@ -121,6 +125,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                   <span data-screen-place>{first.place}</span>
                 </p>
                 <div class="screen__actions">
+                  <button type="button" class="btn" data-loop-toggle hidden>Pause</button>
                   <button type="button" class="btn" data-cmp-toggle aria-pressed="false" hidden>Compare light</button>
                   <button type="button" class="btn" data-desk-toggle aria-pressed="false" hidden>With windows open</button>
                   <details class="get" data-get>
@@ -155,6 +160,8 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                       data-sizes={JSON.stringify(w.sizes)}
                       data-peers={JSON.stringify(peersFor(w))}
                       data-slug={w.slug}
+                      data-loop-full={w.loop?.full}
+                      data-loop-small={w.loop?.small}
                     >
                       <img
                         src={w.thumb.src}
@@ -166,7 +173,8 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
                         loading="lazy"
                       />
                       <span class="film__name">
-                        {w.title} <span class="mono">{w.place}</span>
+                        <span>{w.title} {w.loop && <span class="film__moves mono">animated</span>}</span>
+                        <span class="mono">{w.place}</span>
                       </span>
                     </a>
                   </li>
@@ -192,6 +200,10 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const shown = (el: HTMLElement) => el.dataset.f === document.documentElement.dataset.flavor;
 
+  /** Whether the scenes that can move are moving. Pausing one pauses them all. */
+  const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  let moving = !calm.matches && !saving;
+
   type Peer = { id: string; name: string; src: string; set: string };
 
   const galleries = Array.from(document.querySelectorAll<HTMLElement>('[data-walls]')).map((root) => {
@@ -210,6 +222,31 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     let turn = 0;
     let peers: Peer[] = JSON.parse(items[0]?.dataset.peers ?? '[]');
     let peerIdx = 0;
+
+    const video = $<HTMLVideoElement>('[data-loop]');
+    const loopToggle = $<HTMLButtonElement>('[data-loop-toggle]');
+    let inView = true;
+
+    /** Play the scene's loop over its still, or stop at once when it should not. */
+    const syncLoop = (at?: number) => {
+      const d = items.find((i) => i.hasAttribute('aria-current'))!.dataset;
+      const src = screen.clientWidth * devicePixelRatio > 1280 ? d.loopFull : d.loopSmall;
+      loopToggle.hidden = !src || !cmpBox.hidden;
+      loopToggle.textContent = moving ? 'Pause' : 'Play';
+      const mine = !!src && src === video.getAttribute('src');
+      // Another scene, or the light being compared: the still is what is shown.
+      if (!mine || !cmpBox.hidden) video.classList.remove('is-on');
+      if (!src || !moving || !shown(root) || !inView || document.hidden || !cmpBox.hidden) return video.pause();
+      if (!mine) video.src = src;
+      if (at !== undefined) video.currentTime = at;
+      // Refused (a battery saver, say): the still stays, and so does the button.
+      video.play().catch(() => {});
+    };
+    video.addEventListener('playing', () => video.classList.add('is-on'));
+    new IntersectionObserver(([e]) => {
+      inView = e!.isIntersecting;
+      syncLoop();
+    }).observe(screen);
 
     const load = async (set: string, src: string) => {
       const probe = new Image();
@@ -253,6 +290,8 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       items.forEach((i) => (i === a ? i.setAttribute('aria-current', 'true') : i.removeAttribute('aria-current')));
       const d = a.dataset;
       const seen = shown(root);
+      video.pause();
+      video.classList.remove('is-on');
       if (seen) {
         if (scroll) screen.scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' });
         await load(d.set!, d.full!);
@@ -267,6 +306,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       peers = JSON.parse(d.peers ?? '[]');
       peerIdx = 0;
       syncCompare();
+      syncLoop();
       get.open = false;
       list.replaceChildren(
         ...(JSON.parse(d.sizes!) as { label: string; size: string; src: string; file: string }[]).map((s) => {
@@ -304,6 +344,9 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       cmpBox,
       cmpToggle,
       syncCompare,
+      syncLoop,
+      loopToggle,
+      video,
       ready: () => load(img.srcset, img.src),
     };
   });
@@ -320,8 +363,21 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       g.cmpBox.hidden = mode !== 'compare';
       g.cmpToggle.setAttribute('aria-pressed', String(mode === 'compare'));
       g.syncCompare();
+      g.syncLoop();
     }
   };
+
+  const syncLoops = () => galleries.forEach((g) => g.syncLoop());
+  document.addEventListener('visibilitychange', syncLoops);
+  calm.addEventListener('change', () => {
+    moving = !calm.matches;
+    syncLoops();
+  });
+  // The other light picks the scene up where this one left it.
+  document.addEventListener('sp:flavor', () => {
+    const at = Math.max(...galleries.map((g) => (g.video.classList.contains('is-on') ? g.video.currentTime : 0)));
+    for (const g of galleries) g.syncLoop(shown(g.root) ? at : undefined);
+  });
 
   for (const g of galleries) {
     g.root.addEventListener('click', (e) => {
@@ -332,6 +388,10 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
       showAll(a.dataset.slug!);
     });
     g.toggle.addEventListener('click', () => setMode(g.desk.hidden ? 'desk' : null));
+    g.loopToggle.addEventListener('click', () => {
+      moving = !moving;
+      syncLoops();
+    });
     g.cmpToggle.addEventListener('click', () => setMode(g.cmpBox.hidden ? 'compare' : null));
   }
 
@@ -392,6 +452,21 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     height: 100%;
     object-fit: cover;
     border-radius: inherit;
+  }
+
+  .screen__loop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .screen__loop.is-on {
+    opacity: 1;
+    transition: opacity 0.8s ease;
   }
 
   .screen__cmp {
@@ -644,6 +719,12 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     gap: 0.1rem;
     margin-top: 0.7rem;
     font-weight: 650;
+  }
+
+  .film__name .mono.film__moves {
+    margin-left: 0.35rem;
+    font-size: 0.68rem;
+    color: var(--sp-glow);
   }
 
   .film__name .mono {

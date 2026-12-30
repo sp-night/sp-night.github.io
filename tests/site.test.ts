@@ -3,7 +3,7 @@
  * per-flavour headline, the contrast floors drawn on /palette, and the
  * inventory page that must never ship.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contrast as pageContrast } from '../src/data/contrast-math';
@@ -106,6 +106,20 @@ describe('wallpapers', () => {
     expect(copy.sort()).toEqual([...new Set(files.map((f) => f.split('/')[1]))].sort());
     // Whatever the page is wearing, its gallery has something in it.
     for (const f of flavors) expect(files.some((id) => id.startsWith(`${f.id}/`)), f.id).toBe(true);
+  });
+});
+
+describe('animated wallpapers', () => {
+  it('have both sizes and the still they play over', () => {
+    const dir = join(import.meta.dirname, '../src/assets/wallpapers');
+    const files = readdirSync(dir, { recursive: true }).map(String);
+    const loops = files.filter((f) => f.endsWith('.mp4'));
+    for (const f of loops) {
+      const id = f.replace(/(\.small)?\.mp4$/, '');
+      for (const ext of ['jpg', 'mp4', 'small.mp4']) expect(files, f).toContain(`${id}.${ext}`);
+      // It plays by itself, so it has to be light.
+      expect(statSync(join(dir, f)).size, f).toBeLessThan(2_000_000);
+    }
   });
 });
 
