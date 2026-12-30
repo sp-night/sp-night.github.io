@@ -18,17 +18,20 @@ const roles = base.roles;
 /**
  * Why each floor is what it is. Copy — the floors themselves, their severity and
  * their order come from CONTRAST_POLICY, which is the audit's own output. This
- * table used to be written by hand and had drifted: it claimed fg_dim was held to
- * the surface's floor everywhere, when the tool holds it to AA on laje and 3:1 on
- * the rest.
+ * table used to be written by hand, and it drifted from what the tool enforced.
  */
 const policyWhy: Record<string, string> = {
   vao: 'the deepest background — floats, popups, the terminal',
   laje: 'the default surface; everything readable sits here',
   concreto: 'panels, cards and bars',
-  vidro: 'selection and elevation — short-lived, never body text',
-  fg_dim: 'comments and secondary text: comfortable where you read, legible elsewhere',
-  fg_muted: 'ornaments and disabled text: reported, not blocking',
+  vidro: 'selection and elevation: syntax colours stay on, so it gets read',
+  gramado: 'an added line in a diff',
+  faixa: 'a modified line in a diff',
+  tijolo: 'a removed line in a diff',
+  gramado_forte: 'the added words inside that line',
+  faixa_forte: 'the modified words inside that line, and a search hit',
+  tijolo_forte: 'the removed words inside that line',
+  fg_muted: 'line numbers and hints: quiet, but still text where code is read',
   fiacao: 'borders are structure, not text',
 };
 
@@ -379,9 +382,9 @@ const glossary = [
       </table>
     </div>
     <p>
-      <code class="mono">fg_dim</code> is the delicate one, and it is why the table has two rows for
-      it: a comment you cannot read is a comment you delete, so it holds full AA on
-      <code class="mono">laje</code> where you actually read, and only has to stay legible elsewhere.
+      <code class="mono">fg_dim</code> is the delicate one, and it gets no exception: a comment you
+      cannot read is a comment you delete, so it holds full AA on every surface, a selection and a
+      diff included.
     </p>
   </section>
 
