@@ -51,6 +51,138 @@ if (scene && !calm.matches && 'IntersectionObserver' in window) {
 }
 
 /*
+ * Subtle damped mouse parallax across the hero diorama — fine pointer only,
+ * zero effect under prefers-reduced-motion or while the hero is off screen.
+ */
+if (scene && !calm.matches && matchMedia('(pointer: fine)').matches) {
+  let tx = 0;
+  let ty = 0;
+  let cx = 0;
+  let cy = 0;
+  let raf = 0;
+
+  const step = () => {
+    cx += (tx - cx) * 0.08;
+    cy += (ty - cy) * 0.08;
+    scene.style.setProperty('--sp-mx', cx.toFixed(4));
+    scene.style.setProperty('--sp-my', cy.toFixed(4));
+    if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) {
+      raf = requestAnimationFrame(step);
+    } else {
+      raf = 0;
+    }
+  };
+
+  scene.addEventListener(
+    'pointermove',
+    (e) => {
+      const r = scene.getBoundingClientRect();
+      tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(step);
+    },
+    { passive: true },
+  );
+
+  scene.addEventListener('pointerleave', () => {
+    tx = 0;
+    ty = 0;
+    if (!raf) raf = requestAnimationFrame(step);
+  });
+}
+
+/*
+ * Interactive skyline landmark HUD: hovering or clicking any landmark in the
+ * hero SVG opens a floating glass card with its name and SP Night colour link.
+ */
+const skyWrap = document.querySelector<HTMLElement>('[data-skyline-wrap]');
+const hud = document.getElementById('landmark-hud');
+
+if (skyWrap && hud) {
+  const hudName = hud.querySelector<HTMLElement>('.landmark-hud__name');
+  const hudMeta = hud.querySelector<HTMLElement>('.landmark-hud__meta');
+  let hideTimer = 0;
+
+  const showLandmark = (el: Element) => {
+    const name = el.getAttribute('data-landmark');
+    if (!name || !hudName || !hudMeta) return;
+    clearTimeout(hideTimer);
+    const wrapBox = skyWrap.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const x = Math.min(Math.max(box.left + box.width / 2 - wrapBox.left, 110), wrapBox.width - 110);
+    const y = Math.max(box.top - wrapBox.top + 8, 46);
+    const color = el.getAttribute('data-color') || '--sp-glow';
+
+    hudName.textContent = name;
+    hudMeta.textContent = el.getAttribute('data-meta') || '';
+    hud.style.setProperty('--hud-x', `${x.toFixed(0)}px`);
+    hud.style.setProperty('--hud-y', `${y.toFixed(0)}px`);
+    hud.style.setProperty('--hud-color', `var(${color})`);
+    hud.hidden = false;
+    requestAnimationFrame(() => hud.classList.add('is-open'));
+  };
+
+  const hideLandmark = () => {
+    hud.classList.remove('is-open');
+    clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(() => {
+      if (!hud.classList.contains('is-open')) hud.hidden = true;
+    }, 200);
+  };
+
+  skyWrap.addEventListener('pointerover', (e) => {
+    const lm = (e.target as Element | null)?.closest('[data-landmark]');
+    if (lm) showLandmark(lm);
+  });
+
+  skyWrap.addEventListener('pointerout', (e) => {
+    const from = (e.target as Element | null)?.closest('[data-landmark]');
+    const to = (e.relatedTarget as Element | null)?.closest('[data-landmark]');
+    if (from && from !== to) hideLandmark();
+  });
+
+  skyWrap.addEventListener('click', (e) => {
+    const lm = (e.target as Element | null)?.closest('[data-landmark]');
+    if (lm) showLandmark(lm);
+    else hideLandmark();
+  });
+
+  document.addEventListener('sp:flavor', hideLandmark);
+}
+
+/*
+ * Lightweight cursor spotlight on interactive cards: only updates the single
+ * card currently under the pointer (zero idle cost).
+ */
+if (!calm.matches && matchMedia('(pointer: fine)').matches) {
+  const CARD_SEL = '.fact, .home-port__link, .port, .color, .flavor-card, .flavor-note, .repos li';
+  let activeCard: HTMLElement | null = null;
+  let spotRaf = 0;
+  let mx = 0;
+  let my = 0;
+
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      const card = (e.target as HTMLElement | null)?.closest<HTMLElement>(CARD_SEL) ?? null;
+      if (!card) return;
+      activeCard = card;
+      mx = e.clientX;
+      my = e.clientY;
+      if (spotRaf) return;
+      spotRaf = requestAnimationFrame(() => {
+        spotRaf = 0;
+        if (!activeCard) return;
+        const r = activeCard.getBoundingClientRect();
+        activeCard.style.setProperty('--spot-x', `${(mx - r.left).toFixed(1)}px`);
+        activeCard.style.setProperty('--spot-y', `${(my - r.top).toFixed(1)}px`);
+      });
+    },
+    { passive: true },
+  );
+}
+
+/*
  * The markup carries the final number, so without JS — or under reduced
  * motion, where this is never called — the fact is simply stated. The count
  * only starts once the card is revealed, while it is still fading in, so the

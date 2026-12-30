@@ -248,10 +248,180 @@ hr {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in oklab, var(--sp-vao) 88%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in oklab, var(--sp-vao) 84%, transparent);
+  backdrop-filter: blur(14px);
   border-bottom: var(--border);
   transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
+}
+
+/* A 2px luminous horizon rail along the top of the viewport, tinted per flavour. */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--sp-glow) 75%, transparent) 24%,
+    var(--sp-glow) 50%,
+    color-mix(in oklab, var(--sp-estaiada) 65%, transparent) 78%,
+    transparent 100%
+  );
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity var(--sp-retint) ease;
+}
+
+/* ----------------------------------------------------- inner-page atmosphere */
+
+.page-shell {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.page-body {
+  position: relative;
+  z-index: 1;
+}
+
+/* Smooth staggered opening entrance on every inner page */
+.page-body > .eyebrow {
+  animation: rise 0.55s 0ms var(--sp-ease) both;
+}
+.page-body > h1 {
+  animation: rise 0.65s 60ms var(--sp-ease) both;
+}
+.page-body > .lede {
+  animation: rise 0.65s 120ms var(--sp-ease) both;
+}
+
+/* Cursor spotlight sheen shared by interactive cards */
+.fact,
+.home-port__link,
+.port,
+.color,
+.flavor-card,
+.flavor-note,
+.repos li {
+  background-image: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, -120px),
+    color-mix(in oklab, var(--card-color, var(--sp-glow)) 12%, transparent),
+    transparent 65%
+  );
+}
+
+/* Floating bottom-right glass copy toast */
+.copy-toast {
+  position: fixed;
+  right: clamp(1rem, 2.5vw, 1.75rem);
+  bottom: clamp(1rem, 2.5vw, 1.75rem);
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.76rem;
+  color: var(--sp-fg-vivo);
+  background: color-mix(in oklab, var(--sp-concreto) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in oklab, var(--sp-glow) 45%, var(--sp-fiacao));
+  border-radius: var(--r-pill);
+  box-shadow:
+    0 18px 40px -16px color-mix(in oklab, var(--sp-vao) 95%, transparent),
+    0 0 28px -14px var(--sp-glow);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(14px) scale(0.95);
+  transition: opacity 0.22s ease, transform 0.28s var(--sp-ease);
+}
+
+.copy-toast.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.copy-toast__dot {
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* Flavor-aware atmospheric backdrop behind every inner page's opening header so
+   no screen ever feels like a bare grey sheet. */
+.page-atmo {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: min(32rem, 62vh);
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 72% 85% at 50% -18%,
+      color-mix(in oklab, var(--sp-glow) 22%, transparent) 0%,
+      color-mix(in oklab, var(--sp-glow) 7%, transparent) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 45% 60% at 86% 4%,
+      color-mix(in oklab, var(--sp-estaiada) 10%, transparent) 0%,
+      transparent 70%
+    );
+  transition: opacity var(--sp-retint) ease;
+}
+
+/* Subtle per-flavor atmospheric texture on inner pages */
+html[data-flavor='noite'] .page-atmo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 22%, color-mix(in oklab, var(--sp-fg-vivo) 28%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle at 74% 16%, color-mix(in oklab, var(--sp-sereno) 30%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle at 88% 34%, color-mix(in oklab, var(--sp-fg) 22%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle at 38% 12%, color-mix(in oklab, var(--sp-fg) 18%, transparent) 1px, transparent 1.5px),
+    radial-gradient(circle at 62% 28%, color-mix(in oklab, var(--sp-sodio) 25%, transparent) 1px, transparent 1.5px);
+  opacity: 0.65;
+}
+
+html[data-flavor='garoa'] .page-atmo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    102deg,
+    transparent 0 28px,
+    color-mix(in oklab, var(--sp-sereno) 4%, transparent) 28px 29px
+  );
+  -webkit-mask-image: linear-gradient(to bottom, black 10%, transparent 90%);
+  mask-image: linear-gradient(to bottom, black 10%, transparent 90%);
+}
+
+html[data-flavor='jaragua'] .page-atmo {
+  background:
+    radial-gradient(
+      ellipse 70% 80% at 50% -18%,
+      color-mix(in oklab, var(--sp-ibira) 20%, transparent) 0%,
+      color-mix(in oklab, var(--sp-ibira) 6%, transparent) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 40% 50% at 14% 8%,
+      color-mix(in oklab, var(--sp-sodio) 10%, transparent) 0%,
+      transparent 70%
+    );
+}
+
+html[data-flavor='jaragua'] .page-atmo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 22% 26%, color-mix(in oklab, var(--sp-ibira-vivo) 38%, transparent) 1.5px, transparent 5px),
+    radial-gradient(circle at 79% 20%, color-mix(in oklab, var(--sp-ibira-vivo) 34%, transparent) 1.5px, transparent 5px),
+    radial-gradient(circle at 64% 38%, color-mix(in oklab, var(--sp-fg) 22%, transparent) 1px, transparent 2px);
 }
 
 .site-header__inner {
@@ -651,7 +821,11 @@ hr {
   border: var(--border);
   border-radius: var(--radius);
   padding: var(--pad-card);
-  transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--sp-fg) 6%, transparent),
+    0 12px 28px -22px color-mix(in oklab, var(--sp-vao) 95%, transparent);
+  transition: background-color var(--sp-retint) ease, border-color var(--sp-retint) ease,
+    box-shadow 0.3s ease, transform 0.25s var(--sp-ease);
 }
 
 .pill {
@@ -854,7 +1028,7 @@ hr {
 }
 
 ::view-transition-new(root) {
-  animation: sp-wipe 0.7s var(--sp-ease) both;
+  animation: sp-wipe 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sp-wipe {

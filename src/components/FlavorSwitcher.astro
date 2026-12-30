@@ -111,6 +111,29 @@ const dot = (f: (typeof flavors)[number]) => {
   // Sync the buttons with whatever the head script already set on <html>.
   apply(root.dataset.flavor || ids[0]!, false);
 
+  // Any card or chip tagged `data-pick-flavor="<id>"` triggers the same radial wipe.
+  document.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-pick-flavor]');
+    if (!target) return;
+    const id = target.dataset.pickFlavor;
+    if (!id) return;
+    const at = e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined;
+    swap(id, target, at);
+  });
+
+  // Quick keyboard shortcuts: press 1 / 2 / 3 anywhere (outside text fields) to switch flavours.
+  const uniqueIds = Array.from(new Set(ids));
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement | null)?.isContentEditable) return;
+    const idx = Number(e.key) - 1;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= uniqueIds.length) return;
+    const id = uniqueIds[idx]!;
+    const btn = buttons.find((b) => b.dataset.flavorBtn === id);
+    if (btn) swap(id, btn);
+  });
+
   buttons.forEach((btn, i) => {
     btn.addEventListener('click', (e) => {
       const id = btn.dataset.flavorBtn!;

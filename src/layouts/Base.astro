@@ -205,10 +205,25 @@ const jsonLd = {
     </header>
 
     <main id="main">
-      {bare ? <slot /> : <div class="wrap section"><slot /></div>}
+      {
+        bare ? (
+          <slot />
+        ) : (
+          <div class="page-shell">
+            <div class="page-atmo" aria-hidden="true" />
+            <div class="wrap section page-body">
+              <slot />
+            </div>
+          </div>
+        )
+      }
     </main>
 
     <p id="copy-status" class="visually-hidden" role="status" aria-live="polite"></p>
+    <div id="copy-toast" class="copy-toast mono" aria-hidden="true">
+      <span class="copy-toast__dot"></span>
+      <span class="copy-toast__text"></span>
+    </div>
 
     {/* The footer hangs from a wire instead of sitting under a rule. */}
     <Wire />
