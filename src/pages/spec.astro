@@ -4,7 +4,7 @@ import {
   flavors,
   GROUPS,
   GROUP_IDS,
-  COLOUR_COUNT,
+  COLOR_COUNT,
   MEASURED_PAIRS,
   CONTRAST_POLICY,
   keyVar,
@@ -60,7 +60,7 @@ const syntaxRows: Array<[string, ColorKey]> = [
 const glossary = [
   {
     term: 'flavour',
-    def: `One complete variant of the theme — noite, garoa or jaragua. Same ${COLOUR_COUNT} names, different values.`,
+    def: `One complete variant of the theme — noite, garoa or jaragua. Same ${COLOR_COUNT} names, different values.`,
   },
   {
     term: 'palette key',
@@ -149,7 +149,7 @@ const glossary = [
       <li>
         <strong class="mono">1 · palette</strong>
         <span>
-          {COLOUR_COUNT} named colors per flavour, in a single JSON file. This is the only place a hex value is
+          {COLOR_COUNT} named colors per flavour, in a single JSON file. This is the only place a hex value is
           ever written down.
         </span>
       </li>
@@ -218,7 +218,7 @@ const glossary = [
   <section aria-labelledby="colors">
     <h2 id="colors">The colors</h2>
     <p>
-      Every flavour has the same {COLOUR_COUNT} keys. Only the values change, so a port mapped once works for
+      Every flavour has the same {COLOR_COUNT} keys. Only the values change, so a port mapped once works for
       all of them.
     </p>
 

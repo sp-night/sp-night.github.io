@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import ColorCard from '../components/ColorCard.astro';
-import { COLOUR_COUNT, GROUPS, GROUP_IDS, flavors, keyVar, roleVar } from '../data/palette';
+import { COLOR_COUNT, GROUPS, GROUP_IDS, flavors, keyVar, roleVar } from '../data/palette';
 
 const groupOrder = GROUP_IDS;
 
@@ -30,7 +30,7 @@ const interactiveRoles = [
 
 <Base
   title="Colors"
-  description={`${COLOUR_COUNT} colors across three dark flavours, each named after something in São Paulo — interactive formats, live roles, and WCAG contrast.`}
+  description={`${COLOR_COUNT} colors across three dark flavours, each named after something in São Paulo — interactive formats, live roles, and WCAG contrast.`}
 >
   {/* Color-vision deficiency, only applied when toggled in the sandbox. The matrices are the
       engine's own (Viénot, Brettel & Mollon 1999, in linear RGB: internal/color/color.go), so
@@ -50,7 +50,7 @@ const interactiveRoles = [
   </svg>
 
   <p class="eyebrow">colors</p>
-  <h1>{COLOUR_COUNT} colors, three ways to look at the same city</h1>
+  <h1>{COLOR_COUNT} colors, three ways to look at the same city</h1>
   <p class="lede">
     Every flavour is dark by decision, not by omission. Pick a flavour, test roles and contrast
     live, choose your output format, and click any swatch to copy.
@@ -206,7 +206,7 @@ const interactiveRoles = [
 
   <div class="palette-bar">
     <nav class="palette-filter mono" aria-label="Filter color groups" data-palette-filter>
-      <button type="button" aria-pressed="true" data-pf="all">All ({COLOUR_COUNT})</button>
+      <button type="button" aria-pressed="true" data-pf="all">All ({COLOR_COUNT})</button>
       {
         groupOrder.map((g) => (
           <button type="button" aria-pressed="false" data-pf={g}>

@@ -16,7 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ports } from '../src/data/ports';
-import { COLOUR_COUNT, flavors } from '../src/data/palette';
+import { COLOR_COUNT, flavors } from '../src/data/palette';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
@@ -60,8 +60,8 @@ describe('the counts the README states in prose', () => {
   it('agrees with the contract on how many colors there are', () => {
     const stale = readme.match(/\b(\d+) colors\b/g) ?? [];
     for (const claim of stale) {
-      expect(claim, 'a color count in the README is out of date').toBe(`${COLOUR_COUNT} colors`);
+      expect(claim, 'a color count in the README is out of date').toBe(`${COLOR_COUNT} colors`);
     }
-    expect(readme, 'the colors badge is out of date').toContain(`colors-${COLOUR_COUNT}-`);
+    expect(readme, 'the colors badge is out of date').toContain(`colors-${COLOR_COUNT}-`);
   });
 });

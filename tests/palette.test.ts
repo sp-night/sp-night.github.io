@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import paletteJson from '../src/data/palette.json';
 import {
-  COLOUR_COUNT,
+  COLOR_COUNT,
   CONTRAST_POLICY,
   GROUPS,
   GROUP_IDS,
@@ -181,7 +181,7 @@ describe('CSS emission', () => {
     const block = cssVars(flavor('noite'));
     expect(block).toContain('--sp-vao:');
     expect(block).toContain('--sp-brasa-vivo:');
-    expect(block.match(/--sp-/g)).toHaveLength(COLOUR_COUNT);
+    expect(block.match(/--sp-/g)).toHaveLength(COLOR_COUNT);
   });
 
   it('emits a :root block and a visibility rule per flavour', () => {
