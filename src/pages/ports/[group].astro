@@ -25,6 +25,7 @@ import { inlineMd } from '../../data/guide';
 import { flavors } from '../../data/palette';
 import { groupLede, arrangedCaption, previewCaption, screenshotCaption } from '../../data/content';
 import { portMedia } from '../../data/screenshots';
+import { quickInstall } from '../../data/install';
 
 export const getStaticPaths = (() =>
   portsByGroup.map((g, i) => ({
@@ -155,13 +156,20 @@ const list =
           </dialog>
 
           <h3>Install</h3>
-          {flavors.map((f) => (
-            <CodeBlock flavor={f.id} label="the file goes here" code={expand(p.install, f.id, f.label)} />
-          ))}
-          {p.activate &&
-            flavors.map((f) => (
-              <CodeBlock flavor={f.id} label="then add this" code={expand(p.activate!, f.id, f.label)} />
-            ))}
+          {flavors.map((f) => {
+            const qi = quickInstall(p, f.id);
+            const activate = p.activate ? expand(p.activate, f.id, f.label) : '';
+            const alreadyActivates = activate && qi.command.includes(activate);
+            const filePath = expand(p.install, f.id, f.label);
+            return (
+              <div data-f={f.id}>
+                <CodeBlock label={`01 · ${qi.label}`} code={qi.command} highlight />
+                {activate && !alreadyActivates && (
+                  <CodeBlock label={`02 · activate (${filePath})`} code={activate} />
+                )}
+              </div>
+            );
+          })}
           <p class="muted port__follow">
             Those are the paths for the flavour selected in the header — switch it and they follow.
           </p>
