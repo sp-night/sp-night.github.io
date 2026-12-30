@@ -29,7 +29,7 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
         <button type="button" class="win" data-preview-flavor={f.id} data-pick-flavor={f.id} data-win={f.id} aria-pressed="false">
           <span class="win__scene" aria-hidden="true">
             {w ? (
-              <Image src={w.image} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 50rem) 100vw, 62vw" format="webp" quality={78} loading="lazy" />
+              <Image src={w.image} alt="" widths={[640, 1280, 1920, 2560]} sizes="(max-width: 50rem) max(100vw, 47rem), max(62vw, 78rem)" format="webp" quality={78} loading="lazy" />
             ) : (
               <WindowScene flavor={f.id} />
             )}
@@ -63,7 +63,7 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
         flavors.flatMap((f) => wallpapersOf(f.id).slice(0, 6)).map((w) => (
           <li data-f={w.flavor}>
             <a href={`/wallpapers#${w.slug}`} aria-label={`${w.title} wallpaper`}>
-              <Image src={w.image} alt="" width={480} format="webp" quality={74} loading="lazy" />
+              <Image src={w.image} alt="" widths={[480, 960]} sizes="22rem" format="webp" quality={78} loading="lazy" />
               <span>{w.title}</span>
             </a>
           </li>
@@ -269,9 +269,16 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  }
+
+  /* A full row shares the width; one or two pictures stay thumbnails instead of
+     being blown up to fill it. The cap is the `sizes` above. */
+  .take li {
+    flex: 1 1 8.5rem;
+    max-width: 22rem;
   }
 
   .take .btn {
@@ -333,8 +340,8 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
       margin-left: -70vw;
     }
 
-    .take ul {
-      grid-template-columns: repeat(3, 1fr);
+    .take li {
+      flex-basis: 28%;
     }
   }
 
