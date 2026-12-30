@@ -5,8 +5,8 @@
  *
  * A span between two poles standing at the edges of the content: two power
  * lines on stacked crossarms and, lower and heavier, the telecom bundle every
- * street in the city has, with the spare cable coiled near a pole. A pigeon
- * sits on the top line.
+ * street in the city has, with a pair of sneakers thrown over it. Pigeons
+ * sit on the lines.
  *
  * The first version stretched three bare curves across the whole window and
  * hung them on the seam between two sections. Without poles nothing said
@@ -39,7 +39,7 @@ const pigeons = [
   { t: 0.61, c: 1, flip: true },
   { t: 0.74, c: 0, flip: false },
 ].map((p) => ({ ...p, y: onCable(cables[p.c]!, p.t) }));
-const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
+const shoes = { t: 0.86, y: onCable(cables[2]!, 0.86) };
 ---
 
 <div class="wrap wire" data-wire>
@@ -80,11 +80,18 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     ))
   }
 
-  {/* the spare telecom cable, coiled and hung near the pole */}
-  <svg class="wire__coil" viewBox="0 0 20 24" style={`left: ${coil.t * 100}%; top: ${coil.y}px`}>
-    <ellipse cx="10" cy="12" rx="7" ry="9" />
-    <ellipse cx="10" cy="13" rx="5.5" ry="7.5" />
-  </svg>
+  {/* a pair of sneakers, tied by the laces and thrown over the line */}
+  <span class="wire__shoes" data-shoes data-t={shoes.t} data-on="2" style={`left: ${shoes.t * 100}%; top: ${shoes.y}px`}>
+    <svg viewBox="-20 0 40 46">
+      <path class="wire__lace" d="M-1 0 C -3 8, -7 14, -7 23 M1 0 C 3 10, 7 18, 7 30" />
+      {[[-7, 22, 1], [7, 29, -1]].map(([x, y, k]) => (
+        <g transform={`translate(${x} ${y}) scale(${k} 1) rotate(62)`}>
+          <path class="wire__upper" d="M-2 -4 C 0 -3, 2 -3, 4 -4 C 6 -1, 10 0, 13 1.5 C 14.5 2.5, 14.5 4, 14 5 H-3 C -3.5 2, -3 -1, -2 -4 Z" />
+          <path class="wire__sole" d="M-3.2 5 H14.2 V7.4 H-3.2 Z" />
+        </g>
+      ))}
+    </svg>
+  </span>
 
   {
     pigeons.map((p) => (
@@ -143,6 +150,10 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
       away: false,
     }));
 
+    const hung = wire.querySelector<HTMLElement>('[data-shoes]')!;
+    // A pendulum on the telecom line: angle in degrees, and its speed.
+    const shoes = { t: Number(hung.dataset.t), cable: cables[Number(hung.dataset.on)]!, a: 0, v: 0 };
+
     /* ---- the swing: a damped spring per cable, stepped at a fixed rate so it
        feels the same at 60 and at 240 Hz, and stopped as soon as it settles. */
     const STEP = 1 / 120;
@@ -155,6 +166,8 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
         c.el.setAttribute('d', `M0 ${c.y0} Q 500 ${(c.y0 + 2 * (c.sag + c.x)).toFixed(2)} 1000 ${c.y0}`);
       }
       for (const b of birds) b.el.style.transform = `translate3d(0, ${(4 * b.cable.x * b.t * (1 - b.t)).toFixed(2)}px, 0)`;
+      const drop = 4 * shoes.cable.x * shoes.t * (1 - shoes.t);
+      hung.style.transform = `translate3d(0, ${drop.toFixed(2)}px, 0) rotate(${shoes.a.toFixed(2)}deg)`;
     };
 
     const frame = (now: number) => {
@@ -167,15 +180,29 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
           c.v += (-90 * c.x - 2.6 * c.v) * STEP;
           c.x += c.v * STEP;
         }
+        // The line drags them along as it moves.
+        shoes.v += (-34 * shoes.a - 1.5 * shoes.v + 5 * shoes.cable.v) * STEP;
+        shoes.a += shoes.v * STEP;
       }
-      const moving = cables.some((c) => Math.abs(c.x) > 0.08 || Math.abs(c.v) > 0.8);
-      if (!moving) for (const c of cables) c.x = c.v = 0;
+      const moving =
+        cables.some((c) => Math.abs(c.x) > 0.08 || Math.abs(c.v) > 0.8) || Math.abs(shoes.a) > 0.15 || Math.abs(shoes.v) > 1;
+      if (!moving) {
+        for (const c of cables) c.x = c.v = 0;
+        shoes.a = shoes.v = 0;
+      }
       draw();
       raf = moving ? requestAnimationFrame(frame) : 0;
     };
 
+    const kick = (v: number) => {
+      shoes.v = Math.max(-330, Math.min(330, shoes.v + v));
+      wake();
+    };
     const push = (c: (typeof cables)[number], v: number) => {
       c.v = Math.max(-170, Math.min(170, c.v + v));
+      wake();
+    };
+    const wake = () => {
       if (raf) return;
       last = performance.now();
       owed = 0;
@@ -236,6 +263,10 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
       const side = cables.map((c) => Math.sign(y - (c.y0 + 4 * (c.sag + c.x) * t * (1 - t))));
       if (seen && before) {
         const dy = y - seen.y;
+        const sx = shoes.t * r.width;
+        const sy = shoes.cable.y0 + 4 * shoes.cable.sag * shoes.t * (1 - shoes.t);
+        // Pushed the way the pointer goes: to the right is a negative turn.
+        if (Math.abs(x - sx) < 26 && y > sy - 6 && y < sy + 52) kick(-Math.max(-14, Math.min(14, x - seen.x)) * 15);
         // A hit near a pole moves the span less than one in the middle.
         side.forEach((s, i) => s !== before![i] && push(cables[i]!, Math.max(-9, Math.min(9, dy)) * 13 * (0.35 + 2.6 * t * (1 - t))));
       }
@@ -276,7 +307,7 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
   .wire::before {
     content: '';
     position: absolute;
-    inset: -2.5rem 0 -0.75rem;
+    inset: -2.5rem 0 -1.6rem;
   }
 
   .wire__cables {
@@ -335,25 +366,46 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
     opacity: 0.55;
   }
 
-  .wire__coil {
+  /* Tied at the cable, so everything turns around that point. */
+  .wire__shoes {
     position: absolute;
-    width: 1rem;
-    height: 1.2rem;
-    transform-origin: 50% 0%;
-    transform: translate(-50%, -2px);
-    fill: none;
-    stroke: var(--sp-fiacao);
-    stroke-width: 1.6;
-    animation: coil-sway 9s ease-in-out infinite paused;
+    z-index: 1;
+    width: 0;
+    height: 0;
+    pointer-events: none;
   }
 
-  @keyframes coil-sway {
-    0%,
-    100% {
-      transform: translate(-50%, -2px) rotate(-1.6deg);
+  .wire__shoes svg {
+    position: absolute;
+    left: -20px;
+    top: 0;
+    width: 40px;
+    height: 46px;
+    overflow: visible;
+    transform-origin: 50% 0;
+    animation: breeze 4.6s ease-in-out infinite alternate paused;
+  }
+
+  .wire__lace {
+    fill: none;
+    stroke: var(--sp-fg-muted);
+    stroke-width: 1;
+  }
+
+  .wire__upper {
+    fill: var(--sp-brasa);
+  }
+
+  .wire__sole {
+    fill: var(--sp-fg);
+  }
+
+  @keyframes breeze {
+    from {
+      transform: rotate(-6deg);
     }
-    50% {
-      transform: translate(-50%, -2px) rotate(1.6deg);
+    to {
+      transform: rotate(6deg);
     }
   }
 
@@ -512,7 +564,7 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
   }
 
   .wire:global(.is-near) .wire__head,
-  .wire:global(.is-near) .wire__coil {
+  .wire:global(.is-near) .wire__shoes svg {
     animation-play-state: running;
   }
 
@@ -533,7 +585,6 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
 
   /* A short span on a phone: the wiring stays, the details go. */
   @media (max-width: 34rem) {
-    .wire__coil,
     .wire__perch:nth-of-type(even) {
       display: none;
     }
@@ -541,7 +592,7 @@ const coil = { t: 0.9, y: onCable(cables[2]!, 0.9) };
 
   @media (prefers-reduced-motion: reduce) {
     .wire__head,
-    .wire__coil,
+    .wire__shoes svg,
     .wire__lamp[aria-pressed='true'] + .wire__light {
       animation: none;
     }
