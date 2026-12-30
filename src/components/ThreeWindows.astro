@@ -4,15 +4,14 @@
  * is painted with its own palette whatever the page is wearing
  * (data-preview-flavor), and opening one puts the whole site in it.
  *
- * Each looks out on one of its own wallpapers.
+ * Each looks out on its first wallpaper, or on a drawn city until it has one.
  */
 import { Image } from 'astro:assets';
 import { flavors, keyVar } from '../data/palette';
-import { wallpapers, wallpapersOf } from '../data/wallpapers';
+import WindowScene from './WindowScene.astro';
+import { hasWallpapers, wallpapersOf } from '../data/wallpapers';
 
 const swatches = ['vao', 'laje', 'concreto', 'brasa', 'sodio', 'taxi', 'ibira', 'estaiada', 'sereno', 'marginal', 'temporal'];
-const VIEW: Record<string, string> = { noite: 'noite/masp', garoa: 'garoa/roda-rico', jaragua: 'jaragua/pico-anoitecer' };
-const view = (id: string) => wallpapers.find((w) => w.id === VIEW[id]) ?? wallpapers.find((w) => w.flavor === id)!;
 
 /** Deterministic, so the build is: same rain every time. */
 const rnd = (n: number) => {
@@ -25,11 +24,15 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
 <div class="windows" role="group" aria-label="Choose a flavour" data-windows>
   {
     flavors.map((f) => {
-      const w = view(f.id);
+      const w = wallpapersOf(f.id)[0];
       return (
         <button type="button" class="win" data-preview-flavor={f.id} data-pick-flavor={f.id} data-win={f.id} aria-pressed="false">
           <span class="win__scene" aria-hidden="true">
-            <Image src={w.image} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 50rem) 100vw, 62vw" format="webp" quality={78} loading="lazy" />
+            {w ? (
+              <Image src={w.image} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 50rem) 100vw, 62vw" format="webp" quality={78} loading="lazy" />
+            ) : (
+              <WindowScene flavor={f.id} />
+            )}
           </span>
           {f.id === 'garoa' && (
             <svg class="win__rain" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -52,22 +55,24 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
   }
 </div>
 
-<div class="wrap take">
-  <p class="take__lead">Take the view with you.</p>
-  <ul role="list">
-    {
-      flavors.flatMap((f) => wallpapersOf(f.id).slice(0, 6)).map((w) => (
-        <li data-f={w.flavor}>
-          <a href={`/wallpapers#${w.slug}`} aria-label={`${w.title} wallpaper`}>
-            <Image src={w.image} alt="" width={480} format="webp" quality={74} loading="lazy" />
-            <span>{w.title}</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-  <a class="btn" href="/wallpapers">See them full size →</a>
-</div>
+{hasWallpapers && (
+  <div class="wrap take">
+    <p class="take__lead">Take the view with you.</p>
+    <ul role="list">
+      {
+        flavors.flatMap((f) => wallpapersOf(f.id).slice(0, 6)).map((w) => (
+          <li data-f={w.flavor}>
+            <a href={`/wallpapers#${w.slug}`} aria-label={`${w.title} wallpaper`}>
+              <Image src={w.image} alt="" width={480} format="webp" quality={74} loading="lazy" />
+              <span>{w.title}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="btn" href="/wallpapers">See them full size →</a>
+  </div>
+)}
 
 <script>
   const host = document.querySelector<HTMLElement>('[data-windows]');
@@ -133,18 +138,6 @@ const drops = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i + 500) * 1240, y:
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-
-  .win[data-win='garoa'] .win__scene :global(img) {
-    object-position: 68% 50%;
-  }
-
-  .win[data-win='jaragua'] .win__scene :global(img) {
-    object-position: 50% 60%;
-  }
-
-  .win[data-win='noite'] .win__scene :global(img) {
-    object-position: 80% 50%;
   }
 
   .win[aria-pressed='true'] .win__scene,

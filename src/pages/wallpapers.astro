@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import { getImage } from 'astro:assets';
 import { flavors } from '../data/palette';
 import { portMedia } from '../data/screenshots';
-import { SHAPES, wallpapers, widthsFor, type Shape } from '../data/wallpapers';
+import { SHAPES, hasWallpapers, wallpapers, widthsFor, type Shape } from '../data/wallpapers';
 import type { ImageMetadata } from 'astro';
 
 const LABEL = { desktop: 'Desktop', ultrawide: 'Ultrawide', phone: 'Phone' };
@@ -43,14 +43,8 @@ const peersFor = (w: (typeof walls)[number]) =>
     }));
 
 /* The card a shared link shows. */
-const card = await getImage({
-  src: wallpapers.find((w) => w.id === 'noite/roda-rico')!.image,
-  width: 1200,
-  height: 630,
-  fit: 'cover',
-  format: 'jpg',
-  quality: 84,
-});
+const lead = wallpapers.find((w) => w.flavor === 'noite') ?? wallpapers[0];
+const card = lead && (await getImage({ src: lead.image, width: 1200, height: 630, fit: 'cover', format: 'jpg', quality: 84 }));
 
 /* A gallery per flavour, and the page shows the one it is wearing. */
 const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor === f.id) }));
@@ -58,15 +52,24 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
 
 <Base
   title="Wallpapers"
-  ogImage={card.src}
-  ogImageAlt="The Roda Rico Ferris wheel lit at night above the Pinheiros river, in the colors of Noite Paulista"
+  ogImage={card?.src}
+  ogImageAlt={lead?.alt}
+  noindex={!hasWallpapers}
   bare
   description="São Paulo at night, drawn for SP Night: wallpapers to download, in the colors of each flavour."
 >
   <h1 class="visually-hidden">Wallpapers</h1>
   {
     galleries.map(({ f, walls }) => {
-      const first = walls[0]!;
+      const first = walls[0];
+      if (!first) {
+        return (
+          <section class="wrap soon" data-f={f.id}>
+            <h2>New views of the city are being drawn.</h2>
+            <p>The wallpapers for {f.displayName} will hang here, one at a time.</p>
+          </section>
+        );
+      }
       return (
         <section class="walls" data-walls data-f={f.id}>
           <div class="screen" data-screen>
@@ -187,6 +190,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
     })
   }
 
+  {wallpapers.some((w) => w.flavor === 'garoa') && (
   <div class="wrap" data-f="garoa">
       <aside class="walls__note">
         <h2>On Omarchy they come with the theme.</h2>
@@ -194,6 +198,7 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
         <a class="btn" href="/ports#omarchy">Get the Omarchy port →</a>
       </aside>
   </div>
+  )}
 </Base>
 
 <script>
@@ -675,6 +680,17 @@ const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor =
   .btn[aria-pressed='true'] {
     border-color: var(--sp-glow);
     color: var(--sp-glow);
+  }
+
+  .soon {
+    min-height: 60svh;
+    display: grid;
+    align-content: center;
+    gap: 0.8rem;
+  }
+
+  .soon > * {
+    margin: 0;
   }
 
   .film {

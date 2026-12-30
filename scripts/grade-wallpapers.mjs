@@ -26,8 +26,8 @@ import sharp from 'sharp';
 
 const FROM = 'garoa';
 const GRADES = {
-  noite: ['masp', 'copan', 'roda-rico', 'estaiada', 'fiacao', 'janela'],
-  jaragua: ['estaiada', 'fiacao', 'janela', 'roda-rico', 'copan', 'masp'],
+  noite: [],
+  jaragua: [],
 };
 const NEUTRALS = ['vao', 'laje', 'concreto', 'vidro', 'fiacao', 'fg_muted', 'fg_dim', 'fg'];
 /** The surfaces are nearly grey; a whole picture needs a little more of them. */

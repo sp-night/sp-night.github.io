@@ -6,6 +6,7 @@
  */
 import PortIcon from './PortIcon.astro';
 import { flavors, keyVar } from '../data/palette';
+import { hasWallpapers } from '../data/wallpapers';
 import { ports } from '../data/ports';
 import { sceneAccent } from '../data/content';
 
@@ -17,7 +18,7 @@ const pages = [
   { href: '/ports', label: 'Ports', meta: `${ports.length} apps themed` },
   { href: '/palette', label: 'Colors', meta: `${colors.length} colors & contrast` },
   { href: '/spec', label: 'Spec', meta: 'what each role means' },
-  { href: '/wallpapers', label: 'Wallpapers', meta: 'São Paulo at night' },
+  ...(hasWallpapers ? [{ href: '/wallpapers', label: 'Wallpapers', meta: 'São Paulo at night' }] : []),
   { href: '/contribute', label: 'Contribute', meta: 'theme another app' },
 ];
 ---
