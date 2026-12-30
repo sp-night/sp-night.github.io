@@ -8,12 +8,33 @@ const groupOrder = GROUP_IDS;
 /* The surfaces are planes stacked on each other, so they are shown the way
    they are used: one continuous slab, darkest recess to the wiring. */
 const slab = GROUPS.surfaces?.keys ?? [];
+const sandboxSurfaces = ['vao', 'laje', 'concreto', 'vidro'] as const;
+const sandboxForegrounds = [
+  ...(GROUPS.text?.keys ?? []),
+  ...(GROUPS.accents?.keys ?? []),
+  ...(GROUPS.vivo?.keys ?? []),
+];
 ---
 
 <Base
   title="Palette"
   description={`${COLOUR_COUNT} colours across three dark flavours, each named after something in São Paulo — surfaces, text, accents and the terminal bright pairs.`}
 >
+  {/* Hidden SVG colour-vision deficiency matrices (only applied when toggled in the sandbox). */}
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="cvd-protanopia">
+        <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"></feColorMatrix>
+      </filter>
+      <filter id="cvd-deuteranopia">
+        <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.700 0.300 0 0 0  0 0.300 0.700 0 0  0 0 0 1 0"></feColorMatrix>
+      </filter>
+      <filter id="cvd-tritanopia">
+        <feColorMatrix type="matrix" values="0.950 0.050 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0"></feColorMatrix>
+      </filter>
+    </defs>
+  </svg>
+
   <p class="eyebrow">palette</p>
   <h1>{COLOUR_COUNT} colours, three ways to look at the same city</h1>
   <p class="lede">
@@ -37,15 +58,91 @@ const slab = GROUPS.surfaces?.keys ?? [];
                 <span style={`background: ${f.colors[k]?.hex}`} />
               ))}
             </span>
-            <span class="flavor-note__title">{f.label}</span>
+            <span class="flavor-note__title">{f.displayName}</span>
             <code class="mono muted">{f.id}</code>
             <span class="flavor-note__active mono" aria-hidden="true">active</span>
           </span>
+          <span class="flavor-note__tag mono muted">{f.tagline}</span>
           <span class="flavor-note__copy">{f.description}</span>
         </button>
       ))
     }
   </section>
+
+  <!-- Live WCAG contrast + colour-vision deficiency sandbox -->
+  <section class="card sandbox" aria-labelledby="sandbox-title" data-sandbox>
+    <div class="sandbox__top">
+      <div>
+        <p class="eyebrow">live audit</p>
+        <h2 id="sandbox-title">Contrast &amp; colour-vision sandbox</h2>
+      </div>
+      <div class="sandbox__cvd mono" role="group" aria-label="Colour-vision simulation">
+        <button type="button" aria-pressed="true" data-cvd="none">Normal</button>
+        <button type="button" aria-pressed="false" data-cvd="protanopia">Protanopia</button>
+        <button type="button" aria-pressed="false" data-cvd="deuteranopia">Deuteranopia</button>
+        <button type="button" aria-pressed="false" data-cvd="tritanopia">Tritanopia</button>
+      </div>
+    </div>
+
+    <div class="sandbox__grid">
+      <div class="sandbox__controls">
+        <div class="sandbox__field">
+          <span class="sandbox__label mono muted">surface</span>
+          <div class="sandbox__pills" role="group" aria-label="Pick surface">
+            {
+              sandboxSurfaces.map((s) => (
+                <button
+                  type="button"
+                  class="sandbox__pill mono"
+                  data-sb-bg={s}
+                  aria-pressed={s === 'laje' ? 'true' : 'false'}
+                >
+                  <i style={`background: var(--sp-${s})`} aria-hidden="true" />
+                  {s}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="sandbox__field">
+          <span class="sandbox__label mono muted">foreground</span>
+          <div class="sandbox__swatches" role="group" aria-label="Pick foreground">
+            {
+              sandboxForegrounds.map((fg) => (
+                <button
+                  type="button"
+                  class="sandbox__chip mono"
+                  data-sb-fg={fg}
+                  aria-pressed={fg === 'sodio' ? 'true' : 'false'}
+                  title={fg}
+                >
+                  <i style={`background: var(--sp-${fg.replace(/_/g, '-')})`} aria-hidden="true" />
+                  <span>{fg}</span>
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="sandbox__stage" data-sb-stage>
+        <div class="sandbox__meta mono">
+          <span data-sb-pair>sodio on laje</span>
+          <span class="sandbox__score">
+            <strong data-sb-ratio>—</strong>
+            <span class="sandbox__badge" data-sb-badge>AA</span>
+          </span>
+        </div>
+        <div class="sandbox__sample">
+          <p class="sandbox__headline">The sodium lamp turns the whole city this colour.</p>
+          <p class="sandbox__code mono">const contrast = measure(fg, surface); // WCAG 2.1 live</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="palette-scope" data-palette-scope>
 
   <nav class="palette-filter mono" aria-label="Filter colour groups" data-palette-filter>
     <button type="button" aria-pressed="true" data-pf="all">All ({COLOUR_COUNT})</button>
@@ -119,6 +216,7 @@ const slab = GROUPS.surfaces?.keys ?? [];
       }
     </div>
   </section>
+  </div>
 
   <script>
     const bar = document.querySelector<HTMLElement>('[data-palette-filter]');
@@ -140,6 +238,91 @@ const slab = GROUPS.surfaces?.keys ?? [];
           });
         });
       });
+    }
+
+    // Live contrast + CVD sandbox
+    const sb = document.querySelector<HTMLElement>('[data-sandbox]');
+    const scope = document.querySelector<HTMLElement>('[data-palette-scope]');
+    if (sb) {
+      let fg = 'sodio';
+      let bg = 'laje';
+      const stage = sb.querySelector<HTMLElement>('[data-sb-stage]')!;
+      const pairEl = sb.querySelector<HTMLElement>('[data-sb-pair]')!;
+      const ratioEl = sb.querySelector<HTMLElement>('[data-sb-ratio]')!;
+      const badgeEl = sb.querySelector<HTMLElement>('[data-sb-badge]')!;
+      const bgBtns = Array.from(sb.querySelectorAll<HTMLButtonElement>('[data-sb-bg]'));
+      const fgBtns = Array.from(sb.querySelectorAll<HTMLButtonElement>('[data-sb-fg]'));
+      const cvdBtns = Array.from(sb.querySelectorAll<HTMLButtonElement>('[data-cvd]'));
+
+      const hexToRgb = (hex: string) => {
+        const h = hex.trim().replace('#', '');
+        return [
+          parseInt(h.slice(0, 2), 16),
+          parseInt(h.slice(2, 4), 16),
+          parseInt(h.slice(4, 6), 16),
+        ] as const;
+      };
+      const lum = ([r, g, b]: readonly [number, number, number]) => {
+        const lin = (c: number) => {
+          const n = c / 255;
+          return n <= 0.04045 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      };
+      const ratioOf = (a: string, b: string) => {
+        const la = lum(hexToRgb(a));
+        const lb = lum(hexToRgb(b));
+        const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+        return (hi + 0.05) / (lo + 0.05);
+      };
+
+      const render = () => {
+        const fgVar = `--sp-${fg.replace(/_/g, '-')}`;
+        const bgVar = `--sp-${bg.replace(/_/g, '-')}`;
+        stage.style.setProperty('--sb-fg', `var(${fgVar})`);
+        stage.style.setProperty('--sb-bg', `var(${bgVar})`);
+        pairEl.textContent = `${fg} on ${bg}`;
+
+        const cs = getComputedStyle(document.documentElement);
+        const fgHex = cs.getPropertyValue(fgVar).trim();
+        const bgHex = cs.getPropertyValue(bgVar).trim();
+        if (fgHex && bgHex) {
+          const r = ratioOf(fgHex, bgHex);
+          ratioEl.textContent = `${r.toFixed(2)}:1`;
+          const grade = r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA Large' : 'Low';
+          badgeEl.textContent = grade;
+          badgeEl.dataset.grade = r >= 4.5 ? 'pass' : r >= 3 ? 'warn' : 'fail';
+        }
+      };
+
+      bgBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          bg = b.dataset.sbBg!;
+          bgBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          render();
+        }),
+      );
+
+      fgBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          fg = b.dataset.sbFg!;
+          fgBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          render();
+        }),
+      );
+
+      cvdBtns.forEach((b) =>
+        b.addEventListener('click', () => {
+          const mode = b.dataset.cvd!;
+          cvdBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+          const flt = mode === 'none' ? '' : `url(#cvd-${mode})`;
+          stage.style.filter = flt;
+          if (scope) scope.style.filter = flt;
+        }),
+      );
+
+      render();
+      document.addEventListener('sp:flavor', () => requestAnimationFrame(render));
     }
   </script>
 </Base>
@@ -218,9 +401,201 @@ const slab = GROUPS.surfaces?.keys ?? [];
     transform: none;
   }
 
+  .flavor-note__tag {
+    font-size: 0.7rem;
+  }
+
   .flavor-note__copy {
     font-size: var(--step--1);
     color: var(--sp-fg-dim);
+  }
+
+  /* --------------------------------------------------- contrast & CVD sandbox */
+
+  .sandbox {
+    margin-block: 0 2.5rem;
+    padding: clamp(1rem, 2.2vw, 1.5rem);
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .sandbox__top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .sandbox__top .eyebrow {
+    margin-bottom: 0.25rem;
+  }
+
+  .sandbox__top h2 {
+    font-size: var(--step-1);
+    margin: 0;
+  }
+
+  .sandbox__cvd {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .sandbox__cvd button {
+    appearance: none;
+    font: inherit;
+    font-size: 0.7rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-concreto);
+    border: var(--border);
+    border-radius: var(--r-pill);
+    padding: 0.25rem 0.65rem;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .sandbox__cvd button:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-fg-muted);
+  }
+
+  .sandbox__cvd button[aria-pressed='true'] {
+    color: var(--sp-fg-vivo);
+    border-color: color-mix(in oklab, var(--sp-glow) 60%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 15%, var(--sp-concreto));
+  }
+
+  .sandbox__grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  @media (min-width: 56rem) {
+    .sandbox__grid {
+      grid-template-columns: 1.15fr 1fr;
+    }
+  }
+
+  .sandbox__controls {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .sandbox__label {
+    display: block;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .sandbox__pills,
+  .sandbox__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .sandbox__pill,
+  .sandbox__chip {
+    appearance: none;
+    font: inherit;
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.24rem 0.56rem;
+    color: var(--sp-fg-dim);
+    background: var(--sp-vao);
+    border: var(--border);
+    border-radius: var(--r-s);
+    cursor: pointer;
+    transition: color 0.16s ease, border-color 0.18s ease, transform 0.18s var(--sp-ease);
+  }
+
+  .sandbox__pill i,
+  .sandbox__chip i {
+    width: 0.68rem;
+    height: 0.68rem;
+    border-radius: var(--r-xs);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sp-fg) 16%, transparent);
+  }
+
+  .sandbox__pill:hover,
+  .sandbox__chip:hover {
+    color: var(--sp-fg);
+    border-color: var(--sp-fg-muted);
+    transform: translateY(-1px);
+  }
+
+  .sandbox__pill[aria-pressed='true'],
+  .sandbox__chip[aria-pressed='true'] {
+    color: var(--sp-fg-vivo);
+    border-color: color-mix(in oklab, var(--sp-glow) 65%, var(--sp-fiacao));
+    background: color-mix(in oklab, var(--sp-glow) 12%, var(--sp-vao));
+  }
+
+  .sandbox__stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.1rem;
+    padding: 1.1rem 1.2rem;
+    border-radius: var(--radius);
+    border: var(--border);
+    background: var(--sb-bg, var(--sp-laje));
+    color: var(--sb-fg, var(--sp-sodio));
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .sandbox__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+  }
+
+  .sandbox__score {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .sandbox__badge {
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.12rem 0.5rem;
+    border-radius: var(--r-pill);
+    border: 1px solid currentColor;
+  }
+
+  .sandbox__badge[data-grade='pass'] {
+    color: var(--sp-ibira-vivo);
+  }
+  .sandbox__badge[data-grade='warn'] {
+    color: var(--sp-taxi-vivo);
+  }
+  .sandbox__badge[data-grade='fail'] {
+    color: var(--sp-brasa-vivo);
+  }
+
+  .sandbox__headline {
+    margin: 0 0 0.55rem;
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .sandbox__code {
+    margin: 0;
+    font-size: 0.78rem;
+    opacity: 0.92;
   }
 
   .flavor-note__dots {
