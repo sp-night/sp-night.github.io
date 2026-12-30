@@ -18,7 +18,7 @@
   <text x="44" y="248" text-anchor="end" class="mono" fill="#838a95">8</text>
   <text x="44" y="274" text-anchor="end" class="mono" fill="#838a95">9</text>
   <line x1="56.5" y1="37" x2="56.5" y2="342" stroke="#47494c"/>
-  <text x="66" y="66" xml:space="preserve" class="mono"><tspan fill="#9ca4af">-- The lamp turns the whole city this colour.</tspan></text>
+  <text x="66" y="66" xml:space="preserve" class="mono"><tspan fill="#9ca4af">-- The lamp turns the whole city this color.</tspan></text>
   <text x="66" y="92" xml:space="preserve" class="mono"><tspan fill="#829fdf">local </tspan><tspan fill="#d0d6df">M </tspan><tspan fill="#73c2c8">= </tspan><tspan fill="#9ca4af">{}</tspan></text>
   <text x="66" y="144" xml:space="preserve" class="mono"><tspan fill="#829fdf">function </tspan><tspan fill="#d0d6df">M.</tspan><tspan fill="#73c2c8">light</tspan><tspan fill="#9ca4af">(</tspan><tspan fill="#52b7a4">name</tspan><tspan fill="#9ca4af">, </tspan><tspan fill="#52b7a4">hours</tspan><tspan fill="#9ca4af">)</tspan></text>
   <text x="66" y="170" xml:space="preserve" class="mono"><tspan fill="#829fdf">  if </tspan><tspan fill="#52b7a4">hours </tspan><tspan fill="#73c2c8">&gt; </tspan><tspan fill="#f3a562">18 </tspan><tspan fill="#829fdf">then</tspan></text>

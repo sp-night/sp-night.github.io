@@ -16,7 +16,7 @@
   <text x="44" y="196" text-anchor="end" class="mono" fill="#d0d6df">6</text>
   <line x1="56.5" y1="37" x2="56.5" y2="342" stroke="#47494c"/>
   <text x="66" y="66" xml:space="preserve" class="mono"><tspan fill="#829fdf">use </tspan><tspan fill="#bca1e5">std</tspan><tspan fill="#9ca4af">::</tspan><tspan fill="#bca1e5">collections</tspan><tspan fill="#9ca4af">::</tspan><tspan fill="#bca1e5">HashMap</tspan><tspan fill="#9ca4af">;</tspan></text>
-  <text x="66" y="118" xml:space="preserve" class="mono"><tspan fill="#9ca4af">/// the sodium lamp that turns the whole city this colour</tspan></text>
+  <text x="66" y="118" xml:space="preserve" class="mono"><tspan fill="#9ca4af">/// the sodium lamp that turns the whole city this color</tspan></text>
   <text x="66" y="144" xml:space="preserve" class="mono"><tspan fill="#829fdf">pub fn </tspan><tspan fill="#73c2c8">flavours</tspan><tspan fill="#9ca4af">() </tspan><tspan fill="#73c2c8">-&gt; </tspan><tspan fill="#bca1e5">Vec</tspan><tspan fill="#9ca4af">&lt;&amp;</tspan><tspan fill="#829fdf">'static </tspan><tspan fill="#bca1e5">str</tspan><tspan fill="#9ca4af">&gt; {</tspan></text>
   <text x="66" y="170" xml:space="preserve" class="mono"><tspan fill="#d0d6df">    </tspan><tspan fill="#52b7a4">vec!</tspan><tspan fill="#9ca4af">[</tspan><tspan fill="#98d4a3">"noite"</tspan><tspan fill="#9ca4af">, </tspan><tspan fill="#98d4a3">"garoa"</tspan><tspan fill="#9ca4af">, </tspan><tspan fill="#98d4a3">"jaragua"</tspan><tspan fill="#9ca4af">]</tspan></text>
   <text x="66" y="196" xml:space="preserve" class="mono"><tspan fill="#9ca4af">}</tspan><tspan fill="#d0d6df">      </tspan><tspan fill="#ea7f7f">● </tspan><tspan fill="#9ca4af">expected `;`, found `}`</tspan></text>

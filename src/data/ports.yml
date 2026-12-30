@@ -24,11 +24,11 @@
 #   template       the mapping file in the port repository
 #   install_guide  the app-specific prose of the README's Install section
 #   mapping        the "What gets themed" table: app key | role | gloss
-#   preview        the synthetic screenshot: title, frame, fake session, colour strip
+#   preview        the synthetic screenshot: title, frame, fake session, color strip
 #
 # In `install`, `activate` and preview text, {flavor} and {label} are
 # substituted. In a preview span, `r` is a role (group.role), `c` is a raw
-# palette key — a strip that exists to show colours may name colours.
+# palette key — a strip that exists to show colors may name colors.
 #
 # `preview.frame` is the chrome the session is drawn in, and it should be the
 # kind of window the app lives in: `terminal` (the default: titlebar, dots),
@@ -48,7 +48,7 @@ ports:
   - slug: ghostty
     name: Ghostty
     group: terminal
-    blurb: The full 16-colour ANSI mapping, plus cursor, selection and split dividers.
+    blurb: The full 16-color ANSI mapping, plus cursor, selection and split dividers.
     homepage: https://ghostty.org/
     repo: https://github.com/sp-night/ghostty
     install: ~/.config/ghostty/themes/sp_night_{flavor}
@@ -90,7 +90,7 @@ ports:
     mapping:
       - key: "`palette = 0…15`"
         role: "`ansi.*`"
-        meaning: the full 16-colour ANSI mapping
+        meaning: the full 16-color ANSI mapping
       - key: "`background` / `foreground`"
         role: "`ui.bg` / `ui.fg`"
         meaning: "*laje* under the main text"
@@ -138,7 +138,7 @@ ports:
         - - {t: "~/sp-night ", r: ui.accent}
           - {t: "❯ ", r: ui.accent_alt}
           - {t: "cat theme.lua", r: ui.fg}
-        - - {t: "-- the sodium lamp that turns the whole city this colour", r: syntax.comment}
+        - - {t: "-- the sodium lamp that turns the whole city this color", r: syntax.comment}
         - - {t: "local ", r: syntax.keyword}
           - {t: "palette ", r: syntax.variable}
           - {t: "= ", r: syntax.operator}
@@ -170,14 +170,14 @@ ports:
   - slug: kitty
     name: Kitty
     group: terminal
-    blurb: The 16-colour ANSI mapping, plus cursor, selection, splits, the tab bar and the three mark slots.
+    blurb: The 16-color ANSI mapping, plus cursor, selection, splits, the tab bar and the three mark slots.
     homepage: https://sw.kovidgoyal.net/kitty/
     repo: https://github.com/sp-night/kitty
     install: ~/.config/kitty/sp_night_{flavor}.conf
     activate: include sp_night_{flavor}.conf
     note: >-
       kitty applies the last value it reads, so the `include` has to come after
-      anything else in your config that sets colours.
+      anything else in your config that sets colors.
     template: kitty.conf.tmpl
     mapping_closer: what a bell border means
 
@@ -202,7 +202,7 @@ ports:
       Reload with `ctrl+shift+f5` (`cmd+ctrl+,` on macOS), or open a new window.
 
       > [!NOTE]
-      > Put the `include` after anything else that sets colours — kitty applies the
+      > Put the `include` after anything else that sets colors — kitty applies the
       > last value it reads, so an earlier `background` in your own config wins.
 
       Prefer a checkout? Clone and copy — the files are plain text, there is no build:
@@ -215,7 +215,7 @@ ports:
     mapping:
       - key: "`color0`…`color15`"
         role: "`ansi.*`"
-        meaning: the full 16-colour ANSI mapping
+        meaning: the full 16-color ANSI mapping
       - key: "`background` / `foreground`"
         role: "`ui.bg` / `ui.fg`"
         meaning: "*laje* under the main text"
@@ -298,7 +298,7 @@ ports:
   - slug: alacritty
     name: Alacritty
     group: terminal
-    blurb: The 16-colour ANSI mapping, plus the cursor, vi mode, search hits, hints, the footer bar and the line indicator.
+    blurb: The 16-color ANSI mapping, plus the cursor, vi mode, search hits, hints, the footer bar and the line indicator.
     homepage: https://alacritty.org/
     repo: https://github.com/sp-night/alacritty
     install: ~/.config/alacritty/themes/sp_night_{flavor}.toml
@@ -308,7 +308,7 @@ ports:
       in 0.14. On 0.13 it is a top-level `import = [...]`, and TOML wants it
       above every table header either way.
     template: alacritty.toml.tmpl
-    mapping_closer: which colour the focused search hit takes
+    mapping_closer: which color the focused search hit takes
 
     install_guide: |-
       Alacritty imports a theme from its own config, so the file sits beside
@@ -330,7 +330,7 @@ ports:
       import = ["~/.config/alacritty/themes/sp_night_noite.toml"]
       ```
 
-      Alacritty watches its configuration and reloads on save, so the colours
+      Alacritty watches its configuration and reloads on save, so the colors
       change as you write the file. If yours does not, set
       `general.live_config_reload = true`.
 
@@ -348,25 +348,25 @@ ports:
       ```
 
       Two keys the theme deliberately leaves alone, both for one reason: this
-      project does not ship a colour nobody measured.
+      project does not ship a color nobody measured.
 
       `[colors.dim]` is absent. The palette's bright ladder covers the six ANSI
       accents and stops there, so there is no measured dim set to write, and
       Alacritty derives faint text on its own.
 
       `draw_bold_text_with_bright_colors` is absent because it is behaviour
-      rather than colour. Set it in your own config if you want bold text to use
+      rather than color. Set it in your own config if you want bold text to use
       `[colors.bright]`; the theme will not decide that for you.
 
       `primary.bright_foreground` was on that list until the palette gained
       `fg_vivo`. It is set now, to the same value `ansi.bright_white` carries —
-      a measured colour rather than a brightened guess, which is what put it on
+      a measured color rather than a brightened guess, which is what put it on
       the list in the first place.
 
     mapping:
       - key: "`colors.normal.*` / `colors.bright.*`"
         role: "`ansi.*`"
-        meaning: the full 16-colour ANSI mapping
+        meaning: the full 16-color ANSI mapping
       - key: "`colors.primary.background` / `.foreground`"
         role: "`ui.bg` / `ui.fg`"
         meaning: "*laje* under the main text"
@@ -384,10 +384,10 @@ ports:
         meaning: "*vidro*, glass reflecting the street"
       - key: "`colors.search.matches`"
         role: "`ui.match` / `ui.on_accent`"
-        meaning: every hit in *táxi*, the colour this theme uses for a match
+        meaning: every hit in *táxi*, the color this theme uses for a match
       - key: "`colors.search.focused_match`"
         role: "`ui.accent` / `ui.on_accent`"
-        meaning: the hit you are on takes the signature colour, so the cursor is never lost in the crowd
+        meaning: the hit you are on takes the signature color, so the cursor is never lost in the crowd
       - key: "`colors.hints.start` / `.end`"
         role: "`ui.accent` / `ui.panel`"
         meaning: the key to press next is loud, the rest of the label stays concrete
@@ -454,7 +454,7 @@ ports:
   - slug: bat
     name: Bat
     group: shell
-    blurb: Syntax highlighting for bat, and for delta, which reads the same theme — with a diff that uses three colours and no more.
+    blurb: Syntax highlighting for bat, and for delta, which reads the same theme — with a diff that uses three colors and no more.
     homepage: https://github.com/sharkdp/bat
     repo: https://github.com/sp-night/bat
     install: ~/.config/bat/themes/sp_night_{flavor}.tmTheme
@@ -516,7 +516,7 @@ ports:
         meaning: legible, and one step behind the code
       - key: "`markup.inserted` / `markup.changed` / `markup.deleted`"
         role: "`git.added` / `git.modified` / `git.removed`"
-        meaning: the only three colours a diff gets
+        meaning: the only three colors a diff gets
       - key: "`gutterForeground` / `lineHighlight`"
         role: "`ui.fg_muted` / `ui.selection`"
         meaning: line numbers recede, and `--highlight-line` is *vidro*
@@ -542,7 +542,7 @@ ports:
           - {t: "bat palette.go", r: ui.fg}
         - []
         - - {t: "  1  ", r: ui.fg_muted}
-          - {t: "// Ratio is the contrast of two colours.", r: syntax.comment}
+          - {t: "// Ratio is the contrast of two colors.", r: syntax.comment}
         - - {t: "  2  ", r: ui.fg_muted}
           - {t: "func ", r: syntax.keyword}
           - {t: "Ratio", r: syntax.function}
@@ -550,7 +550,7 @@ ports:
           - {t: "fg", r: syntax.parameter}
           - {t: ", ", r: syntax.punctuation}
           - {t: "bg ", r: syntax.parameter}
-          - {t: "Colour", r: syntax.type}
+          - {t: "Color", r: syntax.type}
           - {t: ") ", r: syntax.punctuation}
           - {t: "float64 ", r: syntax.builtin}
           - {t: "{", r: syntax.punctuation}
@@ -591,7 +591,7 @@ ports:
 
     install_guide: |-
       fzf reads default options from the file named by `FZF_DEFAULT_OPTS_FILE`, so
-      the colours stay out of your shell rc.
+      the colors stay out of your shell rc.
 
       Grab the flavour you want (or all three):
 
@@ -615,7 +615,7 @@ ports:
 
       > [!NOTE]
       > The variable names one file. If you already keep options in one, paste the
-      > `--color` lines into it instead. An older fzf that does not know a colour
+      > `--color` lines into it instead. An older fzf that does not know a color
       > name refuses to start; upgrade it, or delete the line it complains about.
 
     mapping:
@@ -685,14 +685,14 @@ ports:
   - slug: lazygit
     name: Lazygit
     group: shell
-    blurb: Panel borders, the selected line, cherry-picks and the rebase base, on top of your terminal's own sixteen colours.
+    blurb: Panel borders, the selected line, cherry-picks and the rebase base, on top of your terminal's own sixteen colors.
     homepage: https://github.com/jesseduffield/lazygit
     repo: https://github.com/sp-night/lazygit
     install: ~/.config/lazygit/sp_night_{flavor}.yml
     activate: export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml,$HOME/.config/lazygit/sp_night_{flavor}.yml"
     note: >-
       lazygit paints diffs, branches and commit hashes with the terminal's ANSI
-      colours. Pair this with the port for your terminal.
+      colors. Pair this with the port for your terminal.
     template: lazygit.yml.tmpl
     mapping_closer: which panel has the focus
     key_label: "`gui.theme` key"
@@ -727,7 +727,7 @@ ports:
         meaning: the focused panel is lit by the *sódio* lamp
       - key: "`inactiveBorderColor`"
         role: "`ui.fg_muted`"
-        meaning: this colour also writes the panel's title, so it has to be readable
+        meaning: this color also writes the panel's title, so it has to be readable
       - key: "`searchingActiveBorderColor`"
         role: "`ui.match`"
         meaning: a panel being searched turns *táxi*, like the matches
@@ -748,7 +748,7 @@ ports:
         meaning: a change not staged yet is modified, not an error
       - key: "`authorColors`"
         role: "`ui.fg_dim`"
-        meaning: one quiet colour for everyone, instead of a random one each
+        meaning: one quiet color for everyone, instead of a random one each
 
     preview:
       title: lazygit
@@ -803,7 +803,7 @@ ports:
     install: ~/.config/fish/themes/sp_night_{flavor}.theme
     activate: fish_config theme choose sp_night_{flavor}
     note: >-
-      The colours of the prompt belong to the prompt. fish's own prompts follow
+      The colors of the prompt belong to the prompt. fish's own prompts follow
       this theme; Starship has a port of its own.
     template: fish.theme.tmpl
     mapping_closer: whether a command exists before you run it
@@ -833,7 +833,7 @@ ports:
       ```
 
       > [!NOTE]
-      > If some colours do not change, an older `fish_config theme save` left them in
+      > If some colors do not change, an older `fish_config theme save` left them in
       > universal variables. `set -eU fish_color_command` erases one, and the same
       > goes for any other name in the table below.
 
@@ -923,13 +923,13 @@ ports:
   - slug: starship
     name: Starship
     group: shell
-    blurb: A palette for the prompt you already have — named roles to write in your styles, and the sixteen colours the defaults use.
+    blurb: A palette for the prompt you already have — named roles to write in your styles, and the sixteen colors the defaults use.
     homepage: https://github.com/starship/starship
     repo: https://github.com/sp-night/starship
     install: ~/.config/starship.toml
     activate: palette = "sp_night_{flavor}"
     note: >-
-      It changes colours only. Modules, symbols and the format of your prompt stay
+      It changes colors only. Modules, symbols and the format of your prompt stay
       as they are.
     template: starship.toml.tmpl
     mapping_closer: that the last command failed
@@ -950,7 +950,7 @@ ports:
       palette = "sp_night_noite"
       ```
 
-      That is enough for a prompt written with colour names such as `cyan` or
+      That is enough for a prompt written with color names such as `cyan` or
       `bold purple`: the palette redefines them. To follow the roles instead, use
       their names in your styles:
 
@@ -988,13 +988,13 @@ ports:
         meaning: how the last command went
       - key: "`added` / `modified` / `removed` / `conflict`"
         role: "`git.*`"
-        meaning: the only three colours a diff gets
+        meaning: the only three colors a diff gets
       - key: "`panel` / `selection` / `on_accent`"
         role: "`ui.*`"
         meaning: backgrounds, and the text that goes on a bright one
       - key: "`red` … `bright-white`"
         role: "`ansi.*`"
-        meaning: the same sixteen colours as the terminal ports
+        meaning: the same sixteen colors as the terminal ports
 
     preview:
       title: starship — sp_night_{flavor}
@@ -1359,7 +1359,7 @@ ports:
         meaning: "*laje* under the main text"
       - key: "`cpu_box` / `mem_box` / `net_box` / `proc_box` / `div_line`"
         role: "`ui.border`"
-        meaning: every frame is *fiação*, so the colour left on screen is data
+        meaning: every frame is *fiação*, so the color left on screen is data
       - key: "`title` / `hi_fg`"
         role: "`ui.fg_bright` / `ui.accent`"
         meaning: the key to press is in *sódio*, inside a bright label
@@ -1459,7 +1459,7 @@ ports:
       *ibira* in insert, *marginal* in select — so the mode is legible without
       reading the word.
     template: helix.toml.tmpl
-    mapping_closer: what a mode colour means
+    mapping_closer: what a mode color means
 
     install_guide: |-
       Helix resolves `theme = "<name>"` against `~/.config/helix/themes/` by file
@@ -1570,7 +1570,7 @@ ports:
           - {t: "HashMap", r: syntax.type}
           - {t: ";", r: syntax.punctuation}
         - []
-        - - {t: "/// the sodium lamp that turns the whole city this colour", r: syntax.comment}
+        - - {t: "/// the sodium lamp that turns the whole city this color", r: syntax.comment}
         - - {t: "pub fn ", r: syntax.keyword}
           - {t: "flavours", r: syntax.function}
           - {t: "() ", r: syntax.punctuation}
@@ -1603,7 +1603,7 @@ ports:
     install: ~/.config/nvim/colors/sp_night_{flavor}.lua
     activate: vim.cmd.colorscheme("sp_night_{flavor}")
     note: >-
-      The colours are 24-bit. Neovim turns them on by itself in a terminal that
+      The colors are 24-bit. Neovim turns them on by itself in a terminal that
       supports them; if yours does not say so, set `vim.o.termguicolors = true`.
     template: neovim.lua.tmpl
     mapping_closer: what the language server has to say
@@ -1678,13 +1678,13 @@ ports:
         meaning: the server only repaints what treesitter could not know
       - key: "`DiagnosticUnderline*`"
         role: "`diagnostic.*`"
-        meaning: undercurled, so the code under an error keeps its colours
+        meaning: undercurled, so the code under an error keeps its colors
       - key: "`LspInlayHint` / `BlinkCmpGhostText`"
         role: "`ui.fg_muted`"
         meaning: what you did not type stays quieter than what you did
       - key: "`DiffAdd` / `DiffChange` / `DiffDelete`"
         role: "`git.added_bg` / `git.modified_bg` / `git.removed_bg`"
-        meaning: the lawn, the crosswalk and the brick, each measured against every colour of code
+        meaning: the lawn, the crosswalk and the brick, each measured against every color of code
       - key: "`DiffText` / `GitSigns*Inline`"
         role: "`git.added_word` / `git.modified_word` / `git.removed_word`"
         meaning: the words that changed inside the line, one step stronger
@@ -1719,7 +1719,7 @@ ports:
           - syntax.tag
           - syntax.comment
       body:
-        - - {t: "-- The lamp turns the whole city this colour.", r: syntax.comment}
+        - - {t: "-- The lamp turns the whole city this color.", r: syntax.comment}
         - - {t: "local ", r: syntax.keyword}
           - {t: "M ", r: syntax.variable}
           - {t: "= ", r: syntax.operator}
@@ -1752,13 +1752,13 @@ ports:
   - slug: tmux
     name: Tmux
     group: multiplexer
-    blurb: The status line, panes, copy mode and its search, menus and popups — colours only, your status layout stays yours.
+    blurb: The status line, panes, copy mode and its search, menus and popups — colors only, your status layout stays yours.
     homepage: https://github.com/tmux/tmux
     repo: https://github.com/sp-night/tmux
     install: ~/.config/tmux/sp_night_{flavor}.conf
     activate: source-file ~/.config/tmux/sp_night_{flavor}.conf
     note: >-
-      Colours written inside your own `status-left`, `status-right` or
+      Colors written inside your own `status-left`, `status-right` or
       `window-status-format` win over the theme.
     template: tmux.conf.tmpl
     mapping_closer: which pane is active
@@ -1790,7 +1790,7 @@ ports:
       ```
 
       > [!NOTE]
-      > The colours are 24-bit. If they look rounded off, tell tmux your terminal can
+      > The colors are 24-bit. If they look rounded off, tell tmux your terminal can
       > show them: `set -as terminal-features ",*:RGB"`. Options your version of tmux
       > does not have are skipped.
 
@@ -1869,7 +1869,7 @@ ports:
   - slug: herdr
     name: Herdr
     group: multiplexer
-    blurb: The agent sidebar, panes, tabs and toasts — including the four colours that say what each agent is doing.
+    blurb: The agent sidebar, panes, tabs and toasts — including the four colors that say what each agent is doing.
     homepage: https://herdr.dev/
     repo: https://github.com/sp-night/herdr
     install: ~/.config/herdr/config.toml
@@ -1880,7 +1880,7 @@ ports:
       it, or you lose every other setting you have.
     template: herdr.toml.tmpl
     key_label: "`theme.custom` token"
-    mapping_closer: what the four agent-state colours mean
+    mapping_closer: what the four agent-state colors mean
 
     install_guide: |-
       herdr keeps everything in one file, `~/.config/herdr/config.toml`, and a
@@ -1908,7 +1908,7 @@ ports:
       > [!NOTE]
       > The block sets all seventeen tokens herdr exposes, which is every field
       > of its internal palette — so whatever `theme.name` you have stays
-      > irrelevant and no colour leaks through from the base theme.
+      > irrelevant and no color leaks through from the base theme.
 
     mapping:
       - key: "`text` / `subtext0`"
@@ -2012,14 +2012,14 @@ ports:
   - slug: foot
     name: Foot
     group: terminal
-    blurb: The 16-colour ANSI mapping, plus cursor, selection, URL mode, the scrollback search box and indicator, and the bell flash.
+    blurb: The 16-color ANSI mapping, plus cursor, selection, URL mode, the scrollback search box and indicator, and the bell flash.
     homepage: https://codeberg.org/dnkl/foot
     repo: https://github.com/sp-night/foot
     install: ~/.config/foot/sp_night_{flavor}.ini
     activate: include=~/.config/foot/sp_night_{flavor}.ini
     note: >-
       The theme files write `[colors-dark]`, the section that replaced
-      `[colors]` in foot 1.26. On an older foot, upgrade — the colours
+      `[colors]` in foot 1.26. On an older foot, upgrade — the colors
       are ignored otherwise.
     template: foot.ini.tmpl
     mapping_closer: what the search box turning red means
@@ -2059,21 +2059,21 @@ ports:
       ```
 
       Some keys the theme deliberately leaves alone, for one reason: this project
-      does not ship a colour nobody measured.
+      does not ship a color nobody measured.
 
       `dim0`…`dim7` are absent. The palette has no measured dim set, and foot
       derives faint text by blending on its own.
 
-      The 256-colour palette above 15 and the sixel palette are absent too: they
-      are xterm's standard cube, not a place for a colour scheme.
+      The 256-color palette above 15 and the sixel palette are absent too: they
+      are xterm's standard cube, not a place for a color scheme.
 
       `alpha`, `flash-alpha` and the `[csd]` title bar are behaviour and window
-      decoration rather than terminal colour. Set them in your own config.
+      decoration rather than terminal color. Set them in your own config.
 
     mapping:
       - key: "`regular0…7` / `bright0…7`"
         role: "`ansi.*`"
-        meaning: the full 16-colour ANSI mapping
+        meaning: the full 16-color ANSI mapping
       - key: "`background` / `foreground`"
         role: "`ui.bg` / `ui.fg`"
         meaning: "*laje* under the main text"
@@ -2088,10 +2088,10 @@ ports:
         meaning: the URL-mode underline in *marginal*, the expressway sign
       - key: "`jump-labels`"
         role: "`ui.on_accent` / `ui.accent`"
-        meaning: the key to press next is loud, dark text on the signature colour
+        meaning: the key to press next is loud, dark text on the signature color
       - key: "`search-box-match`"
         role: "`ui.on_accent` / `ui.match`"
-        meaning: a search that finds something sits in *táxi*, the colour this theme uses for a match
+        meaning: a search that finds something sits in *táxi*, the color this theme uses for a match
       - key: "`search-box-no-match`"
         role: "`ui.on_accent` / `diagnostic.error`"
         meaning: a search that finds nothing turns to *brasa* — an error, not an accent
@@ -2159,7 +2159,7 @@ ports:
       An Omarchy theme is a directory, so each flavour is installed as the
       `colors.toml` inside a folder of its own.
     template: omarchy.toml.tmpl
-    mapping_closer: which colour the focused window wears
+    mapping_closer: which color the focused window wears
     key_label: "`colors.toml` key"
 
     install_guide: |-
@@ -2172,21 +2172,21 @@ ports:
       omarchy theme set sp-night-garoa
       ```
 
-      That builds a theme folder in `~/.config/omarchy/themes/`. Omarchy colours the
+      That builds a theme folder in `~/.config/omarchy/themes/`. Omarchy colors the
       whole desktop from its `colors.toml`, and the apps that have an SP Night port of
       their own (foot, Ghostty, Alacritty, Kitty, Helix, btop) get that port's file instead
       of a generated one. It also links `~/.config/eza/theme.yml` to the current
       theme, unless you already have one.
 
-      What ends up in SP Night colours:
+      What ends up in SP Night colors:
 
       | | Apps |
       |---|---|
       | From an SP Night port | foot, Ghostty, Alacritty, Kitty, Helix, btop, eza |
       | Generated by Omarchy from this palette | Hyprland, the shell, the window share picker, Neovim, VS Code, Obsidian, Chromium, Qt apps, Gum, Fcitx5, keyboard backlight, Claude Code, Pi, Hermes, T3 Code, Herdr |
-      | Through the terminal's sixteen colours | tmux, lazygit, opencode, Starship |
+      | Through the terminal's sixteen colors | tmux, lazygit, opencode, Starship |
 
-      The generated ones use the right colours but Omarchy's idea of what each one
+      The generated ones use the right colors but Omarchy's idea of what each one
       means: a keyword in VS Code is purple there, and *marginal* in our own ports.
 
       Only want the palette? It is a single file:
@@ -2201,7 +2201,7 @@ ports:
       > `omarchy theme install` expects a repository that holds a single theme, and
       > drops terminal configs from it. Use the script instead.
 
-      A foot window that is already open keeps Omarchy's own cursor colour, so open a
+      A foot window that is already open keeps Omarchy's own cursor color, so open a
       new one after switching.
 
       Garoa ships a wallpaper; for the other two, add your own to `backgrounds/`.

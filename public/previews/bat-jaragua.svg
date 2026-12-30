@@ -3,8 +3,8 @@
   <rect width="840" height="462" rx="12" fill="#0c100d"/>
   <rect x="0.5" y="0.5" width="839" height="461" rx="11.5" fill="none" stroke="#323733"/>
   <text x="26" y="44" xml:space="preserve" class="mono"><tspan fill="#f2984a">~/sp-night </tspan><tspan fill="#789dea">❯ </tspan><tspan fill="#d3dad5">bat palette.go</tspan></text>
-  <text x="26" y="96" xml:space="preserve" class="mono"><tspan fill="#838784">  1  </tspan><tspan fill="#9ca19d">// Ratio is the contrast of two colours.</tspan></text>
-  <text x="26" y="122" xml:space="preserve" class="mono"><tspan fill="#838784">  2  </tspan><tspan fill="#789dea">func </tspan><tspan fill="#60bfb8">Ratio</tspan><tspan fill="#9ca19d">(</tspan><tspan fill="#05b89e">fg</tspan><tspan fill="#9ca19d">, </tspan><tspan fill="#05b89e">bg </tspan><tspan fill="#b99eea">Colour</tspan><tspan fill="#9ca19d">) </tspan><tspan fill="#f5c66b">float64 </tspan><tspan fill="#9ca19d">{</tspan></text>
+  <text x="26" y="96" xml:space="preserve" class="mono"><tspan fill="#838784">  1  </tspan><tspan fill="#9ca19d">// Ratio is the contrast of two colors.</tspan></text>
+  <text x="26" y="122" xml:space="preserve" class="mono"><tspan fill="#838784">  2  </tspan><tspan fill="#789dea">func </tspan><tspan fill="#60bfb8">Ratio</tspan><tspan fill="#9ca19d">(</tspan><tspan fill="#05b89e">fg</tspan><tspan fill="#9ca19d">, </tspan><tspan fill="#05b89e">bg </tspan><tspan fill="#b99eea">Color</tspan><tspan fill="#9ca19d">) </tspan><tspan fill="#f5c66b">float64 </tspan><tspan fill="#9ca19d">{</tspan></text>
   <text x="26" y="148" xml:space="preserve" class="mono"><tspan fill="#838784">  3  </tspan><tspan fill="#789dea">    if </tspan><tspan fill="#d3dad5">fg </tspan><tspan fill="#60bfb8">== </tspan><tspan fill="#d3dad5">bg </tspan><tspan fill="#9ca19d">{</tspan></text>
   <text x="26" y="174" xml:space="preserve" class="mono"><tspan fill="#838784">  4  </tspan><tspan fill="#789dea">        return </tspan><tspan fill="#f2984a">1.0</tspan></text>
   <text x="26" y="200" xml:space="preserve" class="mono"><tspan fill="#838784">  5  </tspan><tspan fill="#9ca19d">    }</tspan></text>
