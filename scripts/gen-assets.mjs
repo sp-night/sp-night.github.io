@@ -82,14 +82,10 @@ function skyline(c) {
 }
 
 /** The mark's contents only, so it can be nested inside another svg. */
-function markInline(flavor) {
-  return markSvg(flavor)
+function markInline(flavor, id = 'noite') {
+  return markSvg(flavor, 64, false, id, litFor(id, flavor.colors))
     .replace(/^<svg[^>]*>/, '')
-    .replace(/<\/svg>$/, '')
-    .replace(/id="sky"/, 'id="mark-sky"')
-    .replace(/url\(#sky\)/, 'url(#mark-sky)')
-    .replace(/id="beacon"/, 'id="mark-beacon"')
-    .replace(/url\(#beacon\)/, 'url(#mark-beacon)');
+    .replace(/<\/svg>$/, '');
 }
 
 /** The scene's accent for a flavour — the hero's lit line, and its lamp. */
@@ -124,7 +120,7 @@ function ogSvg(id, flavor) {
   <g opacity="0.5">${skyline(c)}</g>
   <rect x="0" y="626" width="1200" height="4" fill="${c.vao}"/>
 
-  <g transform="translate(72 76) scale(0.72)">${markInline(flavor)}</g>
+  <g transform="translate(72 76) scale(0.72)">${markInline(flavor, id)}</g>
   <text x="132" y="114" font-family="${MONO}" font-size="30" font-weight="700" fill="${c.fg}">SP Night</text>
 
   ${lines
@@ -175,7 +171,7 @@ function groupOgSvg(flavorId, flavor, label, names) {
   <g opacity="0.5">${skyline(c)}</g>
   <rect x="0" y="626" width="1200" height="4" fill="${c.vao}"/>
 
-  <g transform="translate(72 76) scale(0.72)">${markInline(flavor)}</g>
+  <g transform="translate(72 76) scale(0.72)">${markInline(flavor, flavorId)}</g>
   <text x="132" y="114" font-family="${MONO}" font-size="30" font-weight="700" fill="${c.fg}">SP Night</text>
 
   <text x="72" y="268" font-family="${DISPLAY}" font-size="76" font-weight="700" letter-spacing="-2" fill="${c.fg}">SP Night for</text>
@@ -218,22 +214,26 @@ function stripSvg(flavor) {
 }
 
 for (const [id, flavor] of Object.entries(palette.flavors)) {
+  const glow = litFor(id, flavor.colors);
   const svg = ogSvg(id, flavor);
   await sharp(Buffer.from(svg)).png().toFile(join(root, `public/og-${id}.png`));
-  writeFileSync(join(root, `public/favicon-${id}.svg`), markSvg(flavor, 64, true));
-  writeFileSync(join(root, `public/logo-${id}.svg`), markSvg(flavor, 256));
+  writeFileSync(join(root, `public/favicon-${id}.svg`), markSvg(flavor, 64, true, id, glow));
+  writeFileSync(join(root, `public/logo-${id}.svg`), markSvg(flavor, 256, false, id, glow));
   writeFileSync(join(root, `public/palette-${id}.svg`), stripSvg(flavor));
   console.log(`og-${id}.png + favicon-${id}.svg + logo-${id}.svg + palette-${id}.svg`);
 }
 
 // The default favicon mirrors the default flavour.
-writeFileSync(join(root, 'public/favicon.svg'), markSvg(palette.flavors.noite, 64, true));
+writeFileSync(
+  join(root, 'public/favicon.svg'),
+  markSvg(palette.flavors.noite, 64, true, 'noite', litFor('noite', palette.flavors.noite.colors)),
+);
 console.log('favicon.svg (noite)');
 
 /* Touch and PWA icons mirror the default flavour, flattened onto vao — the
    platforms mask their own corners, so no transparency survives anyway. */
-function flatIconSvg(flavor, size) {
-  return markSvg(flavor, size).replace(
+function flatIconSvg(flavor, size, id = 'noite') {
+  return markSvg(flavor, size, false, id, litFor(id, flavor.colors)).replace(
     '<defs>',
     `<rect width="64" height="64" fill="${flavor.colors.vao}"/><defs>`,
   );
