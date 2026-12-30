@@ -1,5 +1,5 @@
 // @ts-check
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
@@ -20,9 +20,14 @@ const redirects = Object.fromEntries(
   ]),
 );
 
+/* An empty gallery is not a page to be found by. */
+const hasPictures = readdirSync(new URL('./src/assets/wallpapers', import.meta.url), { recursive: true }).some((f) =>
+  /\.(jpg|png)$/.test(String(f)),
+);
+
 // Organisation GitHub Pages site: served from the domain root, so no `base`.
 export default defineConfig({
   site: 'https://sp-night.github.io',
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap({ filter: (page) => hasPictures || !page.endsWith('/wallpapers/') })],
   redirects,
 });

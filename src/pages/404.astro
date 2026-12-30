@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { hasWallpapers } from '../data/wallpapers';
 ---
 
 <Base title="404" description="This page does not exist." noindex>
@@ -15,7 +16,7 @@ import Base from '../layouts/Base.astro';
         <a href="/">home</a>
         <a href="/ports">ports</a>
         <a href="/palette">colors</a>
-        <a href="/wallpapers">wallpapers</a>
+        {hasWallpapers && <a href="/wallpapers">wallpapers</a>}
         <a href="/contribute">contribute</a>
       </p>
     </div>

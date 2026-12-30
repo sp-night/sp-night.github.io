@@ -33,46 +33,7 @@ const loopOf = (id: string) => {
 
 /** By scene, in the order the gallery shows them. */
 export const COPY: Record<string, { title: string; place: string; alt: string }> = {
-  'pico-anoitecer': {
-    title: 'Pico ao anoitecer',
-    place: 'Pico do Jaraguá, last light',
-    alt: 'The Pico do Jaraguá at dusk with its television tower lit, above the houses and street lamps at its foot',
-  },
-  'silhueta': {
-    title: 'Silhueta',
-    place: 'the range, after dark',
-    alt: 'The peak and its towers as layered silhouettes, with araucarias and a few lit windows in front',
-  },
-  'roda-rico': {
-    title: 'Roda Rico',
-    place: 'Parque Villa-Lobos, across the Pinheiros',
-    alt: 'A lit Ferris wheel in the drizzle above the river, with the marginal and a commuter train in front',
-  },
-  'fiacao': {
-    title: 'Fiação',
-    place: 'any street, after midnight',
-    alt: 'A pigeon on the overhead wires beside a sodium street lamp and a wet, empty road',
-  },
-  'estaiada': {
-    title: 'Estaiada',
-    place: 'Ponte Octávio Frias de Oliveira',
-    alt: 'The cable-stayed bridge seen from the river, its cables teal against heavy clouds',
-  },
-  'janela': {
-    title: 'Janela',
-    place: 'from the desk, with coffee',
-    alt: 'The city through a rainy apartment window, with a steaming mug on the sill',
-  },
-  'copan': {
-    title: 'Copan',
-    place: 'Avenida Ipiranga, from a rooftop',
-    alt: 'The curved façade of the Copan building with a few lit windows, seen from a rooftop',
-  },
-  'masp': {
-    title: 'MASP',
-    place: 'the free span, Avenida Paulista',
-    alt: 'The red pillars of the MASP reflected on the wet pavement under its free span',
-  },
+  // 'slug': { title: 'Name', place: 'where it is', alt: 'What the picture shows' },
 };
 
 export const SHAPES = ['ultrawide', 'phone'] as const;
@@ -124,3 +85,6 @@ export const wallpapers: Wallpaper[] = [...byId]
   .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
 
 export const wallpapersOf = (flavor: string): Wallpaper[] => wallpapers.filter((w) => w.flavor === flavor);
+
+/** With nothing to show, the site stops linking to the gallery; one picture brings it all back. */
+export const hasWallpapers = wallpapers.length > 0;
