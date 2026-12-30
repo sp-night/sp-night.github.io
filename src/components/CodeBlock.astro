@@ -53,7 +53,9 @@ const { code, label, flavor, highlight = false } = Astro.props;
     padding: 0.85rem 1rem;
     background: transparent;
     border: 0;
-    overflow-x: auto;
+    /* Wrapped, so a command can be read whole before it is pasted. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-size: var(--step--1);
     line-height: 1.6;
     color: var(--sp-fg);

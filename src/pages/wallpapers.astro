@@ -39,12 +39,24 @@ const peersFor = (w: (typeof walls)[number]) =>
       set: o.full.srcSet.attribute,
     }));
 
+/* The card a shared link shows. */
+const card = await getImage({
+  src: wallpapers.find((w) => w.id === 'noite/roda-rico')!.image,
+  width: 1200,
+  height: 630,
+  fit: 'cover',
+  format: 'jpg',
+  quality: 84,
+});
+
 /* A gallery per flavour, and the page shows the one it is wearing. */
 const galleries = flavors.map((f) => ({ f, walls: walls.filter((w) => w.flavor === f.id) }));
 ---
 
 <Base
   title="Wallpapers"
+  ogImage={card.src}
+  ogImageAlt="The Roda Rico Ferris wheel lit at night above the Pinheiros river, in the colors of Noite Paulista"
   bare
   description="São Paulo at night, drawn for SP Night: wallpapers to download, in the colors of each flavour."
 >
