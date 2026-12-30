@@ -1,7 +1,7 @@
-name: Colour problem
+name: Color problem
 description: A contrast bug or a pairing that reads wrong — the most valuable issue you can file.
-title: "[colour] "
-labels: ["colour"]
+title: "[color] "
+labels: ["color"]
 body:
   - type: markdown
     attributes:
@@ -23,7 +23,7 @@ body:
   - type: input
     id: pair
     attributes:
-      label: The two colours
+      label: The two colors
       description: Palette keys or roles, foreground on background.
       placeholder: "`fg_muted` on `vidro`"
     validations:

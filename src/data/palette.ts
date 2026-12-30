@@ -219,7 +219,7 @@ export const GROUPS: Record<ColorGroup, { label: string; blurb: string; keys: Co
 export const ORDER: ColorKey[] = GROUP_IDS.flatMap((g) => GROUPS[g]!.keys);
 
 /** How many colors the contract declares. Rendered, never typed into prose. */
-export const COLOUR_COUNT = ORDER.length;
+export const COLOR_COUNT = ORDER.length;
 
 /**
  * The contrast policy, straight from the audit that enforces it.
@@ -359,7 +359,7 @@ export const org = {
   license: 'https://github.com/sp-night/sp-night.github.io/blob/main/LICENSE',
   /** `?template=` targets, so the two issue forms are reachable from the site. */
   colorProblem:
-    'https://github.com/sp-night/sp-night.github.io/issues/new?template=colour-problem.yml',
+    'https://github.com/sp-night/sp-night.github.io/issues/new?template=color-problem.yml',
   portProposal:
     'https://github.com/sp-night/sp-night.github.io/issues/new?template=port-proposal.yml',
 };
@@ -373,7 +373,7 @@ export const theme = {
   // long after the registry had been cut to what is actually published, and it
   // was the meta description of every page.
   description:
-    `A dark color scheme with São Paulo as its reference: the sodium street lamp, exposed concrete, the free span of the MASP, the drizzle before the rain. Three flavours, ${COLOUR_COUNT} colors, every pairing measured before it ships.`,
+    `A dark color scheme with São Paulo as its reference: the sodium street lamp, exposed concrete, the free span of the MASP, the drizzle before the rain. Three flavours, ${COLOR_COUNT} colors, every pairing measured before it ships.`,
 };
 
 /** `var(--sp-…)` for a palette key. */

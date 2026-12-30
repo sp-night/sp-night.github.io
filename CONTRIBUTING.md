@@ -1,14 +1,14 @@
 # Contributing to SP Night
 
-SP Night is a colour scheme first and a website second. The two most valuable
-contributions are **a new port** and **a colour problem report** — both are
+SP Night is a color scheme first and a website second. The two most valuable
+contributions are **a new port** and **a color problem report** — both are
 explained in full at [sp-night.github.io/contribute](https://sp-night.github.io/contribute).
 This file is the short version.
 
 ## Adding a port
 
-A port is **a mapping**, not a copy of the colours: which of your app's config
-keys means which role. The colour decisions are already made in the
+A port is **a mapping**, not a copy of the colors: which of your app's config
+keys means which role. The color decisions are already made in the
 [spec](https://sp-night.github.io/spec), and the palette and role layer are
 published as data —
 [`/palette.json`](https://sp-night.github.io/palette.json) and
@@ -16,9 +16,9 @@ published as data —
 
 1. Open the spec and find the roles your app needs — a terminal wants the
    sixteen `ansi` roles, an editor wants `syntax`, a status bar mostly wants `ui`.
-2. Take your own config file and replace each colour with the role that means it.
-3. **Never reach into the palette.** Ask for a role, not a colour. A mapping
-   that names `sodio` directly breaks the moment a flavour is added or a colour
+2. Take your own config file and replace each color with the role that means it.
+3. **Never reach into the palette.** Ask for a role, not a color. A mapping
+   that names `sodio` directly breaks the moment a flavour is added or a color
    is retuned, and it silently disagrees with every other port.
 4. Resolve the mapping into one finished file per flavour. How you produce them
    is your business — no tool is required, and none is blessed.
@@ -44,10 +44,10 @@ nothing can derive — it is where an app's particular awkwardness gets explaine
 like Ghostty's theme files having no extension. Entries without a published
 `repo:` are rejected by the tests: nothing is listed before it can be installed.
 
-## Reporting a colour problem
+## Reporting a color problem
 
 A contrast bug is the most valuable issue you can file and the easiest to act
-on. Include the two colours, where they meet, and the ratio if you measured it:
+on. Include the two colors, where they meet, and the ratio if you measured it:
 
 > `fg_muted` on `vidro` in the eza header row, 3.02:1, unreadable on my monitor.
 
@@ -58,7 +58,7 @@ simply not enjoying looking at it.
 ## Working on the website
 
 This repository is the site: a static [Astro](https://astro.build) build with
-no UI framework. Colour data is vendored in `src/data/` and flows through one
+no UI framework. Color data is vendored in `src/data/` and flows through one
 typed module — no component reads the JSON directly, and **no hex literal
 exists outside `src/data/`** (a test scans the tree).
 
@@ -66,7 +66,7 @@ exists outside `src/data/`** (a test scans the tree).
 npm ci
 npm run dev        # dev server
 npm run check      # astro type-check
-npm test           # colour maths, data shape, contrast policy, no-raw-hex rule
+npm test           # color maths, data shape, contrast policy, no-raw-hex rule
 npm run build      # static build into dist/
 npm run assets     # regenerate favicons, logos, OG cards, palette strips
 ```

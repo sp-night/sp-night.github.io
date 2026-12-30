@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        A port is one template file: your app's config with each colour replaced by the
+        A port is one template file: your app's config with each color replaced by the
         role that means it. How it works, step by step:
         [sp-night.github.io/contribute](https://sp-night.github.io/contribute).
   - type: input
@@ -24,8 +24,8 @@ body:
   - type: textarea
     id: config
     attributes:
-      label: What its colour config looks like
-      description: Paste a snippet of the app's theme/colour configuration format.
+      label: What its color config looks like
+      description: Paste a snippet of the app's theme/color configuration format.
       render: text
     validations:
       required: true

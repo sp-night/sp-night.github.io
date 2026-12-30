@@ -7,7 +7,7 @@ import Contributors from '../components/Contributors.astro';
 import AppStage from '../components/AppStage.astro';
 import ThreeWindows from '../components/ThreeWindows.astro';
 import ColorSkyline from '../components/ColorSkyline.astro';
-import { flavors, COLOUR_COUNT, MEASURED_PAIRS, org } from '../data/palette';
+import { flavors, COLOR_COUNT, MEASURED_PAIRS, org } from '../data/palette';
 import { ports } from '../data/ports';
 import { heroLines } from '../data/content';
 import type { FlavorId } from '../data/content';
@@ -21,7 +21,7 @@ const line = (i: 0 | 1 | 2) => flavors.map((f) => ({ id: f.id, text: heroLines[f
 const facts = [
   { n: ports.length, label: 'apps themed', href: '/ports' },
   { n: flavors.length, label: 'flavours, all dark', href: '#flavours' },
-  { n: COLOUR_COUNT, label: 'colors named after the city', href: '#palette' },
+  { n: COLOR_COUNT, label: 'colors named after the city', href: '#palette' },
   { n: MEASURED_PAIRS, label: 'contrast pairs measured in each', href: '/palette' },
 ];
 ---
@@ -91,7 +91,7 @@ const facts = [
   <section class="colors" id="palette" aria-labelledby="palette-title">
     <div class="wrap colors__head">
       <h2 class="big" id="palette-title">Every color is an address.</h2>
-      <a class="btn" href="/palette">Walk through all {COLOUR_COUNT} →</a>
+      <a class="btn" href="/palette">Walk through all {COLOR_COUNT} →</a>
     </div>
     <ColorSkyline />
   </section>
